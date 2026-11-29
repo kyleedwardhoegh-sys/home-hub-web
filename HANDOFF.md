@@ -389,3 +389,7 @@ Center tile, the Stars app's Training row (now opens this instead of the old sit
 ## Hub-wide timer `hub/timer.js` (2026-11-29)
 Kyle: easy in/out stopwatch for workouts. Left-edge ⏱ tab on every /hub/ screen (also Control Center ⏱ tile, Training's 'Workout timer', `?app=timer`) opens a full-screen Stopwatch / Timer (30 s–10 min, ±15 s) / Intervals (30/15×8, 40/20×6, 45/15×10, 60/30×5, 20/10×8) panel. Hide or the home bar tucks it away and it keeps running (tab shows live time; state is timestamps in localStorage `hub.timer.v1`, so reloads don't lose it). hub.js skips the 3-min idle reset while `HubTimer.running()` or open. Beeps: 3-2-1, phase changes, alarm + red flash at the end. /timer/ (old stopwatch) Home now goes to /hub/.
 
+
+## Kids suggest a new chore (2026-11-29)
+'📝 Suggest a new chore' at the bottom of each kid's column: name (voice/typed), how often (every day / school days / weekends / this weekday), what they think it's worth. Saved as a kid_setup chore with `stars: null` + `data.pending`; `jobs()` skips unpriced chores. Mom & Dad tab 'New chore ideas': ⭐ chips approve it as that kid's extra (optional), No removes. Nellie's tutorial: /hub/tour/add-chore.html (6 slides, screenshots from tools/newchore_shots.py; 'Show me how' link in the sheet).
+
