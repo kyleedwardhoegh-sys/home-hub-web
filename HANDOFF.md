@@ -354,6 +354,11 @@ dock, home bar, pull-down Control Center. `?kiosk=1` adds night sleep (11 PM–5
     (`trip:2026-11-28`, to null), which hides check-in and pauses chores; Claude ended it as of 11-28 so launch day is live.
   - Test: headless Edge at 720×1280 with `page.clock.install(2026-11-29 07:30)`, Supabase writes blocked: both check-in
     buttons show, spin works, PT row shows 3 checks → +3 ⭐, no JS errors.
+  - **Extras (Kyle, same night):** chores with `data.extra: true` are optional (`extras()` vs required `chores()`; `jobs()` = both):
+    listed under "💪 Extra ways to earn", pay stars, never affect `alldone`/streak/count. Live rows `chore:sermon` (10, Sundays) and
+    `chore:childcare` (30, any day) were inserted directly into `kid_setup` (seeding only runs once). Kids' "🙋 I did something
+    extra" writes a `stars` row `extra|kid|ms` (kind `extra`, 0 stars, status `pending`); Mom & Dad set +1…30 (status ok) or No
+    (cancelled). Add-chore sheet has Required / Extra.
 
 ## Home Hub v2, Phase 2b: Training `/hub/` (2026-11-26, built on the laptop)
 `hub/train.js` + `hub/train.css` (reuses kids.css `.kx` wallpaper/head/tabs). Opened from the dock's 🏀 **Training**, the Control
