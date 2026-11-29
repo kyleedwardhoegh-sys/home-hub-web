@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Nellie: add a new chore</title>
+<style>
+/* Nellie's mini tutorial (Kyle 2026-11-29): how to add a chore that isn't on the list. Screenshots: tools/newchore_shots.py */
+:root { --pink:#e64f8f; --pink2:#ff9ccc; --gold:#ffd60a; --dim:rgba(255,235,245,.78); --spring:cubic-bezier(.2,1.25,.35,1);
+  font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; height:100%; overflow:hidden; background:#1a0612; color:#fff; user-select:none; touch-action:pan-y; overscroll-behavior:none; }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+.deck { position:fixed; inset:0; display:flex; transition:transform .55s var(--spring); }
+.slide { flex:0 0 100vw; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6vh 7vw 17vh;
+  background:radial-gradient(circle at 50% 15%,#7a1f4a 0,#1a0612 62%); }
+.kicker { font-size:clamp(14px,2.4vw,20px); letter-spacing:.18em; text-transform:uppercase; font-weight:800; color:var(--pink2); margin-bottom:12px; }
+h1 { font-size:clamp(30px,6.6vw,58px); line-height:1.06; margin:0 0 14px; font-weight:900; letter-spacing:-.02em; }
+h1 em { font-style:normal; background:linear-gradient(90deg,var(--gold),var(--pink2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+p.lead { font-size:clamp(18px,3.3vw,27px); line-height:1.4; color:var(--dim); margin:0 auto; max-width:620px; }
+.big { font-size:clamp(90px,22vw,170px); line-height:1; margin-bottom:14px; }
+.phone { position:relative; width:min(58vw,360px); aspect-ratio:720/1280; border-radius:28px; overflow:hidden; border:4px solid #ffffff30; box-shadow:0 18px 60px #000a; margin:10px auto 14px; }
+.phone img { width:100%; height:100%; display:block; object-fit:cover; }
+.ring { position:absolute; border:5px solid var(--gold); border-radius:999px; aspect-ratio:1; transform:translate(-50%,-50%); box-shadow:0 0 0 6px #ffd60a33; animation:pulse 1.4s infinite; pointer-events:none; }
+@keyframes pulse { 50% { box-shadow:0 0 0 18px #ffd60a00; transform:translate(-50%,-50%) scale(1.06); } }
+.step { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:50%; background:var(--pink); font-weight:900; font-size:24px; margin-bottom:8px; }
+.tips { list-style:none; padding:0; margin:18px auto 0; max-width:600px; text-align:left; }
+.tips li { background:#ffffff12; border:1px solid #ffffff1c; border-radius:20px; padding:14px 18px; margin:10px 0; font-size:clamp(17px,3vw,23px); line-height:1.3; }
+.dots { position:fixed; left:0; right:0; bottom:12vh; display:flex; gap:9px; justify-content:center; }
+.dots i { width:10px; height:10px; border-radius:5px; background:#ffffff40; transition:all .3s; } .dots i.on { width:30px; background:var(--pink2); }
+.nav { position:fixed; left:0; right:0; bottom:3.5vh; display:flex; gap:12px; justify-content:center; padding:0 6vw; }
+.nav button { height:clamp(58px,8vw,74px); border-radius:22px; font-weight:800; font-size:clamp(18px,3vw,24px); padding:0 26px; }
+.nav .back { background:#ffffff18; } .nav .next { flex:1; max-width:440px; background:linear-gradient(135deg,var(--pink),#ff7ab6); box-shadow:0 8px 30px #e64f8f66; }
+.skip { position:fixed; top:3vh; right:5vw; color:var(--dim); font-size:18px; padding:10px; }
+</style>
+</head>
+<body>
+<button class="skip" id="skip">Skip ›</button>
+<div class="deck" id="deck">
+  <section class="slide">
+    <div class="kicker">Nellie's quick guide</div>
+    <div class="big">📝</div>
+    <h1>Got a chore that's <em>not on the list?</em></h1>
+    <p class="lead">Add it yourself. Mom or Dad set the stars, and then it's yours to earn every time you do it.</p>
+  </section>
+  <section class="slide">
+    <div class="step">1</div>
+    <h1>Open <em>⭐ Stars</em></h1>
+    <div class="phone" data-shot="home-stars"><img src="img/home-stars.jpg" alt=""></div>
+    <p class="lead">From the home screen, tap the ⭐ Stars icon.</p>
+  </section>
+  <section class="slide">
+    <div class="step">2</div>
+    <h1>Scroll to the bottom of <em>your pink column</em></h1>
+    <div class="phone" data-shot="newchore-button"><img src="img/newchore-button.jpg" alt=""></div>
+    <p class="lead">Under 💪 Extra ways to earn, tap <b>📝 Suggest a new chore</b>.</p>
+  </section>
+  <section class="slide">
+    <div class="step">3</div>
+    <h1>Say it, pick, <em>send</em></h1>
+    <div class="phone" data-shot="newchore-sheet"><img src="img/newchore-sheet.jpg" alt=""></div>
+    <p class="lead">Tap 🎤 and say it (or type it). Pick <b>how often</b> and <b>what you think it's worth</b>. Tap <b>Send to Mom &amp; Dad</b>.</p>
+  </section>
+  <section class="slide">
+    <div class="step">4</div>
+    <h1>Mom or Dad say yes → <em>it's on your list</em></h1>
+    <div class="phone" data-shot="newchore-listed"><img src="img/newchore-listed.jpg" alt=""></div>
+    <p class="lead">It shows up under 💪 Extra ways to earn. Tap the circle every time you do it and the stars are yours.</p>
+  </section>
+  <section class="slide">
+    <div class="kicker">Good to know</div>
+    <h1>Ideas to <em>get you started</em></h1>
+    <ul class="tips">
+      <li>🧺 Fold the towels · 🍽️ Empty the dishwasher · 🏀 Rebound for Nash</li>
+      <li>⭐ Extras never hurt your streak. They only add stars.</li>
+      <li>🙋 Did something just once? Use <b>I did something extra</b> instead.</li>
+      <li>🎁 Wishing for a prize? That's in <b>Nellie's shop</b> → Wish for something.</li>
+    </ul>
+  </section>
+</div>
+<div class="dots" id="dots"></div>
+<div class="nav"><button class="back" id="back">‹</button><button class="next" id="next">Next ›</button></div>
+<script>
+const P = new URLSearchParams(location.search), KIOSK = P.has("kiosk");
+const STARS = `../?app=stars&kid=Nellie${KIOSK ? "&kiosk=1" : ""}`;
+const slides = [...document.querySelectorAll(".slide")], $ = (id) => document.getElementById(id);
+let i = 0, last = Date.now();
+$("dots").innerHTML = slides.map(() => "<i></i>").join("");
+fetch("img/spots.json").then((r) => r.json()).then((spots) => document.querySelectorAll("[data-shot]").forEach((ph) => (spots[ph.dataset.shot] || []).forEach(([x, y, w]) => {
+  const r = document.createElement("i"); r.className = "ring"; r.style.left = x + "%"; r.style.top = y + "%"; r.style.width = w + "%"; ph.appendChild(r); }))).catch(() => {});
+function go(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n)); last = Date.now();
+  $("deck").style.transform = `translateX(${-i * 100}vw)`;
+  [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
+  $("back").style.visibility = i ? "visible" : "hidden";
+  $("next").textContent = i === slides.length - 1 ? "Try it now 📝" : "Next ›";
+}
+$("next").onclick = () => (i === slides.length - 1 ? (location.href = STARS) : go(i + 1));
+$("back").onclick = () => go(i - 1);
+$("skip").onclick = () => (location.href = STARS);
+let sx = null;
+addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) sx = e.clientX; });
+addEventListener("pointerup", (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); });
+if (KIOSK) setInterval(() => { if (Date.now() - last > 180000) location.href = KIOSK ? "../?kiosk=1" : "../"; }, 15000);
+go(0);
+</script>
+</body>
+</html>

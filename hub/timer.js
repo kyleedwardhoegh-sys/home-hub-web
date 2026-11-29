@@ -14,7 +14,7 @@
 
   const css = `
   body.tm-open .tm-tab{display:none}
-  .tm-tab{position:fixed;left:0;bottom:330px;z-index:24;min-width:50px;height:74px;padding:0 12px 0 6px;border-radius:0 37px 37px 0;border:0;
+  .tm-tab{position:fixed;left:0;bottom:330px;z-index:19;min-width:50px;height:74px;padding:0 12px 0 6px;border-radius:0 37px 37px 0;border:0;
     background:linear-gradient(135deg,#ff9f0a,#ff375f);color:#fff;font:800 30px system-ui;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0008;touch-action:manipulation}
   .tm-tab b{font-size:30px;font-variant-numeric:tabular-nums}
   .tm-tab.run{background:linear-gradient(135deg,#30d158,#0a84ff);animation:tmPulse 1.6s infinite}

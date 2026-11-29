@@ -145,7 +145,7 @@
   };
   const forKid = (r, kid) => !r.removed && (r.kid === "Both" || r.kid === kid);
   const isExtra = (r) => !!(r.data && r.data.extra);
-  const jobs = (kid, day) => setup().filter((r) => r.kind === "chore" && forKid(r, kid) && (!r.data || !r.data.days || r.data.days.includes(parse(day).getDay()))).sort((a, b) => a.sort - b.sort);
+  const jobs = (kid, day) => setup().filter((r) => r.kind === "chore" && r.stars !== null && r.stars !== undefined && forKid(r, kid) && (!r.data || !r.data.days || r.data.days.includes(parse(day).getDay()))).sort((a, b) => a.sort - b.sort);
   const chores = (kid, day) => jobs(kid, day).filter((r) => !isExtra(r));   // required: these make "all done" and the streak
   const extras = (kid, day) => jobs(kid, day).filter(isExtra);              // optional ways to earn more
   const rewards = (kid) => setup().filter((r) => r.kind === "reward" && forKid(r, kid)).sort((a, b) => (a.stars ?? 1e9) - (b.stars ?? 1e9) || a.sort - b.sort);
@@ -310,6 +310,11 @@
     put("kid_setup", { id: `reward:${kid}:${Date.now()}`, kind: "reward", kid, title: title[0].toUpperCase() + title.slice(1), emoji: guessEmoji(title), stars: null, data: { by: kid }, removed: false, sort: 99 });
     toast("🌠 Wish sent! Mom or Dad will set the price", 3000); refresh();
   }
+  function guessChoreEmoji(t) {
+    const m = [[/dish|plate/i, "🍽️"], [/towel|fold|laundry|clothes/i, "🧺"], [/trash|garbage|recycl/i, "🗑️"], [/dog|cat|pet/i, "🐶"], [/vacuum|sweep|mop|clean|tidy/i, "🧹"],
+      [/plant|water/i, "🪴"], [/car/i, "🚗"], [/shovel|snow/i, "❄️"], [/cook|dinner|lunch|breakfast|table/i, "🥗"], [/rebound|shoot|ball/i, "🏀"], [/piano|practice/i, "🎹"], [/read|book/i, "📖"]];
+    const hit = m.find(([re]) => re.test(t)); return hit ? hit[1] : "✨";
+  }
   function guessEmoji(t) {
     const m = [[/screen|ipad|phone|tv|show/i, "📱"], [/game|xbox|switch|fortnite|roblox/i, "🎮"], [/ice cream|dessert|candy|treat/i, "🍦"], [/skin|lotion|serum|makeup|lip/i, "🧴"], [/squish/i, "🧸"],
       [/shoe|nike|jordan/i, "👟"], [/fish|lure|rod|bait/i, "🎣"], [/ball|basketball/i, "🏀"], [/volleyball/i, "🏐"], [/football/i, "🏈"], [/starbucks|coffee|drink/i, "🥤"], [/movie/i, "🍿"],
@@ -436,7 +441,8 @@
         <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today → +${tr.n} ⭐` : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
         ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+${PT_STARS} ⭐ per exercise`}</small></b><i class="kx-go">›</i></button>` : ""}
         <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
-        <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell us and earn more ⭐"}</small></b><i class="kx-go">＋</i></button></div>
+        <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell us and earn more ⭐"}</small></b><i class="kx-go">＋</i></button>
+        <button class="kx-row train" data-newchore="${k}"><span>📝</span><b>Suggest a new chore<small>${choreIdeas().filter((r) => r.kid === k).length ? `${choreIdeas().filter((r) => r.kid === k).length} waiting for Mom or Dad` : "Not on the list? Add it and earn ⭐ every time"}</small></b><i class="kx-go">＋</i></button></div>
       <button class="kx-colshop" data-shop="${k}"><span>🎁</span>${k}'s shop${mins ? `<em>📱 ${mins} min</em>` : ""}</button>
     </section>`;
   }  const pendingRows = () => log().filter((r) => r.kind === "spend" && r.status === "owed");
@@ -446,7 +452,22 @@
   const extraRows = () => log().filter((r) => r.kind === "extra" && r.status === "pending");
   const extraWaiting = (kid) => extraRows().filter((r) => r.kid === kid).length;
   const EXTRA_STARS = [1, 2, 3, 5, 10, 20, 30];
-  const pendingCount = () => pendingRows().length + wishes().length + extraRows().length;
+  // "Suggest a new chore" (Kyle 2026-11-29): a kid adds a chore that isn't listed. It waits as a kid_setup chore with
+  // stars null (data.pending, data.ask = the kid's guess) until Mom or Dad prices it; then it's one of that kid's 💪 extras.
+  const choreIdeas = () => setup().filter((r) => r.kind === "chore" && !r.removed && (r.stars === null || r.stars === undefined));
+  const NEWCHORE = { kid: "Nellie", often: "daily", ask: 2 };
+  const OFTEN = () => { const wd = new Date().getDay(), name = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][wd];
+    return [["daily", "Every day", null], ["school", "School days", SCHOOL_NIGHTS], ["weekend", "Weekends", [0, 6]], ["weekly", name, [wd]]]; };
+  function drawNewChore(k) {
+    const n = NEWCHORE; n.kid = k;
+    sheet(`<h2>📝 New chore idea, ${k}</h2><p class="kx-fine">Something you could do that isn't on your list? Add it. Mom or Dad set the stars, then it shows under 💪 Extra ways to earn. <a href="tour/add-chore.html${KIOSK ? "?kiosk=1" : ""}" style="color:#ff9ccc;font-weight:700">Show me how ›</a></p>
+      ${Speech ? `<button class="mic" data-act="newchore-say"><span class="micdot">🎤</span><b>Tap and say the chore</b></button>` : ""}
+      <div class="typed" id="kx-newchore" contenteditable="true" spellcheck="false" data-ph="Fold towels, empty the dishwasher, rebound for Nash…">${esc(n.title || "")}</div>
+      <div class="label">How often?</div><div class="chips">${OFTEN().map(([id, l]) => `<button class="chip-btn${n.often === id ? " on" : ""}" data-often="${id}">${l}</button>`).join("")}</div>
+      <div class="label">What do you think it's worth?</div><div class="chips">${[1, 2, 3, 5, 10].map((p) => `<button class="chip-btn${n.ask === p ? " on" : ""}" data-ask="${p}">⭐ ${p}</button>`).join("")}</div>
+      <div class="sheet-row"><button class="btn" data-act="close">Close</button><button class="btn go" data-act="newchore-send">Send to Mom &amp; Dad</button></div>`);
+  }
+  const pendingCount = () => pendingRows().length + wishes().length + extraRows().length + choreIdeas().length;
   function drawExtra(k) {
     sheet(`<h2>🙋 What extra did you do, ${k}?</h2><p class="kx-fine">Went past what was asked? Helped without being told? Tell Mom &amp; Dad and they'll add stars.</p>
       ${Speech ? `<button class="mic" data-act="extra-say"><span class="micdot">🎤</span><b>Tap and say what you did</b></button>` : ""}
@@ -567,6 +588,9 @@
         <h3>To hand out ${owed.length ? `<em class="kx-red">${owed.length}</em>` : ""}</h3>
         ${owed.length ? owed.map((r) => `<div class="kx-prow"><span>${esc((rw(r) || {}).emoji || "🎁")}</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · ⭐ ${-r.stars}</small></b>
           <button class="kx-pbtn go" data-given="${esc(r.id)}">Given ✓</button><button class="kx-pbtn" data-refund="${esc(r.id)}">Refund</button></div>`).join("") : `<p class="kx-none">Nothing owed 👍</p>`}
+        <h3>New chore ideas ${choreIdeas().length ? `<em class="kx-red">${choreIdeas().length}</em>` : ""}</h3>
+        ${choreIdeas().length ? choreIdeas().map((r) => `<div class="kx-prow col"><div class="kx-prow-top"><span>📝</span><b>${esc(r.data && r.data.by || r.kid)}: ${esc(r.title)}<small>${(OFTEN().find(([id]) => id === (r.data && r.data.often)) || ["", "Every day"])[1]} · asks ⭐ ${esc(r.data && r.data.ask || "?")}</small></b><button class="kx-pbtn" data-nochore="${esc(r.id)}">No</button></div>
+          <div class="chips">${[1, 2, 3, 5, 10, 20].map((p) => `<button class="chip-btn${r.data && r.data.ask === p ? " on" : ""}" data-okchore="${esc(r.id)}" data-p="${p}">⭐ ${p}</button>`).join("")}</div></div>`).join("") : `<p class="kx-none">No new chore ideas</p>`}
         <h3>Extra effort to reward ${extraRows().length ? `<em class="kx-red">${extraRows().length}</em>` : ""}</h3>
         ${extraRows().length ? extraRows().map((r) => `<div class="kx-prow col"><div class="kx-prow-top"><span>🙋</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</small></b><button class="kx-pbtn" data-noextra="${esc(r.id)}">No</button></div>
           <div class="chips">${EXTRA_STARS.map((p) => `<button class="chip-btn" data-okextra="${esc(r.id)}" data-p="${p}">+${p} ⭐</button>`).join("")}</div></div>`).join("") : `<p class="kx-none">Nothing waiting</p>`}
@@ -616,6 +640,12 @@
     if (d.sc) { S.kid = d.sc; drawScratch(d.sc); return; }
     if (d.pick) { pickOwn(d.pick); return; }
     if (d.extra) { S.kid = d.extra; drawExtra(d.extra); return; }
+    if (d.newchore) { S.kid = d.newchore; Object.assign(NEWCHORE, { title: "", often: "daily", ask: 2 }); drawNewChore(d.newchore); return; }
+    if (d.often || d.ask) { if (d.often) NEWCHORE.often = d.often; if (d.ask) NEWCHORE.ask = +d.ask; NEWCHORE.title = $("kx-newchore").textContent; drawNewChore(NEWCHORE.kid); return; }
+    if (d.okchore || d.nochore) { const r = setup().find((x) => x.id === (d.okchore || d.nochore)); if (r) {
+      if (d.okchore) { const { pending, ...rest } = r.data || {}; put("kid_setup", { ...r, stars: +d.p, data: { ...rest, extra: true } }); celebrate(b, `⭐ ${d.p}`); toast(`${r.title}: ⭐ ${d.p} ✓ now on ${r.kid}'s list`); }
+      else { put("kid_setup", { ...r, removed: true }); toast("Not this one"); }
+      refresh(); } return; }
     if (d.okextra || d.noextra) { const r = log().find((x) => x.id === (d.okextra || d.noextra)); if (r) { const n = +d.p || 0;
       put("stars", { ...r, stars: d.okextra ? n : 0, status: d.okextra ? "ok" : "cancelled" }); if (d.okextra) celebrate(b, `+${n}⭐`); toast(d.okextra ? `${r.kid}: +${n} ⭐ for extra effort` : "Not this time"); refresh(); } return; }
     if (d.given || d.refund) { const r = log().find((x) => x.id === (d.given || d.refund)); if (r) { put("stars", { ...r, status: d.given ? "given" : "cancelled" }); toast(d.given ? `Handed out ✓` : `Refunded ⭐ ${-r.stars} to ${r.kid}`); refresh(); } return; }
@@ -637,6 +667,12 @@
       case "spin": spin(d.k || S.kid); break;
       case "training": if (window.HubApps && window.HubApps.training) { close(); window.HubApps.training.open(d.k || S.kid); } else location.href = `../?open=${d.k || S.kid}`; break;
       case "extra-say": listen((t) => { $("kx-extra").textContent = t; }, b); break;
+      case "newchore-say": listen((t) => { $("kx-newchore").textContent = t; }, b); break;
+      case "newchore-send": { const n = NEWCHORE, txt = $("kx-newchore").textContent.trim(); if (!txt) return toast("Say or type the chore");
+        const days = (OFTEN().find(([id]) => id === n.often) || [])[2];
+        put("kid_setup", { id: `chore:${n.kid}:${Date.now()}`, kind: "chore", kid: n.kid, title: txt[0].toUpperCase() + txt.slice(1), emoji: guessChoreEmoji(txt), stars: null,
+          data: { ...(days ? { days } : {}), often: n.often, extra: true, pending: true, by: n.kid, ask: n.ask }, removed: false, sort: 60 });
+        closeSheet(); celebrate(null, "📝", false); toast("📝 Sent! Mom or Dad will set the stars", 3000); refresh(); break; }
       case "extra-send": { const k = d.k || S.kid, txt = $("kx-extra").textContent.trim(); if (!txt) return toast("Say or type what you did");
         put("stars", { id: `extra|${k}|${Date.now()}`, kid: k, day: today(), kind: "extra", item: "extra", title: txt[0].toUpperCase() + txt.slice(1), stars: 0, status: "pending" });
         closeSheet(); toast("🙋 Sent! Mom or Dad will add your stars", 3000); refresh(); break; }
