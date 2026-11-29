@@ -320,7 +320,7 @@ dock, home bar, pull-down Control Center. `?kiosk=1` adds night sleep (11 PM–5
 `HubApps` entry). Kid bubbles on the home screen show each kid's star balance (`HubApps.badge`).
 - **Kid screen** (pink Nellie / blue Nash wallpaper): balance, 🔥 streak, chores ring, screen-time minutes owed; picture
   tiles (tap = done + confetti + ding, tap again = undo); a Training tile (Training Hub `set_log` points today → stars,
-  1 per 5 pts, max 6, links to `../?open=Name`); 🎤 "I'm done with the dishes" (`matchChore`, says a kid's name → switches kid);
+  1 ⭐ per set point, no cap (Kyle 2026-11-29; was 1 per 5 pts, max 6), links to `../?open=Name`); 🎤 "I'm done with the dishes" (`matchChore`, says a kid's name → switches kid);
   🎁 Reward shop (confirm sheet → spend row status `owed`; "Wish for something" by voice/typing → reward with `stars: null`).
 - **Mom & Dad tab** (no lock; parent lock scored 2.5): To hand out (Given ✓ / Refund), Wishes to price (⭐ chips or No),
   Trip mode switch (trip row `{from, to}`; trip days pause chores and are skipped by the streak), bonus ±stars, add/remove
@@ -375,3 +375,10 @@ Center tile, the Stars app's Training row (now opens this instead of the old sit
   tracks, groups, kid switch, stats, timer, open from Stars. Not yet tried by real fingers on the Elo.
 - **Still to do in 2b:** tests & homework due (needs a source: Kyle to pick, e.g. a Google Sheet or the school's Schoology/Google
   Classroom), drill feedback prompt (the old site's first-finish minutes/difficulty ask), training games.
+
+### Star values survey + direct training stars (2026-11-29)
+- `/hub/values/` (phone): ✓ or −/+ for every chore/extra (`kid_setup.stars`) and the rules row `meta:rules`
+  (`alldone`, `trainPerSet`, `ptPer`, `reactionPb`). `kids.js` reads `meta:rules` in `load()`; the Reaction Wall reads `reactionPb`.
+- Training stars = sum of today's `set_log.points` × `trainPerSet` (default 1), **no cap**; knee PT = checks × `ptPer`, no cap.
+  Per-drill weighting = the Activity Library's **Points Per Set** (Sheet). Raise a hard drill to 2–3 and it pays 2–3 ⭐ per set.
+- Repeatable jobs: `data.repeat` (MBT, 10 ⭐ per session); each tap adds `<day>|<kid>|chore|<id>|<n>`, the − button undoes the last one.
