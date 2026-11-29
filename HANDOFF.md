@@ -382,3 +382,6 @@ Center tile, the Stars app's Training row (now opens this instead of the old sit
 - Training stars = sum of today's `set_log.points` × `trainPerSet` (default 1), **no cap**; knee PT = checks × `ptPer`, no cap.
   Per-drill weighting = the Activity Library's **Points Per Set** (Sheet). Raise a hard drill to 2–3 and it pays 2–3 ⭐ per set.
 - Repeatable jobs: `data.repeat` (MBT, 10 ⭐ per session); each tap adds `<day>|<kid>|chore|<id>|<n>`, the − button undoes the last one.
+- **Tour "Where to tap" slides (2026-11-29):** 8 slides with real screenshots + pulsing rings (`hub/tour/img/*.jpg`, ring spots in
+  `img/spots.json`). After changing a screen, re-run `python -I -X utf8 tools/tour_shots.py` (local server, Supabase writes blocked,
+  clock set to a future Sunday 7:30 / Monday 3:30 so the check-in and scratch-off buttons show), then commit `hub/tour/img`.
