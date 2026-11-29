@@ -185,3 +185,7 @@
 .kx-prize { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .kx-prize b { font-size: 64px; color: #ffd60a; line-height: 1; } .kx-prize span { font-size: 24px; font-weight: 700; } .kx-prize small { font-size: 15px; color: var(--dim); }
 #kx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+
+/* repeatable jobs (MBT per session) */
+.kx-rep { display: flex; gap: 8px; align-items: stretch; } .kx-rep .kx-row { flex: 1; min-width: 0; }
+.kx-undo { flex: none; width: 56px; border-radius: 20px; background: #ffffff14; font-size: 30px; font-weight: 900; color: #fff; }

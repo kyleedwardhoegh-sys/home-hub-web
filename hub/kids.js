@@ -36,8 +36,8 @@
     // Kyle 2026-11-28: extras = optional ways to earn more; they never count against "all done" or the streak
     ["chore:sermon", "chore", "Both", "Sunday sermon notes", "📝", 10, { days: [0], extra: true }, 11],
     ["chore:childcare", "chore", "Both", "Help with Recovery childcare", "🧸", 30, { extra: true }, 12],
-    // Kyle 2026-11-29: MBT training session 10 stars (Nash; extra)
-    ["chore:mbt", "chore", "Nash", "MBT training session", "🏀", 10, { extra: true }, 13],
+    // Kyle 2026-11-29: MBT training session 10 stars per session (Nash; extra, repeatable)
+    ["chore:mbt", "chore", "Nash", "MBT training session", "🏀", 10, { extra: true, repeat: true }, 13],
     // Kyle 2026-11-27: cash 10 stars = $1 (always an option); prizes 10 stars = $2 worth (a better deal than cash); screen time 10 stars an hour; sleepover 200, once per 2 months.
     // Rated 1-4 and dropped: stay up late, pick dinner, front seat.
     ["reward:screen30", "reward", "Both", "30 min screen time", "📱", 5, { minutes: 30 }, 1],
@@ -151,7 +151,11 @@
   const log = () => list("stars");
   const row = (id) => log().find((r) => r.id === id);
   const choreId = (day, kid, c) => `${day}|${kid}|chore|${c.id}`;
-  const isDone = (day, kid, c) => { const r = row(choreId(day, kid, c)); return !!(r && r.status === "ok"); };
+  // Repeatable jobs (data.repeat, e.g. MBT 10 stars per session; Kyle 2026-11-29): each tap adds a session row
+  const isRepeat = (c) => !!(c && c.data && c.data.repeat);
+  const sessionId = (day, kid, c, n) => n === 1 ? choreId(day, kid, c) : `${choreId(day, kid, c)}|${n}`;
+  const sessions = (day, kid, c) => log().filter((r) => r.kid === kid && r.day === day && r.kind === "chore" && r.item === c.id && r.status === "ok").length;
+  const isDone = (day, kid, c) => { if (isRepeat(c)) return sessions(day, kid, c) > 0; const r = row(choreId(day, kid, c)); return !!(r && r.status === "ok"); };
   function balance(kid) {
     const mine = log().filter((r) => r.kid === kid);
     if (!S.totals) return mine.reduce((s, r) => s + eff(r), 0);
@@ -261,6 +265,11 @@
   function toggleChore(c, kid = S.kid, from) {
     const t = today(), id = choreId(t, kid, c); S.kid = kid; // confetti in that kid's colors
     if (onTrip(t)) return toast("✈️ Trip mode: chores are paused");
+    if (isRepeat(c)) {
+      let n = 1; for (; n < 20; n++) { const r = row(sessionId(t, kid, c, n)); if (!r || r.status !== "ok") break; }
+      put("stars", { id: sessionId(t, kid, c, n), kid, day: t, kind: "chore", item: c.id, title: c.title, stars: c.stars, status: "ok" });
+      celebrate(from, `+${c.stars}⭐`, true); toast(`💪 ${c.title} #${sessions(t, kid, c)} today, ${kid}! +${c.stars} ⭐`, 3000); refresh(); return;
+    }
     if (isDone(t, kid, c)) {
       put("stars", { id, kid, day: t, kind: "chore", item: c.id, title: c.title, stars: c.stars, status: "undone" });
       payBoost(kid, c, false);
@@ -278,6 +287,12 @@
       toast(`🎉 All done, ${kid}! +${ALLDONE_BONUS} bonus · 🔥 ${streak(kid)} day streak`, 3500);
     } else celebrate(from, dbl ? `2× +${got}⭐` : `+${got}⭐`, dbl);
     refresh();
+  }
+  function undoSession(c, kid) {
+    const t = today(); let last = null;
+    for (let n = 1; n < 20; n++) { const r = row(sessionId(t, kid, c, n)); if (r && r.status === "ok") last = r; }
+    if (!last) return;
+    put("stars", { ...last, status: "undone" }); toast(`Took back one ${c.title}`); refresh();
   }
   function buy(rw, kid = S.kid) {
     put("stars", { id: `spend|${kid}|${Date.now()}`, kid, day: today(), kind: "spend", item: rw.id, title: rw.title, stars: -rw.stars, status: "owed" });
@@ -401,6 +416,8 @@
     const t = today(), trip = onTrip(t), list = chores(k, t), done = list.filter((c) => isDone(t, k, c)).length, tr = S.train[k] || { pts: 0, n: 0 }, mins = owedMinutes(k);
     const dbl = boosted(k, t), lv = level(k), ci = checkinRow(k), sc = scratchRow(k);
     const rowHtml = (c) => { const on = isDone(t, k, c), x2 = dbl.has(c.id);
+      if (isRepeat(c)) { const n = sessions(t, k, c);
+        return `<div class="kx-rep"><button class="kx-row${n ? " done" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${n ? `${n} today · +${n * c.stars} ⭐` : `+${c.stars} ⭐ per session`}</small></b><i class="kx-check">${n > 1 ? `×${n}` : n ? "✓" : "＋"}</i></button>${n ? `<button class="kx-undo" data-unchore="${esc(c.id)}" data-k="${k}" aria-label="Take back one">−</button>` : ""}</div>`; }
       return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${x2 ? `<em class="kx-2x">2×</em> +${c.stars * 2} ⭐` : `+${c.stars} ⭐`}</small></b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
     const ciBtn = trip ? "" : !ci && morningOpen() ? `<button class="kx-ci" data-ci="${k}"><span>☀️</span>Check in &amp; spin</button>`
       : !sc && afterOpen() ? `<button class="kx-ci sc" data-sc="${k}"><span>🎟️</span>After-school scratch-off</button>` : "";
@@ -585,6 +602,7 @@
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.kid) { setKid(d.kid); render(); return; }
+    if (d.unchore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.unchore); if (c) undoSession(c, k); return; }
     if (d.chore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.chore); if (c) toggleChore(c, k, b); return; }
     if (d.shop) { S.kid = d.shop; sheet(renderShop()); return; }
     if (d.buy) { const r = rewards(S.kid).find((x) => x.id === d.buy); if (r && !capInfo(r, S.kid)) confirmBuy(r); return; }
