@@ -33,6 +33,9 @@
     ["chore:shower", "chore", "Both", "Shower", "🚿", 1, { when: "evening" }, 8],
     ["chore:teeth", "chore", "Both", "Brush teeth", "🦷", 1, { when: "evening" }, 9],
     ["chore:charger", "chore", "Both", "Phone, iPad & Chromebook on the kitchen charger", "🔌", 1, { when: "evening" }, 10],
+    // Kyle 2026-11-28: extras = optional ways to earn more; they never count against "all done" or the streak
+    ["chore:sermon", "chore", "Both", "Sunday sermon notes", "📝", 10, { days: [0], extra: true }, 11],
+    ["chore:childcare", "chore", "Both", "Help with Recovery childcare", "🧸", 30, { extra: true }, 12],
     // Kyle 2026-11-27: cash 10 stars = $1 (always an option); prizes 10 stars = $2 worth (a better deal than cash); screen time 10 stars an hour; sleepover 200, once per 2 months.
     // Rated 1-4 and dropped: stay up late, pick dinner, front seat.
     ["reward:screen30", "reward", "Both", "30 min screen time", "📱", 5, { minutes: 30 }, 1],
@@ -135,7 +138,10 @@
     return [...m.values()];
   };
   const forKid = (r, kid) => !r.removed && (r.kid === "Both" || r.kid === kid);
-  const chores = (kid, day) => setup().filter((r) => r.kind === "chore" && forKid(r, kid) && (!r.data || !r.data.days || r.data.days.includes(parse(day).getDay()))).sort((a, b) => a.sort - b.sort);
+  const isExtra = (r) => !!(r.data && r.data.extra);
+  const jobs = (kid, day) => setup().filter((r) => r.kind === "chore" && forKid(r, kid) && (!r.data || !r.data.days || r.data.days.includes(parse(day).getDay()))).sort((a, b) => a.sort - b.sort);
+  const chores = (kid, day) => jobs(kid, day).filter((r) => !isExtra(r));   // required: these make "all done" and the streak
+  const extras = (kid, day) => jobs(kid, day).filter(isExtra);              // optional ways to earn more
   const rewards = (kid) => setup().filter((r) => r.kind === "reward" && forKid(r, kid)).sort((a, b) => (a.stars ?? 1e9) - (b.stars ?? 1e9) || a.sort - b.sort);
   const trips = () => setup().filter((r) => r.kind === "trip" && !r.removed);
   const onTrip = (day) => trips().some((t) => t.data && t.data.from <= day && (!t.data.to || day <= t.data.to));
@@ -256,14 +262,15 @@
     if (isDone(t, kid, c)) {
       put("stars", { id, kid, day: t, kind: "chore", item: c.id, title: c.title, stars: c.stars, status: "undone" });
       payBoost(kid, c, false);
-      const ad = row(`${t}|${kid}|alldone`); if (ad && ad.status === "ok") put("stars", { ...ad, status: "undone" });
+      const ad = row(`${t}|${kid}|alldone`); if (!isExtra(c) && ad && ad.status === "ok") put("stars", { ...ad, status: "undone" });
       toast(`Unchecked ${c.title}`); refresh(); return;
     }
     put("stars", { id, kid, day: t, kind: "chore", item: c.id, title: c.title, stars: c.stars, status: "ok" });
     const dbl = boosted(kid).has(c.id), got = dbl ? c.stars * 2 : c.stars;
     if (dbl) payBoost(kid, c, true);
-    const all = chores(kid, t).every((x) => isDone(t, kid, x));
-    if (all) {
+    const all = !isExtra(c) && chores(kid, t).every((x) => isDone(t, kid, x));
+    if (isExtra(c)) { celebrate(from, `+${got}⭐`, true); toast(`💪 Extra effort, ${kid}! +${got} ⭐`, 3000); }
+    else if (all) {
       put("stars", { id: `${t}|${kid}|alldone`, kid, day: t, kind: "alldone", item: "alldone", title: "Every chore done", stars: ALLDONE_BONUS, status: "ok" });
       celebrate(from, `+${got + ALLDONE_BONUS}⭐`, true);
       toast(`🎉 All done, ${kid}! +${ALLDONE_BONUS} bonus · 🔥 ${streak(kid)} day streak`, 3500);
@@ -322,7 +329,7 @@
   function matchChore(text, kid) {
     const t = " " + text.toLowerCase().replace(/[^a-z' ]/g, " ") + " ";
     let best = null, score = 0;
-    for (const c of chores(kid, today())) {
+    for (const c of jobs(kid, today())) {
       const words = c.title.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
       let s = words.filter((w) => t.includes(" " + w.slice(0, Math.max(4, w.length - 2)))).length;
       for (const syns of Object.values(SYN)) if (syns.some((w) => c.title.toLowerCase().includes(w)) && syns.some((w) => t.includes(" " + w))) s += 2;
@@ -403,12 +410,25 @@
       ${ciBtn}
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
         <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} pts today → +${tr.n} ⭐` : `+1 ⭐ per ${TRAIN_PTS_PER_STAR} pts`}</small></b><i class="kx-go">›</i></button>
-        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+1 ⭐ per exercise (up to ${PT_MAX})`}</small></b><i class="kx-go">›</i></button>` : ""}</div>
+        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+1 ⭐ per exercise (up to ${PT_MAX})`}</small></b><i class="kx-go">›</i></button>` : ""}
+        <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
+        <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell us and earn more ⭐"}</small></b><i class="kx-go">＋</i></button></div>
       <button class="kx-colshop" data-shop="${k}"><span>🎁</span>${k}'s shop${mins ? `<em>📱 ${mins} min</em>` : ""}</button>
     </section>`;
   }  const pendingRows = () => log().filter((r) => r.kind === "spend" && r.status === "owed");
   const wishes = () => setup().filter((r) => r.kind === "reward" && !r.removed && (r.stars === null || r.stars === undefined));
-  const pendingCount = () => pendingRows().length + wishes().length;
+  // "I did something extra" (Kyle 2026-11-28: always a way to do more than asked and earn more): a 0-star `extra` row with
+  // status `pending`; Mom or Dad picks the stars (status ok) or says no (cancelled).
+  const extraRows = () => log().filter((r) => r.kind === "extra" && r.status === "pending");
+  const extraWaiting = (kid) => extraRows().filter((r) => r.kid === kid).length;
+  const EXTRA_STARS = [1, 2, 3, 5, 10, 20, 30];
+  const pendingCount = () => pendingRows().length + wishes().length + extraRows().length;
+  function drawExtra(k) {
+    sheet(`<h2>🙋 What extra did you do, ${k}?</h2><p class="kx-fine">Went past what was asked? Helped without being told? Tell Mom &amp; Dad and they'll add stars.</p>
+      ${Speech ? `<button class="mic" data-act="extra-say"><span class="micdot">🎤</span><b>Tap and say what you did</b></button>` : ""}
+      <div class="typed" id="kx-extra" contenteditable="true" spellcheck="false" data-ph="Shoveled the driveway, extra 100 shots, cleaned the garage…"></div>
+      <div class="sheet-row"><button class="btn" data-act="close">Close</button><button class="btn go" data-act="extra-send" data-k="${k}">Send it</button></div>`);
+  }
 
   function renderShop() {
     const k = S.kid, b = balance(k), rs = rewards(k);
@@ -523,6 +543,9 @@
         <h3>To hand out ${owed.length ? `<em class="kx-red">${owed.length}</em>` : ""}</h3>
         ${owed.length ? owed.map((r) => `<div class="kx-prow"><span>${esc((rw(r) || {}).emoji || "🎁")}</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · ⭐ ${-r.stars}</small></b>
           <button class="kx-pbtn go" data-given="${esc(r.id)}">Given ✓</button><button class="kx-pbtn" data-refund="${esc(r.id)}">Refund</button></div>`).join("") : `<p class="kx-none">Nothing owed 👍</p>`}
+        <h3>Extra effort to reward ${extraRows().length ? `<em class="kx-red">${extraRows().length}</em>` : ""}</h3>
+        ${extraRows().length ? extraRows().map((r) => `<div class="kx-prow col"><div class="kx-prow-top"><span>🙋</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</small></b><button class="kx-pbtn" data-noextra="${esc(r.id)}">No</button></div>
+          <div class="chips">${EXTRA_STARS.map((p) => `<button class="chip-btn" data-okextra="${esc(r.id)}" data-p="${p}">+${p} ⭐</button>`).join("")}</div></div>`).join("") : `<p class="kx-none">Nothing waiting</p>`}
         <h3>Wishes to price ${ws.length ? `<em class="kx-red">${ws.length}</em>` : ""}</h3>
         ${ws.length ? ws.map((r) => `<div class="kx-prow col"><div class="kx-prow-top"><span>${esc(r.emoji || "🎁")}</span><b>${esc(r.kid)} wants: ${esc(r.title)}</b><button class="kx-pbtn" data-nowish="${esc(r.id)}">No</button></div>
           <div class="chips">${PRICES.map((p) => `<button class="chip-btn" data-price="${esc(r.id)}" data-p="${p}">⭐ ${p}</button>`).join("")}</div></div>`).join("") : `<p class="kx-none">No wishes waiting</p>`}
@@ -531,13 +554,13 @@
         <h3>Bonus stars</h3>
         ${KIDS.map((k) => `<div class="kx-prow"><i class="kx-dot k-${k}"></i><b>${k}<small>for something great (or −1 to fix a mistake)</small></b>${BONUS.map((n) => `<button class="kx-pbtn${n > 0 ? " go" : ""}" data-bonus="${k}" data-n="${n}">${n > 0 ? "+" : "−"}${Math.abs(n)}</button>`).join("")}</div>`).join("")}
         <h3>Chores</h3>
-        ${kidsRows("chore").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "✅")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}${r.data && r.data.days ? " · school nights" : " · every day"} · ${(WHEN.find(([w]) => w === whenOf(r)) || ["", ""])[1].replace(/^\S+\s/, "")}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
+        ${kidsRows("chore").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "✅")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}${r.data && r.data.days ? (r.data.days.length === 1 ? ` · ${["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][r.data.days[0]]}` : " · school nights") : " · every day"} · ${isExtra(r) ? "💪 extra (optional)" : (WHEN.find(([w]) => w === whenOf(r)) || ["", ""])[1].replace(/^\S+\s/, "")}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-chore">＋ Add a chore</button>
         <h3>Rewards</h3>
         ${kidsRows("reward").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🎁")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-reward">＋ Add a reward</button>
         <p class="kx-fine">Cash: 10 ⭐ = $1. Prizes: 10 ⭐ = $2 worth (saving for a prize beats cash). Morning check-in wheel: 2× two chores 75%, mystery box (+3–8) 10%, pick your own 2× 10%, golden (all 2×) 5%. After-school scratch-off doubles one chore worth more than 1 ⭐ (or +2–4 instantly). Levels: Silver at 100 ⭐ earned, Gold 300, Diamond 700.</p>
-        <p class="kx-fine">Stars: chores as listed, +${ALLDONE_BONUS} when every chore is done, +1 per ${TRAIN_PTS_PER_STAR} Training Hub points (max ${TRAIN_MAX}/day), Nellie +1 per knee PT check (max ${PT_MAX}/day). Streak = days with every chore done; trip days and days with no chores don't break it.</p>
+        <p class="kx-fine">Stars: chores as listed, +${ALLDONE_BONUS} when every chore is done, +1 per ${TRAIN_PTS_PER_STAR} Training Hub points (max ${TRAIN_MAX}/day), Nellie +1 per knee PT check (max ${PT_MAX}/day). 💪 Extras (sermon notes, Recovery childcare, anything a kid reports with "I did something extra") are optional: they add stars but never count against all done. Streak = days with every chore done; trip days and days with no chores don't break it.</p>
       </div>`;
   }
   const NEWITEM = { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, when: "afternoon" };
@@ -548,6 +571,7 @@
       <div class="typed" id="kx-item" contenteditable="true" spellcheck="false" data-ph="${isChore ? "Feed the dog, empty the dishwasher…" : "Movie night, new squishy…"}">${esc(n.title || "")}</div>
       <div class="label">For</div><div class="chips">${["Both", ...KIDS].map((k) => `<button class="chip-btn${n.kid === k ? " on" : ""}" data-nk="${k}">${k === "Both" ? "Both kids" : k}</button>`).join("")}</div>
       <div class="label">Stars</div><div class="chips">${(isChore ? CHORE_STARS : PRICES).map((p) => `<button class="chip-btn${n.stars === p ? " on" : ""}" data-ns="${p}">⭐ ${p}</button>`).join("")}</div>
+      ${isChore ? `<div class="label">Type</div><div class="chips"><button class="chip-btn${!n.extra ? " on" : ""}" data-nx="0">Required (counts for all done)</button><button class="chip-btn${n.extra ? " on" : ""}" data-nx="1">💪 Extra (optional)</button></div>` : ""}
       ${isChore ? `<div class="label">Part of the day</div><div class="chips">${WHEN.map(([w, l]) => `<button class="chip-btn${n.when === w ? " on" : ""}" data-nw="${w}">${l}</button>`).join("")}</div>` : ""}
       ${isChore ? `<div class="label">Which days</div><div class="chips"><button class="chip-btn${!n.school ? " on" : ""}" data-nd="0">Every day</button><button class="chip-btn${n.school ? " on" : ""}" data-nd="1">School nights (Sun–Thu)</button></div>` : ""}
       <div class="label">Picture</div><div class="chips kx-emojis">${EMOJIS.map((e) => `<button class="chip-btn${n.emoji === e ? " on" : ""}" data-ne="${e}">${e}</button>`).join("")}</div>
@@ -559,13 +583,16 @@
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.kid) { setKid(d.kid); render(); return; }
-    if (d.chore) { const k = d.k || S.kid, c = chores(k, today()).find((x) => x.id === d.chore); if (c) toggleChore(c, k, b); return; }
+    if (d.chore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.chore); if (c) toggleChore(c, k, b); return; }
     if (d.shop) { S.kid = d.shop; sheet(renderShop()); return; }
     if (d.buy) { const r = rewards(S.kid).find((x) => x.id === d.buy); if (r && !capInfo(r, S.kid)) confirmBuy(r); return; }
     if (d.yes) { const r = rewards(S.kid).find((x) => x.id === d.yes); if (r && balance(S.kid) >= r.stars && !capInfo(r, S.kid)) buy(r); return; }
     if (d.ci) { S.kid = d.ci; drawCheckin(d.ci); return; }
     if (d.sc) { S.kid = d.sc; drawScratch(d.sc); return; }
     if (d.pick) { pickOwn(d.pick); return; }
+    if (d.extra) { S.kid = d.extra; drawExtra(d.extra); return; }
+    if (d.okextra || d.noextra) { const r = log().find((x) => x.id === (d.okextra || d.noextra)); if (r) { const n = +d.p || 0;
+      put("stars", { ...r, stars: d.okextra ? n : 0, status: d.okextra ? "ok" : "cancelled" }); if (d.okextra) celebrate(b, `+${n}⭐`); toast(d.okextra ? `${r.kid}: +${n} ⭐ for extra effort` : "Not this time"); refresh(); } return; }
     if (d.given || d.refund) { const r = log().find((x) => x.id === (d.given || d.refund)); if (r) { put("stars", { ...r, status: d.given ? "given" : "cancelled" }); toast(d.given ? `Handed out ✓` : `Refunded ⭐ ${-r.stars} to ${r.kid}`); refresh(); } return; }
     if (d.price) { const r = setup().find((x) => x.id === d.price); if (r) { put("kid_setup", { ...r, stars: +d.p }); toast(`${r.title}: ⭐ ${d.p} ✓`); refresh(); } return; }
     if (d.nowish || d.rm) { const r = setup().find((x) => x.id === (d.nowish || d.rm)); if (r) { put("kid_setup", { ...r, removed: true }); toast(`Removed ${r.title}`); refresh(); } return; }
@@ -573,6 +600,7 @@
     if (d.nk) { NEWITEM.kid = d.nk; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.ns) { NEWITEM.stars = +d.ns; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.nd) { NEWITEM.school = d.nd === "1"; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
+    if (d.nx) { NEWITEM.extra = d.nx === "1"; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.nw) { NEWITEM.when = d.nw; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.ne) { NEWITEM.emoji = d.ne; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     switch (d.act) {
@@ -583,15 +611,19 @@
       case "say": listen(heardDone, b); break;
       case "spin": spin(d.k || S.kid); break;
       case "training": if (window.HubApps && window.HubApps.training) { close(); window.HubApps.training.open(d.k || S.kid); } else location.href = `../?open=${d.k || S.kid}`; break;
+      case "extra-say": listen((t) => { $("kx-extra").textContent = t; }, b); break;
+      case "extra-send": { const k = d.k || S.kid, txt = $("kx-extra").textContent.trim(); if (!txt) return toast("Say or type what you did");
+        put("stars", { id: `extra|${k}|${Date.now()}`, kid: k, day: today(), kind: "extra", item: "extra", title: txt[0].toUpperCase() + txt.slice(1), stars: 0, status: "pending" });
+        closeSheet(); toast("🙋 Sent! Mom or Dad will add your stars", 3000); refresh(); break; }
       case "pt": location.href = `../knee/?hub=1${KIOSK ? "&kiosk=1" : ""}`; break;
       case "wish": wish($("kx-wish").textContent); closeSheet(); break;
       case "wish-say": listen((t) => { $("kx-wish").textContent = t.replace(/^(i want|i wish for|i'd like|can i (get|have))\s+/i, ""); }, b); break;
       case "item-say": listen((t) => { $("kx-item").textContent = t; }, b); break;
-      case "add-chore": Object.assign(NEWITEM, { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, when: "afternoon", title: "" }); drawAddItem(); break;
+      case "add-chore": Object.assign(NEWITEM, { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, extra: false, when: "afternoon", title: "" }); drawAddItem(); break;
       case "add-reward": Object.assign(NEWITEM, { kind: "reward", kid: "Both", emoji: "🎁", stars: 10, school: false, title: "" }); drawAddItem(); break;
       case "save-item": {
         const title = $("kx-item").textContent.trim(); if (!title) return toast("Say or type what it is");
-        const n = NEWITEM; put("kid_setup", { id: `${n.kind}:${Date.now()}`, kind: n.kind, kid: n.kid, title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: n.kind === "chore" ? (n.school ? { days: SCHOOL_NIGHTS, when: n.when } : { when: n.when }) : null, removed: false, sort: 50 });
+        const n = NEWITEM; put("kid_setup", { id: `${n.kind}:${Date.now()}`, kind: n.kind, kid: n.kid, title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: n.kind === "chore" ? { ...(n.school ? { days: SCHOOL_NIGHTS } : {}), when: n.when, ...(n.extra ? { extra: true } : {}) } : null, removed: false, sort: 50 });
         closeSheet(); toast(`Added ${title} ✓`); refresh(); break;
       }
       case "trip": {
