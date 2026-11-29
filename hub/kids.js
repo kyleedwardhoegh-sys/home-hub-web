@@ -55,10 +55,10 @@
   const whenOf = (c) => (c.data && c.data.when) || DEFAULT_WHEN[c.id] || "afternoon";
   // Defaults; Kyle can change them at /hub/values/ (kid_setup row meta:rules, read in load())
   let ALLDONE_BONUS = 2;          // extra stars when every chore that day is done
-  let TRAIN_PTS_PER_STAR = 5;     // Training Hub achievement points per star
-  let TRAIN_MAX = 6;              // most training stars in one day
+  // Kyle 2026-11-29: training pays stars directly (each Training Hub set = its points in stars), no daily cap
+  let TRAIN_STARS_PER_SET = 1;    // stars per Training Hub point (every set is 1 point today)
   // Nellie's knee PT (Kyle 2026-11-28, launch): every check on her Knee Cup (/knee/, table knee_log) is +1 star, up to 8 a day
-  const PT_KID = "Nellie"; let PT_MAX = 8;
+  const PT_KID = "Nellie"; let PT_STARS = 1;   // stars per knee PT check, no cap (Kyle 2026-11-29)
   const PRICES = [5, 10, 15, 25, 50, 60, 100, 150, 200, 300];
   const CHORE_STARS = [1, 2, 3, 5, 10, 20, 30];   // Kyle 2026-11-27: wide range, up to ~30 for huge jobs
   const BONUS = [-1, 1, 3, 5, 10, 20, 30];
@@ -121,8 +121,7 @@
     if (setup) S.server.kid_setup = setup;
     const rules = setup && setup.find((r) => r.id === "meta:rules"), rd = (rules && rules.data) || {};
     const num = (v, d) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
-    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); TRAIN_PTS_PER_STAR = Math.max(1, num(rd.trainPts, TRAIN_PTS_PER_STAR));
-    TRAIN_MAX = num(rd.trainMax, TRAIN_MAX); PT_MAX = num(rd.ptMax, PT_MAX);
+    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS);
     if (log) S.server.stars = log;
     S.totals = totals ? Object.fromEntries(totals.map((t) => [t.kid, t])) : null;
     if (setup && !setup.some((r) => r.id === "meta:seeded")) {
@@ -252,14 +251,14 @@
     const t = today();
     const [sets, pt] = await Promise.all([HubData.rows("set_log", `day=eq.${t}&done=eq.true&set_no=gt.0&select=player,points`), HubData.rows("knee_log", `day=eq.${t}&done=eq.true&select=key`)]);
     if (pt) {
-      const n = new Set(pt.map((x) => x.key)).size, stars = Math.min(PT_MAX, n), id = `${t}|${PT_KID}|pt`, cur = row(id);
+      const n = new Set(pt.map((x) => x.key)).size, stars = n * PT_STARS, id = `${t}|${PT_KID}|pt`, cur = row(id);
       S.pt = { n, stars };
       if ((cur ? cur.stars : 0) !== stars && (stars > 0 || cur)) put("stars", { id, kid: PT_KID, day: t, kind: "training", item: "pt", title: "Knee PT", stars, status: "ok" });
     }
     if (!sets) return;
     for (const kid of KIDS) {
       const pts = sets.filter((s) => s.player === kid).reduce((s, x) => s + (Number(x.points) || 0), 0);
-      const n = Math.min(TRAIN_MAX, Math.floor(pts / TRAIN_PTS_PER_STAR));
+      const n = Math.round(pts * TRAIN_STARS_PER_SET);
       S.train[kid] = { pts, n };
       const id = `${t}|${kid}|training`, cur = row(id);
       if ((cur ? cur.stars : 0) !== n && (n > 0 || cur)) put("stars", { id, kid, day: t, kind: "training", item: "training", title: "Training", stars: n, status: "ok" });
@@ -433,8 +432,8 @@
       <div class="kx-level"><span>${lv.icon} ${lv.name}</span>${lv.next ? `<small>${lv.toNext} ⭐ to ${lv.next}</small>` : `<small>Top level!</small>`}</div>
       ${ciBtn}
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
-        <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} pts today → +${tr.n} ⭐` : `+1 ⭐ per ${TRAIN_PTS_PER_STAR} pts`}</small></b><i class="kx-go">›</i></button>
-        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+1 ⭐ per exercise (up to ${PT_MAX})`}</small></b><i class="kx-go">›</i></button>` : ""}
+        <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today → +${tr.n} ⭐` : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
+        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+${PT_STARS} ⭐ per exercise`}</small></b><i class="kx-go">›</i></button>` : ""}
         <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
         <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell us and earn more ⭐"}</small></b><i class="kx-go">＋</i></button></div>
       <button class="kx-colshop" data-shop="${k}"><span>🎁</span>${k}'s shop${mins ? `<em>📱 ${mins} min</em>` : ""}</button>
@@ -584,7 +583,7 @@
         ${kidsRows("reward").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🎁")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-reward">＋ Add a reward</button>
         <p class="kx-fine">Cash: 10 ⭐ = $1. Prizes: 10 ⭐ = $2 worth (saving for a prize beats cash). Morning check-in wheel: 2× two chores 75%, mystery box (+3–8) 10%, pick your own 2× 10%, golden (all 2×) 5%. After-school scratch-off doubles one chore worth more than 1 ⭐ (or +2–4 instantly). Levels: Silver at 100 ⭐ earned, Gold 300, Diamond 700.</p>
-        <p class="kx-fine">Stars: chores as listed, +${ALLDONE_BONUS} when every chore is done, +1 per ${TRAIN_PTS_PER_STAR} Training Hub points (max ${TRAIN_MAX}/day), Nellie +1 per knee PT check (max ${PT_MAX}/day). 💪 Extras (sermon notes, Recovery childcare, anything a kid reports with "I did something extra") are optional: they add stars but never count against all done. Streak = days with every chore done; trip days and days with no chores don't break it.</p>
+        <p class="kx-fine">Stars: chores as listed, +${ALLDONE_BONUS} when every chore is done, +${TRAIN_STARS_PER_SET} per Training Hub set, Nellie +${PT_STARS} per knee PT check (no daily caps). 💪 Extras (sermon notes, Recovery childcare, anything a kid reports with "I did something extra") are optional: they add stars but never count against all done. Streak = days with every chore done; trip days and days with no chores don't break it.</p>
       </div>`;
   }
   const NEWITEM = { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, when: "afternoon" };

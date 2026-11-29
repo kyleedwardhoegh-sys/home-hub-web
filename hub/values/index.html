@@ -49,9 +49,8 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // Bonuses & training (defaults match hub/kids.js and hub/react)
 const RULES = [
   { key: "alldone", emoji: "🎉", title: "Every chore done (daily bonus)", unit: "⭐", def: 2 },
-  { key: "trainPts", emoji: "🏀", title: "Training Hub: points per 1 ⭐", unit: "pts", def: 5, min: 1, hint: "lower = more stars per workout" },
-  { key: "trainMax", emoji: "🏀", title: "Training Hub: most ⭐ per day", unit: "⭐", def: 6 },
-  { key: "ptMax", emoji: "🦵", title: "Nellie's knee PT: most ⭐ per day (1 per check)", unit: "⭐", def: 8 },
+  { key: "trainPerSet", emoji: "🏀", title: "Training Hub: ⭐ per set", unit: "⭐", def: 1, hint: "a full workout is about 11 sets · no daily cap" },
+  { key: "ptPer", emoji: "🦵", title: "Nellie's knee PT: ⭐ per exercise", unit: "⭐", def: 1, hint: "no daily cap" },
   { key: "reactionPb", emoji: "⚡", title: "Reaction Wall new personal best (once a day)", unit: "⭐", def: 1 },
 ];
 let items = [], rulesRow = null;   // items: {kind:'chore'|'rule', id/key, title, emoji, sub, orig, val, ok}
