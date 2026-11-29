@@ -402,7 +402,7 @@
       return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${x2 ? `<em class="kx-2x">2×</em> +${c.stars * 2} ⭐` : `+${c.stars} ⭐`}</small></b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
     const ciBtn = trip ? "" : !ci && morningOpen() ? `<button class="kx-ci" data-ci="${k}"><span>☀️</span>Check in &amp; spin</button>`
       : !sc && afterOpen() ? `<button class="kx-ci sc" data-sc="${k}"><span>🎟️</span>After-school scratch-off</button>` : "";
-    const secs = WHEN.map(([w, label]) => { const cs = list.filter((c) => whenOf(c) === w); return cs.length ? `<h4>${label}</h4>${cs.map(rowHtml).join("")}` : ""; }).join("");
+    const secs = WHEN.map(([w, label]) => { if (w === "afternoon" && !schoolDay(new Date())) label = "🌤️ Afternoon"; const cs = list.filter((c) => whenOf(c) === w); return cs.length ? `<h4>${label}</h4>${cs.map(rowHtml).join("")}` : ""; }).join("");
     return `<section class="kx-col k-${k}">
       <header class="kx-colhead"><i>${k === "Nellie" ? "Ne" : "Na"}</i><div><b>${k}</b><small>⭐ ${balance(k)} · 🔥 ${streak(k)}${ci ? ` · ☀️ ${checkinStreak(k)}` : ""}</small></div>
         <em class="kx-count${list.length && done === list.length ? " all" : ""}">${list.length && done === list.length ? "✓ All done" : `${done}/${list.length}`}</em></header>
