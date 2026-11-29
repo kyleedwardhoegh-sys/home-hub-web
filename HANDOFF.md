@@ -385,3 +385,7 @@ Center tile, the Stars app's Training row (now opens this instead of the old sit
 - **Tour "Where to tap" slides (2026-11-29):** 8 slides with real screenshots + pulsing rings (`hub/tour/img/*.jpg`, ring spots in
   `img/spots.json`). After changing a screen, re-run `python -I -X utf8 tools/tour_shots.py` (local server, Supabase writes blocked,
   clock set to a future Sunday 7:30 / Monday 3:30 so the check-in and scratch-off buttons show), then commit `hub/tour/img`.
+
+## Hub-wide timer `hub/timer.js` (2026-11-29)
+Kyle: easy in/out stopwatch for workouts. Left-edge ⏱ tab on every /hub/ screen (also Control Center ⏱ tile, Training's 'Workout timer', `?app=timer`) opens a full-screen Stopwatch / Timer (30 s–10 min, ±15 s) / Intervals (30/15×8, 40/20×6, 45/15×10, 60/30×5, 20/10×8) panel. Hide or the home bar tucks it away and it keeps running (tab shows live time; state is timestamps in localStorage `hub.timer.v1`, so reloads don't lose it). hub.js skips the 3-min idle reset while `HubTimer.running()` or open. Beeps: 3-2-1, phase changes, alarm + red flash at the end. /timer/ (old stopwatch) Home now goes to /hub/.
+
