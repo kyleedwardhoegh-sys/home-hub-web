@@ -190,7 +190,8 @@
   const FORCE = P.get("checkin") === "any";   // testing: windows always open
   const mins = (d) => d.getHours() * 60 + d.getMinutes();
   const schoolDay = (d) => d.getDay() >= 1 && d.getDay() <= 5;
-  const morningOpen = () => { const d = new Date(); return FORCE || mins(d) < (schoolDay(d) ? 8 * 60 + 30 : 10 * 60); };
+  // Sundays until noon: church at 9 (Kyle 2026-11-29)
+  const morningOpen = () => { const d = new Date(); return FORCE || mins(d) < (schoolDay(d) ? 8 * 60 + 30 : d.getDay() === 0 ? 12 * 60 : 10 * 60); };
   const afterOpen = () => { const d = new Date(); return FORCE || (schoolDay(d) && mins(d) >= 14 * 60 + 45 && mins(d) < 19 * 60); };
   const note = (r) => { try { return r && r.note ? JSON.parse(r.note) : {}; } catch (e) { return {}; } };
   const checkinRow = (kid, day = today()) => { const r = row(`${day}|${kid}|checkin`); return r && r.status === "ok" ? r : null; };
