@@ -28,6 +28,7 @@
   .tm-top button{flex:1;height:72px;border-radius:22px;border:0;background:#ffffff14;color:#fff;font:700 24px system-ui}
   .tm-top button.on{background:#fff;color:#111}
   .tm-hide{position:absolute;top:34px;right:26px;height:64px;padding:0 26px;border-radius:32px;border:0;background:#ffffff1c;color:#fff;font:700 22px system-ui}
+  .tm-how{position:absolute;top:34px;left:26px;height:64px;padding:0 22px;border-radius:32px;background:#ffffff14;color:#fff;font:700 22px system-ui;display:flex;align-items:center;text-decoration:none}
   .tm-face{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
   .tm-big{font-size:min(30vw,250px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
   .tm-big small{font-size:.38em;opacity:.7}
@@ -99,7 +100,8 @@
     }
     if (S.tab !== "iv") v.classList.remove("work", "rest");
     v.classList.toggle("alarm", alarmOn);
-    v.innerHTML = `<button class="tm-hide" data-a="hide">Hide ▾${running() ? " (keeps going)" : ""}</button>
+    v.innerHTML = `<a class="tm-how" href="${/\/hub\/?$/.test(location.pathname) || location.pathname.endsWith("/hub/index.html") ? "" : "../"}tour/timer.html${new URLSearchParams(location.search).has("kiosk") ? "?kiosk=1" : ""}">❔ How</a>
+      <button class="tm-hide" data-a="hide">Hide ▾${running() ? " (keeps going)" : ""}</button>
       <div class="tm-top">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="tm-face">${face}</div><div class="tm-row">${ctl}</div>`;
   }
