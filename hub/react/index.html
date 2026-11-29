@@ -181,8 +181,11 @@ async function saveBest(p, m, score) {
   const i = rows.findIndex((x) => x.id === row.id); if (i >= 0) rows[i] = row; else rows.push(row);
   await upsert("stars", [row]);
 }
-async function awardStar(p) {   // +1 star for a kid's new personal best, max once a day (id is per day, so a 2nd best the same day changes nothing)
-  return upsert("stars", [{ id: `${today()}|${p}|reactionpb`, kid: p, day: today(), kind: "bonus", item: "reaction", title: "Reaction Wall personal best", stars: 1, status: "ok", note: null }]);
+async function awardStar(p) {   // star(s) for a kid's new personal best, max once a day (id is per day, so a 2nd best the same day changes nothing). Amount: /hub/values/ (meta:rules.reactionPb, default 1)
+  const mr = await get("kid_setup?id=eq.meta:rules&select=data"), n = mr && mr[0] && mr[0].data && Number.isFinite(+mr[0].data.reactionPb) ? +mr[0].data.reactionPb : 1;
+  if (!n) return 0;
+  const ok = await upsert("stars", [{ id: `${today()}|${p}|reactionpb`, kid: p, day: today(), kind: "bonus", item: "reaction", title: "Reaction Wall personal best", stars: n, status: "ok", note: null }]);
+  return ok ? n : 0;
 }
 // chores gate: same rules as Stars & chores (kid_setup chores for today; trip mode or no chores = unlocked)
 async function choresLeft(kid) {
@@ -326,7 +329,7 @@ async function finish() {
   show("res"); drawBoard("board-res", mode.id);
   if (isPB && g.score > 0) {
     await saveBest(me, mode.id, g.score); drawBoard("board-res", mode.id);
-    if (KIDS.includes(me)) { const ok = await awardStar(me); if (ok) toast(`+1 ⭐ for ${me}'s new best (1 a day)`); }
+    if (KIDS.includes(me)) { const n = await awardStar(me); if (n) toast(`+${n} ⭐ for ${me}'s new best (1 a day)`); }
   }
 }
 

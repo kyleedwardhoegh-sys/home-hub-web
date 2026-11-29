@@ -53,11 +53,12 @@
   const WHEN = [["morning", "☀️ Morning"], ["afternoon", "🎒 After school"], ["evening", "🌙 Evening"]];
   const DEFAULT_WHEN = Object.fromEntries(DEFAULTS.filter((r) => r.data && r.data.when).map((r) => [r.id, r.data.when]));
   const whenOf = (c) => (c.data && c.data.when) || DEFAULT_WHEN[c.id] || "afternoon";
-  const ALLDONE_BONUS = 2;          // extra stars when every chore that day is done
-  const TRAIN_PTS_PER_STAR = 5;     // Training Hub achievement points per star
-  const TRAIN_MAX = 6;              // most training stars in one day
+  // Defaults; Kyle can change them at /hub/values/ (kid_setup row meta:rules, read in load())
+  let ALLDONE_BONUS = 2;          // extra stars when every chore that day is done
+  let TRAIN_PTS_PER_STAR = 5;     // Training Hub achievement points per star
+  let TRAIN_MAX = 6;              // most training stars in one day
   // Nellie's knee PT (Kyle 2026-11-28, launch): every check on her Knee Cup (/knee/, table knee_log) is +1 star, up to 8 a day
-  const PT_KID = "Nellie", PT_MAX = 8;
+  const PT_KID = "Nellie"; let PT_MAX = 8;
   const PRICES = [5, 10, 15, 25, 50, 60, 100, 150, 200, 300];
   const CHORE_STARS = [1, 2, 3, 5, 10, 20, 30];   // Kyle 2026-11-27: wide range, up to ~30 for huge jobs
   const BONUS = [-1, 1, 3, 5, 10, 20, 30];
@@ -118,6 +119,10 @@
     ]);
     S.db = !!(setup && log);
     if (setup) S.server.kid_setup = setup;
+    const rules = setup && setup.find((r) => r.id === "meta:rules"), rd = (rules && rules.data) || {};
+    const num = (v, d) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
+    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); TRAIN_PTS_PER_STAR = Math.max(1, num(rd.trainPts, TRAIN_PTS_PER_STAR));
+    TRAIN_MAX = num(rd.trainMax, TRAIN_MAX); PT_MAX = num(rd.ptMax, PT_MAX);
     if (log) S.server.stars = log;
     S.totals = totals ? Object.fromEntries(totals.map((t) => [t.kid, t])) : null;
     if (setup && !setup.some((r) => r.id === "meta:seeded")) {

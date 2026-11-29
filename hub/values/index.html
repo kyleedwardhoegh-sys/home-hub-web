@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Star values · Hub</title>
+<style>
+/* Star values survey (Kyle, 2026-11-29): confirm or change what every chore, extra, training and bonus is worth.
+   Phone first. Chores/extras = kid_setup rows (stars); bonuses/training = kid_setup row meta:rules (data). */
+:root { --Kyle:#f5a000; --Nellie:#e64f8f; --Nash:#2f8fdc; --dim:rgba(235,235,245,.68); --glass:rgba(255,255,255,.09);
+  font-family:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { margin:0; background:#0c0a1f; color:#fff; padding:env(safe-area-inset-top) 14px calc(120px + env(safe-area-inset-bottom)); }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+h1 { font-size:28px; margin:18px 0 4px; } .sub { color:var(--dim); margin:0 0 6px; font-size:15px; line-height:1.4; }
+h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--Kyle); margin:22px 4px 8px; }
+.sum { background:#ffffff10; border-radius:14px; padding:10px 14px; font-size:14px; color:var(--dim); margin:12px 0 0; }
+.sum b { color:#fff; }
+.card { display:flex; align-items:center; gap:10px; background:var(--glass); border-radius:18px; padding:12px; margin-bottom:8px; border:2px solid transparent; transition:border-color .2s, background .2s; }
+.card.ok { border-color:#3ecf8e55; } .card.changed { border-color:var(--Kyle); background:#f5a00018; }
+.card .e { font-size:30px; width:38px; text-align:center; flex:none; }
+.card .t { flex:1; min-width:0; } .card .t b { display:block; font-size:16px; line-height:1.2; } .card .t small { display:block; color:var(--dim); font-size:12.5px; margin-top:2px; }
+.card .was { color:var(--Kyle); font-weight:700; }
+.step { display:flex; align-items:center; gap:4px; flex:none; }
+.step button { width:40px; height:44px; border-radius:12px; background:#ffffff1a; font-size:22px; font-weight:800; }
+.step .v { min-width:40px; text-align:center; font-size:22px; font-weight:800; }
+.step .u { font-size:11px; color:var(--dim); display:block; font-weight:600; }
+.okb { width:44px; height:44px; border-radius:50%; border:2px solid #ffffff44; font-size:20px; flex:none; }
+.card.ok .okb, .card.changed .okb { background:#3ecf8e; border-color:#3ecf8e; }
+.bar { position:fixed; left:0; right:0; bottom:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(transparent,#0c0a1f 30%); }
+.save { width:100%; height:58px; border-radius:18px; background:var(--Kyle); color:#1a1200; font-size:18px; font-weight:800; }
+.save:disabled { background:#ffffff22; color:var(--dim); }
+.note { text-align:center; color:var(--dim); font-size:13px; margin-top:6px; min-height:18px; }
+.who-Nellie { color:var(--Nellie); } .who-Nash { color:var(--Nash); }
+</style>
+</head>
+<body>
+<h1>⭐ Star values</h1>
+<p class="sub">Tap <b>✓</b> if a value is right, or use <b>− / +</b> to change it. Then tap Save. Changes show on the kitchen screen right away (10 ⭐ = $1).</p>
+<div class="sum" id="sum"></div>
+<div id="list"><p class="sub">Loading…</p></div>
+<div class="bar"><button class="save" id="save" disabled>Nothing to save yet</button><div class="note" id="note"></div></div>
+<script>
+const SB_URL = "https://xfnxjkstiwnrshprnzsz.supabase.co", SB_KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg";
+const H = (x) => ({ apikey: SB_KEY, "Content-Type": "application/json", ...x });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// Bonuses & training (defaults match hub/kids.js and hub/react)
+const RULES = [
+  { key: "alldone", emoji: "🎉", title: "Every chore done (daily bonus)", unit: "⭐", def: 2 },
+  { key: "trainPts", emoji: "🏀", title: "Training Hub: points per 1 ⭐", unit: "pts", def: 5, min: 1, hint: "lower = more stars per workout" },
+  { key: "trainMax", emoji: "🏀", title: "Training Hub: most ⭐ per day", unit: "⭐", def: 6 },
+  { key: "ptMax", emoji: "🦵", title: "Nellie's knee PT: most ⭐ per day (1 per check)", unit: "⭐", def: 8 },
+  { key: "reactionPb", emoji: "⚡", title: "Reaction Wall new personal best (once a day)", unit: "⭐", def: 1 },
+];
+let items = [], rulesRow = null;   // items: {kind:'chore'|'rule', id/key, title, emoji, sub, orig, val, ok}
+async function load() {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kid_setup?select=*&order=sort`, { headers: H() });
+    const rows = await r.json();
+    rulesRow = rows.find((x) => x.id === "meta:rules") || null;
+    const rd = (rulesRow && rulesRow.data) || {};
+    const chores = rows.filter((x) => x.kind === "chore" && !x.removed);
+    items = chores.map((c) => {
+      const d = c.data || {}, bits = [];
+      bits.push(c.kid === "Both" ? "Both kids" : `<span class="who-${esc(c.kid)}">${esc(c.kid)}</span>`);
+      if (d.days) bits.push(d.days.length === 5 && d.days.join() === "0,1,2,3,4" ? "school nights" : d.days.map((n) => DAYS[n]).join(", "));
+      if (d.when) bits.push(d.when === "afternoon" ? "after school" : d.when);
+      if (d.repeat) bits.push("per session");
+      return { kind: "chore", id: c.id, row: c, group: d.extra ? "extra" : "daily", title: c.title, emoji: c.emoji || "✅", sub: bits.join(" · "), orig: c.stars ?? 0, val: c.stars ?? 0, unit: "⭐", min: 0, ok: false };
+    });
+    RULES.forEach((x) => { const v = Number.isFinite(+rd[x.key]) ? +rd[x.key] : x.def;
+      items.push({ kind: "rule", id: x.key, group: "rule", title: x.title, emoji: x.emoji, sub: x.hint || "", orig: v, val: v, unit: x.unit, min: x.min || 0, ok: false }); });
+    draw();
+  } catch (e) { document.getElementById("list").innerHTML = `<p class="sub">Couldn't load (${esc(e.message)}). Check the connection and reload.</p>`; }
+}
+function card(it, i) {
+  const ch = it.val !== it.orig;
+  return `<div class="card${ch ? " changed" : it.ok ? " ok" : ""}" data-i="${i}">
+    <div class="e">${esc(it.emoji)}</div>
+    <div class="t"><b>${esc(it.title)}</b><small>${it.sub}${ch ? `${it.sub ? " · " : ""}<span class="was">was ${it.orig}</span>` : ""}</small></div>
+    <div class="step"><button data-d="-1" aria-label="less">−</button><div class="v">${it.val}<span class="u">${esc(it.unit)}</span></div><button data-d="1" aria-label="more">+</button></div>
+    <button class="okb" data-ok aria-label="looks right">✓</button></div>`;
+}
+function draw() {
+  const sec = (g, label) => { const l = items.map((it, i) => [it, i]).filter(([it]) => it.group === g); return l.length ? `<h2>${label}</h2>` + l.map(([it, i]) => card(it, i)).join("") : ""; };
+  document.getElementById("list").innerHTML = sec("daily", "Daily chores") + sec("extra", "💪 Extras (optional)") + sec("rule", "Training & bonuses");
+  const daily = items.filter((x) => x.group === "daily");
+  const today = new Date().getDay(), on = (it) => { const d = it.row.data || {}; return !d.days || d.days.includes(today); };
+  const full = daily.filter(on).reduce((s, x) => s + x.val, 0) + (items.find((x) => x.id === "alldone") || { val: 0 }).val;
+  const done = items.filter((x) => x.ok || x.val !== x.orig).length;
+  document.getElementById("sum").innerHTML = `A full day of chores today = <b>${full} ⭐</b> (≈ $${(full / 10).toFixed(2)}) incl. the all-done bonus · <b>${done}/${items.length}</b> reviewed`;
+  const n = items.filter((x) => x.val !== x.orig).length, btn = document.getElementById("save");
+  btn.disabled = !n; btn.textContent = n ? `Save ${n} change${n > 1 ? "s" : ""}` : done === items.length ? "All confirmed ✓" : "Nothing to save yet";
+}
+document.getElementById("list").addEventListener("click", (e) => {
+  const c = e.target.closest(".card"); if (!c) return; const it = items[+c.dataset.i];
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.d) { const d = +b.dataset.d, big = it.kind === "chore" && (d > 0 ? it.val >= 10 : it.val > 10); it.val = Math.max(it.min, it.val + d * (big ? 5 : 1)); it.ok = true; }   // chores step 5 above 10 (e.g. 10 → 15 → 20)
+  else if ("ok" in b.dataset) it.ok = !it.ok;
+  draw();
+});
+document.getElementById("save").addEventListener("click", async () => {
+  const btn = document.getElementById("save"), note = document.getElementById("note");
+  const ch = items.filter((x) => x.val !== x.orig); if (!ch.length) return;
+  btn.disabled = true; btn.textContent = "Saving…";
+  const rows = ch.filter((x) => x.kind === "chore").map((x) => ({ ...x.row, stars: x.val }));
+  rows.forEach((r) => delete r.updated_at);
+  if (ch.some((x) => x.kind === "rule")) {
+    const data = { ...((rulesRow && rulesRow.data) || {}) }; items.filter((x) => x.kind === "rule").forEach((x) => (data[x.id] = x.val));
+    rows.push({ id: "meta:rules", kind: "meta", kid: "Both", title: "Star rules", emoji: null, stars: null, data, removed: false, sort: 0 });
+  }
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kid_setup?on_conflict=id`, { method: "POST", headers: H({ Prefer: "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(rows) });
+    if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0, 120));
+    note.textContent = `Saved ${ch.length} ✓ The kitchen screen picks it up on its next refresh.`;
+    await load(); items.forEach((x) => (x.ok = true)); draw();
+  } catch (e) { note.textContent = "Didn't save: " + e.message; btn.disabled = false; btn.textContent = "Try again"; }
+});
+load();
+</script>
+</body>
+</html>
