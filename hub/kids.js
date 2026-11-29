@@ -36,6 +36,8 @@
     // Kyle 2026-11-28: extras = optional ways to earn more; they never count against "all done" or the streak
     ["chore:sermon", "chore", "Both", "Sunday sermon notes", "📝", 10, { days: [0], extra: true }, 11],
     ["chore:childcare", "chore", "Both", "Help with Recovery childcare", "🧸", 30, { extra: true }, 12],
+    // Kyle 2026-11-29: MBT training session 10 stars (Nash; extra)
+    ["chore:mbt", "chore", "Nash", "MBT training session", "🏀", 10, { extra: true }, 13],
     // Kyle 2026-11-27: cash 10 stars = $1 (always an option); prizes 10 stars = $2 worth (a better deal than cash); screen time 10 stars an hour; sleepover 200, once per 2 months.
     // Rated 1-4 and dropped: stay up late, pick dinner, front seat.
     ["reward:screen30", "reward", "Both", "30 min screen time", "📱", 5, { minutes: 30 }, 1],
