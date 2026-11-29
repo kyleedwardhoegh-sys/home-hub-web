@@ -326,7 +326,7 @@
   // ---------- iPhone-style gestures: home bar, control center ----------
   const appOpen = () => window.HubApps && Object.values(window.HubApps).some((a) => a && a.isOpen && a.isOpen());
   function closeApps() { if (window.HubApps) Object.values(window.HubApps).forEach((a) => a && a.close && a.close()); }
-  function goHome() { closeSheets(); closeApps(); $("cc").hidden = true; S.view = "week"; S.anchor = today(); S.filter = null; render(); }
+  function goHome() { if (window.HubTimer) window.HubTimer.hide(); closeSheets(); closeApps(); $("cc").hidden = true; S.view = "week"; S.anchor = today(); S.filter = null; render(); }
   let g = null;
   document.addEventListener("pointerdown", (e) => {
     S.last = Date.now();
@@ -349,6 +349,7 @@
     if (b.dataset.cc === "stars" && window.HubApps && window.HubApps.stars) window.HubApps.stars.open();
     if (b.dataset.cc === "training" && window.HubApps && window.HubApps.training) { closeApps(); window.HubApps.training.open(); }
     if (b.dataset.cc === "reload") location.reload();
+    if (b.dataset.cc === "timer" && window.HubTimer) window.HubTimer.open();   // 2026-11-29
     if (b.dataset.cc === "tour") location.href = KIOSK ? "tour/?kiosk=1" : "tour/";   // family tour (2026-11-27)
     if (b.dataset.cc === "react") location.href = KIOSK ? "react/?kiosk=1" : "react/";   // Reaction Wall game (2026-11-27)
     if (b.dataset.cc === "ideas") location.href = KIOSK ? "http://localhost:8790/" : "https://home-hub-web-hoegh-home.vercel.app/hub/";
@@ -402,7 +403,8 @@
   setInterval(() => {
     sleepCheck(); renderWidgets();
     // kitchen screen: back to this week after 3 minutes untouched; roll over at midnight
-    if (KIOSK && Date.now() - S.last > 180000 && (appOpen() || S.view !== "week" || S.anchor !== today() || S.filter || !$("cc").hidden || document.querySelector(".sheet:not([hidden])"))) goHome();
+    // (never while the ⏱ timer is running or open: a plank or interval set can go past 3 minutes untouched)
+    if (KIOSK && Date.now() - S.last > 180000 && !(window.HubTimer && (window.HubTimer.running() || window.HubTimer.isOpen())) && (appOpen() || S.view !== "week" || S.anchor !== today() || S.filter || !$("cc").hidden || document.querySelector(".sheet:not([hidden])"))) goHome();
   }, 30000);
   window.hub = { S, understand, NEW, toast, renderPeople };
 })();

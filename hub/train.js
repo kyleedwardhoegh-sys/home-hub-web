@@ -214,7 +214,7 @@
     if (d.preset) { const p = PRESETS[+d.preset]; startTimer(p[0], p[1], p[2]); return; }
     switch (d.act) {
       case "close": closeSheet(); break;
-      case "timer": timerSheet(); break;
+      case "timer": if (window.HubTimer) window.HubTimer.open(); else timerSheet(); break;   // 2026-11-29: the hub-wide ⏱ (keeps running when hidden)
       case "stats": statsSheet(); break;
       case "stop": stopTimer(); T.round = 0; T.left = 0; timerSheet(); break;
       case "again": if (T.len) startTimer(T.len, T.rounds, T.rest); break;
