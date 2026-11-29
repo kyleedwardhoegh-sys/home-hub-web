@@ -57,6 +57,22 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
 .nav .back { background:#ffffff18; } .nav .next { flex:1; max-width:440px; background:linear-gradient(135deg,var(--gold),#ff9f0a); color:#2a1a00; box-shadow:0 8px 30px #ff9f0a55; }
 .skip { position:fixed; top:3vh; right:5vw; z-index:5; color:var(--dim); font-size:18px; padding:10px; }
 .hint { position:fixed; bottom:9vh; left:0; right:0; text-align:center; color:#ffffff66; font-size:15px; z-index:4; }
+/* "where to tap" slides (Kyle 2026-11-29): real screenshots (tools/tour_shots.py) + a pulsing ring on the button */
+.how .shots { display:flex; gap:4vw; justify-content:center; align-items:flex-start; margin-top:10px; width:100%; }
+.how figure { margin:0; flex:0 1 44vw; max-width:340px; opacity:0; transform:translateY(18px); }
+.how.one figure { flex-basis:62vw; max-width:440px; }
+.on.how figure { animation:rise .5s var(--spring) forwards; } .on.how figure + figure { animation-delay:.25s; }
+.phone { position:relative; border-radius:22px; overflow:hidden; border:3px solid #ffffff33; box-shadow:0 14px 40px #000a; background:#000; }
+.phone img { display:block; width:100%; height:auto; }
+.ring { position:absolute; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%); border:4px solid var(--gold);
+  box-shadow:0 0 0 4px #0008, 0 0 24px var(--gold); pointer-events:none; animation:pulse 1.4s ease-in-out infinite; }
+.ring::after { content:"👆"; position:absolute; left:58%; top:62%; font-size:clamp(22px,4.5vw,40px); filter:drop-shadow(0 3px 6px #000); }
+@keyframes pulse { 0%,100% { transform:translate(-50%,-50%) scale(1); } 50% { transform:translate(-50%,-50%) scale(1.15); } }
+.how figcaption { margin-top:12px; font-size:clamp(16px,2.9vw,23px); line-height:1.3; text-align:left; display:flex; gap:10px; align-items:flex-start; }
+.how figcaption span b { color:var(--gold); }
+.how figcaption > b { flex:none; width:1.6em; height:1.6em; border-radius:50%; background:var(--gold); color:#2a1a00; display:grid; place-items:center; font-size:.9em; }
+.how h1 { font-size:clamp(28px,5.6vw,50px); margin-bottom:6px; }
+.how .kicker { margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -91,6 +107,12 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
     </ul>
   </section>
 
+  <section class="slide how" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Check in every morning</h1>
+    <div class="shots"><figure><div class="phone" data-shot="home-stars"><img src="img/home-stars.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>On the home screen, tap <b>⭐ Stars</b></span></figcaption></figure><figure><div class="phone" data-shot="stars-checkin"><img src="img/stars-checkin.jpg" alt="" loading="lazy"></div><figcaption><b>2</b><span>Tap <b>Check in &amp; spin</b> at the top of <b>your</b> column</span></figcaption></figure></div>
+  </section>
+
   <section class="slide" data-bg="radial-gradient(circle at 50% 30%,#1b3a8a 0,#07061a 62%)">
     <div class="kicker">The wheel</div>
     <div class="ptr">▼</div>
@@ -104,11 +126,23 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
     <p class="lead" style="margin-top:14px">The odds are right on the wheel. No tricks, just luck and hustle.</p>
   </section>
 
+  <section class="slide how" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Spin the wheel</h1>
+    <div class="shots"><figure><div class="phone" data-shot="wheel"><img src="img/wheel.jpg" alt="" loading="lazy"></div><figcaption><b>3</b><span>Tap <b>Spin!</b></span></figcaption></figure><figure><div class="phone" data-shot="wheel-result"><img src="img/wheel-result.jpg" alt="" loading="lazy"></div><figcaption><b>4</b><span>See your 2× chores, then tap <b>Let's go!</b></span></figcaption></figure></div>
+  </section>
+
   <section class="slide" data-bg="radial-gradient(circle at 70% 20%,#4b1f7a 0,#07061a 60%)">
     <div class="kicker">After school</div>
     <div class="big">🎟️</div>
     <h1>Scratch it <em>with your finger.</em></h1>
     <p class="lead">One scratch-off every school day after 2:45. Under the silver: <b>2× on a bigger chore</b> if you finish it before dinner, or <b>instant stars</b>.</p>
+  </section>
+
+  <section class="slide how" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Scratch your ticket</h1>
+    <div class="shots"><figure><div class="phone" data-shot="stars-scratch"><img src="img/stars-scratch.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>After school (2:45–7 on school days), tap <b>After-school scratch-off</b></span></figcaption></figure><figure><div class="phone" data-shot="scratch"><img src="img/scratch.jpg" alt="" loading="lazy"></div><figcaption><b>2</b><span>Rub the ticket with your finger to see what you won</span></figcaption></figure></div>
   </section>
 
   <section class="slide" data-bg="radial-gradient(circle at 30% 20%,#0f5a45 0,#07061a 60%)">
@@ -119,6 +153,12 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
       <li><i>🎤</i><span><b>Say it:</b> "Nash is done with the dishes"<small>The hub hears you and checks it off</small></span></li>
       <li><i>✨</i><span><b>Finish the whole day: +2 bonus</b><small>And your 🔥 streak grows</small></span></li>
     </ul>
+  </section>
+
+  <section class="slide how one" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Check off a chore</h1>
+    <div class="shots"><figure><div class="phone" data-shot="stars-chore"><img src="img/stars-chore.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>Tap the <b>circle</b> when it's done. Tap again if you made a mistake.</span></figcaption></figure></div>
   </section>
 
   <section class="slide" data-bg="radial-gradient(circle at 50% 15%,#0d4a6e 0,#07061a 60%)">
@@ -132,6 +172,12 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
     </ul>
   </section>
 
+  <section class="slide how" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Find your workout</h1>
+    <div class="shots"><figure><div class="phone" data-shot="home-training"><img src="img/home-training.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>Tap <b>🏀 Training</b> on the home screen</span></figcaption></figure><figure><div class="phone" data-shot="stars-training"><img src="img/stars-training.jpg" alt="" loading="lazy"></div><figcaption><b>2</b><span>Or tap <b>Training Hub</b> on your Stars column. Every set = ⭐</span></figcaption></figure></div>
+  </section>
+
   <section class="slide" data-bg="radial-gradient(circle at 50% 15%,#2a5a1a 0,#07061a 60%)">
     <div class="kicker">There's always more</div>
     <div class="big">💪</div>
@@ -142,6 +188,12 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
       <li><i>🙋</i><span><b>"I did something extra"</b><small>Extra shots, shoveling, helping without being asked. Tell us and Mom &amp; Dad add stars.</small></span></li>
       <li><i>🏀</i><span><b>Chores, workouts, PT, extras</b><small>There's always a way to earn. Extras never hurt your streak.</small></span></li>
     </ul>
+  </section>
+
+  <section class="slide how one" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Did something extra?</h1>
+    <div class="shots"><figure><div class="phone" data-shot="stars-extra"><img src="img/stars-extra.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>Tap <b>I did something extra</b>, say what you did, and Mom or Dad add the stars</span></figcaption></figure></div>
   </section>
 
   <section class="slide" data-bg="radial-gradient(circle at 50% 10%,#7a5a00 0,#07061a 60%)">
@@ -181,6 +233,12 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
     <div class="row"><span class="chip gold">🌠 Want something else? Wish for it. Mom &amp; Dad set the price.</span></div>
   </section>
 
+  <section class="slide how" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Spend your stars</h1>
+    <div class="shots"><figure><div class="phone" data-shot="stars-shop"><img src="img/stars-shop.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>Tap <b>your shop</b> at the bottom of your column</span></figcaption></figure><figure><div class="phone" data-shot="shop"><img src="img/shop.jpg" alt="" loading="lazy"></div><figcaption><b>2</b><span>Pick a prize, or tap the mic to wish for something new</span></figcaption></figure></div>
+  </section>
+
   <section class="slide" data-bg="linear-gradient(160deg,#3a1030 0,#07061a 50%,#0b2a4a 100%)">
     <div class="kicker">Yours, at a glance</div>
     <h1>Your color. <em>Your stats.</em></h1>
@@ -199,6 +257,12 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
       <li><i>🎁</i><span><b>Rewards handed out with one tap</b><small>"Given ✓" and it's done</small></span></li>
       <li><i>🌠</i><span><b>Your wishes get priced fast</b><small>You name it, we decide what it's worth</small></span></li>
     </ul>
+  </section>
+
+  <section class="slide how" data-bg="radial-gradient(circle at 50% 10%,#2a2a5a 0,#07061a 60%)">
+    <div class="kicker">👆 Where to tap</div>
+    <h1>Getting around</h1>
+    <div class="shots"><figure><div class="phone" data-shot="home-bar"><img src="img/home-bar.jpg" alt="" loading="lazy"></div><figcaption><b>1</b><span>Swipe up on the <b>bar at the bottom</b> to go home</span></figcaption></figure><figure><div class="phone" data-shot="cc-open"><img src="img/cc-open.jpg" alt="" loading="lazy"></div><figcaption><b>2</b><span>Pull down from the <b>top-right corner</b> for more, like <b>How it works</b></span></figcaption></figure></div>
   </section>
 
   <section class="slide" data-bg="radial-gradient(circle at 50% 30%,#7a4a00 0,#07061a 62%)">
@@ -242,6 +306,10 @@ if (KIOSK) setInterval(() => { if (Date.now() - last > 180000) location.href = H
 // launch day is Sunday 2026-11-29 (Kyle): from then on the last slide says "Starting today" / "It's live"
 { const n = new Date(), d = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
   if (d >= "2026-11-29") $("launch").textContent = d === "2026-11-29" ? "Launch day: starting today!" : "It's live"; }
+// tap rings on the screenshots (positions from img/spots.json: [x%, y%, size%] per button)
+fetch("img/spots.json").then((r) => r.json()).then((spots) => document.querySelectorAll(".phone[data-shot]").forEach((ph) =>
+  (spots[ph.dataset.shot] || []).forEach(([x, y]) => { const r = document.createElement("i"); r.className = "ring";
+    r.style.cssText = `left:${x}%;top:${y}%;width:22%`; ph.appendChild(r); }))).catch(() => {});
 go(0);
 </script>
 </body>
