@@ -335,6 +335,9 @@ async function sync(){
 }
 // on the kiosk, go back to the kiosk version of her page
 if(new URLSearchParams(location.search).has('kiosk')) document.getElementById('back').href='../?p=Nellie&kiosk=1';
+// opened from the v2 hub's Stars & chores (2026-11-28): go back there; each check also earns her a star
+if(new URLSearchParams(location.search).has('hub')){ const b=document.getElementById('back'); b.textContent='‹ Back to Stars & chores (+1 ⭐ per PT check)';
+  b.href='../hub/?app=stars&kid=Nellie'+(new URLSearchParams(location.search).has('kiosk')?'&kiosk=1':''); }
 (async function init(){
   log = local.load();
   render();

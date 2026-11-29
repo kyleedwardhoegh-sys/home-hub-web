@@ -113,12 +113,33 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
 
   <section class="slide" data-bg="radial-gradient(circle at 30% 20%,#0f5a45 0,#07061a 60%)">
     <div class="kicker">Getting it done</div>
-    <h1>Three ways to <em>check it off.</em></h1>
+    <h1>Tap it. Say it. <em>Done.</em></h1>
     <ul class="steps">
       <li><i>👆</i><span><b>Tap it</b> on the kitchen screen<small>Confetti, a ding, stars flying</small></span></li>
       <li><i>🎤</i><span><b>Say it:</b> "Nash is done with the dishes"<small>The hub hears you and checks it off</small></span></li>
-      <li><i>🏀</i><span><b>Train:</b> Training Hub workouts earn stars too<small>1 ⭐ for every 5 training points</small></span></li>
       <li><i>✨</i><span><b>Finish the whole day: +2 bonus</b><small>And your 🔥 streak grows</small></span></li>
+    </ul>
+  </section>
+
+  <section class="slide" data-bg="radial-gradient(circle at 50% 15%,#0d4a6e 0,#07061a 60%)">
+    <div class="kicker">Workouts pay too</div>
+    <div class="big">🏀</div>
+    <h1>Put in the work. <em>Get paid in stars.</em></h1>
+    <ul class="steps">
+      <li><i>🏋️</i><span><b>Training Hub sets earn stars</b><small>1 ⭐ for every 5 training points, up to 6 a day. Check sets off on the kitchen screen or your phone.</small></span></li>
+      <li><i>🦵</i><span><b>Nellie: your knee PT counts!</b><small>+1 ⭐ for every PT exercise you check on your Knee Cup, up to 8 a day. Plus Starbucks Friday when the cup is full.</small></span></li>
+      <li><i>📈</i><span><b>Stars land on your column by themselves</b><small>Look for the 🏋️ Training rows under your chores</small></span></li>
+    </ul>
+  </section>
+
+  <section class="slide" data-bg="radial-gradient(circle at 50% 10%,#7a5a00 0,#07061a 60%)">
+    <div class="kicker">The check-in bonus</div>
+    <div class="big">🎡</div>
+    <h1>Skip the spin, <em>skip the bonus.</em></h1>
+    <ul class="steps">
+      <li><i>⏰</i><span><b>Only in the morning</b><small>Before 8:30 on school days, 10:00 on weekends. Miss it and it's gone for the day.</small></span></li>
+      <li><i>⚡</i><span><b>Most spins double two chores</b><small>Same chores, twice the stars</small></span></li>
+      <li><i>☀️</i><span><b>Build your check-in streak</b><small>Every morning in a row adds to it. How long can you go?</small></span></li>
     </ul>
   </section>
 
@@ -169,7 +190,7 @@ p.lead { font-size:clamp(18px,3.4vw,28px); line-height:1.4; color:var(--dim); ma
   </section>
 
   <section class="slide" data-bg="radial-gradient(circle at 50% 30%,#7a4a00 0,#07061a 62%)">
-    <div class="kicker">Starting tomorrow morning</div>
+    <div class="kicker" id="launch">Starting tomorrow morning</div>
     <div class="big">☀️</div>
     <h1>Walk down. Tap. Spin. <em>Win the day.</em></h1>
     <p class="lead">Small wins every day turn into big wins on the court, on the field, and everywhere else.</p>
@@ -206,6 +227,9 @@ addEventListener("pointerup", (e) => { if (sx === null) return; const dx = e.cli
 addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); });
 // kitchen screen: nobody touching for 3 minutes → back to the hub
 if (KIOSK) setInterval(() => { if (Date.now() - last > 180000) location.href = HUB; }, 15000);
+// launch day is Sunday 2026-11-29 (Kyle): from then on the last slide says "Starting today" / "It's live"
+{ const n = new Date(), d = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+  if (d >= "2026-11-29") $("launch").textContent = d === "2026-11-29" ? "Launch day: starting today!" : "It's live"; }
 go(0);
 </script>
 </body>
