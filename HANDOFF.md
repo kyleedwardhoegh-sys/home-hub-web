@@ -344,6 +344,16 @@ dock, home bar, pull-down Control Center. `?kiosk=1` adds night sleep (11 PM–5
   (`context.route("**/*supabase.co/**", ...)` → fulfill non-GET with 201).
 - **Next (Phase 2b):** Training re-skin in the v2 look (plans/sets from the same data), stats charts, workout timer,
   games & tournaments (from calendar), tests & homework due.
+- **LAUNCHED to the kids Sunday 2026-11-29 morning (Kyle).** Prep on 2026-11-28 night:
+  - **Nellie's knee PT earns stars:** `loadTraining()` also reads today's `knee_log` (done=true): +1 ⭐ per distinct check,
+    max `PT_MAX` 8/day, one row `day|Nellie|pt` (kind `training`, item `pt`), recomputed like the training row. Her column
+    has a 🦵 Knee PT row → `../knee/?hub=1[&kiosk=1]`; with `?hub` the Knee Cup's back button returns to Stars & chores.
+  - Tour (`/hub/tour/`) gained "Workouts pay too" (training + Nellie's PT) and "The check-in bonus" slides; last-slide kicker
+    reads "Launch day: starting today!" on 11-29 and "It's live" after.
+  - Live data check: ledger was clean (all test rows `undone`, balances 0). **Trip mode had been switched on 11-28 7:21 AM**
+    (`trip:2026-11-28`, to null), which hides check-in and pauses chores; Claude ended it as of 11-28 so launch day is live.
+  - Test: headless Edge at 720×1280 with `page.clock.install(2026-11-29 07:30)`, Supabase writes blocked: both check-in
+    buttons show, spin works, PT row shows 3 checks → +3 ⭐, no JS errors.
 
 ## Home Hub v2, Phase 2b: Training `/hub/` (2026-11-26, built on the laptop)
 `hub/train.js` + `hub/train.css` (reuses kids.css `.kx` wallpaper/head/tabs). Opened from the dock's 🏀 **Training**, the Control
