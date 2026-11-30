@@ -403,5 +403,5 @@ recognition, no spoken replies) and handles: go home / never mind · open calend
 "Nellie is done with the dishes". Anything else: "Not sure what to do with that". `HubTimer.open({n, unit} | {tab})` presets.
 Tests: `hub-v2\tools\test-hey-hub.py` (16 TTS clips, triggers vs look-alikes) and `tools\test-voice-page.py` (11 commands).
 Wake words (Kyle 2026-11-30): **"Optimus"** (first word) or "Hey Hub". Said in one breath ("Optimus, five minute timer"),
-the listener transcribes it with local Whisper and calls `HubVoice.run(text)`. "Autobots, roll out" = go home.
+the listener transcribes it with local Whisper and calls `HubVoice.run(text)`. "Autobots, roll out" = go home. "Go back" = previous screen (overlays close first; `HubBack.back()` keeps a 30-screen history from touch and voice).
 "Computer" (first word) = Claude Code in VS Code, handled entirely by the listener (hub-v2 README).
