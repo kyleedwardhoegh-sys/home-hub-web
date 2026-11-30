@@ -393,3 +393,12 @@ Kyle: easy in/out stopwatch for workouts. Left-edge ⏱ tab on every /hub/ scree
 ## Kids suggest a new chore (2026-11-29)
 '📝 Suggest a new chore' at the bottom of each kid's column: name (voice/typed), how often (every day / school days / weekends / this weekday), what they think it's worth. Saved as a kid_setup chore with `stars: null` + `data.pending`; `jobs()` skips unpriced chores. Mom & Dad tab 'New chore ideas': ⭐ chips approve it as that kid's extra (optional), No removes. Nellie's tutorial: /hub/tour/add-chore.html (6 slides, screenshots from tools/newchore_shots.py; 'Show me how' link in the sheet).
 
+
+## "Hey Hub" voice `hub/voice.js` (2026-11-30)
+Always-on wake phrase on the closet PC: `hub-v2\hey-hub.pyw` (offline Vosk, Jabra mic, Task Scheduler `HomeHubHeyHub`,
+log `%LOCALAPPDATA%\HomeHubVoice\hey-hub.log`). On "Hey Hub" it chimes, opens the kiosk if it's closed, and calls
+`HubVoice.start()` over CDP port 9222. `voice.js` shows a bottom "Listening…" panel with live captions (Edge's free speech
+recognition, no spoken replies) and handles: go home / never mind · open calendar / stars / chores / training / countdowns ·
+"Nash's chores" · "5 minute timer" (starts it) · stopwatch · "add dentist Friday at 3" (fills the add sheet; tap to save) ·
+"Nellie is done with the dishes". Anything else: "Not sure what to do with that". `HubTimer.open({n, unit} | {tab})` presets.
+Tests: `hub-v2\tools\test-hey-hub.py` (16 TTS clips, triggers vs look-alikes) and `tools\test-voice-page.py` (11 commands).
