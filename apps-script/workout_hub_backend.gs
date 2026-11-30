@@ -1733,9 +1733,10 @@ function v3HomeRange(startYmd, nDays) {
       var key = title.toLowerCase() + '|' + (allDay ? 'all' + v2Ymd(s) : s.getTime());
       var e = byKey[key];
       if (!e) {
-        e = byKey[key] = { title: title, allDay: allDay, s: s, en: en, location: String(ev.getLocation() || '').trim(), w: {}, link: '' };
+        e = byKey[key] = { title: title, allDay: allDay, s: s, en: en, location: String(ev.getLocation() || '').trim(), w: {}, link: '', notes: '' };
       }
       if (!e.link) e.link = links[v2CalLinkKey(ev, tz)] || '';
+      if (!e.notes) e.notes = v3PlainNotes(ev.getDescription());
       c.who.forEach(function (w) { e.w[w] = true; });
       try {
         ev.getGuestList().forEach(function (g) {
@@ -1755,7 +1756,8 @@ function v3HomeRange(startYmd, nDays) {
     for (var d = first; d <= last; d = v2AddDays(d, 1)) {
       if (!days[d]) continue;
       days[d].push({
-        title: e.title, allDay: e.allDay, location: e.location, link: e.link, who: who,
+        title: e.title, allDay: e.allDay, location: e.location, link: e.link, who: who, notes: e.notes,
+        firstDay: first, lastDay: last,
         time: e.allDay ? '' : Utilities.formatDate(e.s, tz, 'h:mm a'),
         startMin: e.allDay ? null : e.s.getHours() * 60 + e.s.getMinutes(),
         durMin: e.allDay ? null : Math.max(15, Math.round((e.en - e.s) / 60000))
@@ -1768,6 +1770,18 @@ function v3HomeRange(startYmd, nDays) {
   });
   try { cache.put(ck, JSON.stringify(days), 600); } catch (e) {}
   return days;
+}
+
+// Event description -> plain text for the hub's event detail sheet (2026-11-30, Kyle: tap an event =
+// "whatever's in" it). Google stores descriptions as light HTML; keep line breaks, drop tags, cap length.
+function v3PlainNotes(html) {
+  var t = String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<li[^>]*>/gi, '• ')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, function (m, href, txt) { return txt && txt !== href ? txt + ' (' + href + ')' : href; })
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return t.length > 1200 ? t.slice(0, 1200).trim() + '…' : t;
 }
 
 function v3PublishHomeWeek() {

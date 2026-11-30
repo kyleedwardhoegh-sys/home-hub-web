@@ -157,8 +157,18 @@ main { position: absolute; inset: 0; display: flex; flex-direction: column; padd
 .count-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 18px; background: #ffffff10; font-size: 21px; }
 .count-row b { font-size: 34px; width: 80px; } .count-row span { flex: 1; } .count-row button { min-height: 52px; padding: 0 14px; border-radius: 14px; background: #ffffff14; font-size: 16px; }
 .date-in { width: 100%; min-height: 64px; border-radius: 18px; background: #ffffff12; padding: 0 16px; font-size: 22px; color-scheme: dark; }
-.detail h3 { margin: 0 0 6px; font-size: 30px; } .detail p { margin: 6px 0; font-size: 21px; color: var(--dim); }
-.detail a { color: #9ecbff; font-size: 20px; }
+.detail h3 { margin: 0 0 14px; font-size: 34px; line-height: 1.15; } .detail p { margin: 6px 0; font-size: 22px; color: var(--dim); }
+.detail a { color: #9ecbff; font-size: 22px; }
+.detail-band { height: 8px; border-radius: 8px; background: var(--c); margin: 0 0 16px; width: 90px; }
+.detail-row { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid #ffffff12; }
+.detail-row > span { font-size: 24px; line-height: 1.4; } .detail-row p { margin: 0; color: #e8e8ee; line-height: 1.4; }
+.detail .dur { color: var(--dim); font-size: 19px; }
+.detail-who { display: flex; flex-wrap: wrap; gap: 10px; }
+.detail-who b { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; padding: 4px 14px 4px 4px; border-radius: 99px; background: #ffffff10; }
+.detail-who i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c); color: #111; font-style: normal; font-size: 16px; }
+.detail-notes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 20px !important; max-height: 40vh; overflow-y: auto; }
+.detail-link { margin-top: 14px !important; }
+.month .pill, .next-col .chip, .ev-mini { cursor: pointer; }
 
 /* control center, sleep, home bar, toast */
 .cc-cue { position: fixed; top: 10px; right: 22px; width: 64px; height: 6px; border-radius: 3px; background: #ffffff55; pointer-events: none; z-index: 5; }

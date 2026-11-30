@@ -62,6 +62,7 @@
   }
 
   const evs = (d) => (S.days[d] || []);
+  const evKey = (d, e) => `${esc(d)}|${esc(e.title)}|${e.allDay ? "all" : e.startMin}`;
   // color: a kid's event shows in the kid's color even when it's on Mom & Dad's calendars too;
   // Kyle + Logan together (shared Family calendar) = family green; otherwise the one person
   const mainWho = (e) => { const w = (e.who || []).filter((x) => PEOPLE.includes(x));
@@ -81,7 +82,7 @@
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), t = today();
     const upcoming = evs(t).filter((e) => !e.allDay && e.startMin + (e.durMin || 60) > nowMin)
       .concat(evs(add(t, 1)).filter((e) => !e.allDay).map((e) => ({ ...e, tmrw: true }))).slice(0, 3);
-    $("upnext").innerHTML = upcoming.length ? upcoming.map((e) => `<div class="ev-mini" style="${evStyle(e)}"><span>${esc(e.title)}</span><time>${e.tmrw ? "tmrw " : ""}${fmtMin(e.startMin)}</time></div>`).join("")
+    $("upnext").innerHTML = upcoming.length ? upcoming.map((e) => `<div class="ev-mini" data-ev="${evKey(e.tmrw ? add(t, 1) : t, e)}" style="${evStyle(e)}"><span>${esc(e.title)}</span><time>${e.tmrw ? "tmrw " : ""}${fmtMin(e.startMin)}</time></div>`).join("")
       : `<div class="empty">Nothing else today 🎉</div>`;
     const next = S.countdowns.find((c) => c.day >= t);
     if (next) {
@@ -156,7 +157,7 @@
       `${MON[parse(s).getMonth()]} ${parse(s).getDate()} – ${MON[e.getMonth()]} ${e.getDate()}` + (S.full ? "" : " · today & tomorrow for now"));
     const nextWk = add(s, 7), peek = Array.from({ length: 7 }, (_, k) => add(nextWk, k)).flatMap((d) => evs(d).map((e) => ({ ...e, d }))).filter(isMine).slice(0, 6);
     const hoursRow = (list, extra) => `<div class="wk-row"><div class="cols">${list.map((d) => dayCol(d)).join("")}${extra || ""}</div></div>`;
-    const next = `<div class="next-col"><h4>Next week ›</h4>${peek.map((e) => `<div class="ev chip" style="${evStyle(e)}"><span>${DOW[parse(e.d).getDay()]} ${esc(e.title)}</span></div>`).join("") || '<span style="font-size:13px;color:#9a9aa6">Nothing yet</span>'}</div>`;
+    const next = `<div class="next-col"><h4>Next week ›</h4>${peek.map((e) => `<div class="ev chip" data-ev="${evKey(e.d, e)}" style="${evStyle(e)}"><span>${DOW[parse(e.d).getDay()]} ${esc(e.title)}</span></div>`).join("") || '<span style="font-size:13px;color:#9a9aa6">Nothing yet</span>'}</div>`;
     if (innerWidth < 600) return renderAgenda(s);
     return `<div class="wk">${hoursRow(days.slice(0, 4))}${hoursRow(days.slice(4), next)}</div>`;
   }
@@ -173,7 +174,7 @@
     let html = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="mhead">${d}</div>`).join("");
     for (let k = 0; k < 42; k++) {
       const d = add(start, k), dt = parse(d), list = evs(d).filter(isMine);
-      html += `<div class="mday${dt.getMonth() !== a.getMonth() ? " out" : ""}${d === t ? " today" : ""}" data-day="${d}"><b>${dt.getDate()}</b>${list.slice(0, 3).map((e) => `<span class="pill" style="${evStyle(e)}">${esc(e.title)}</span>`).join("")}${list.length > 3 ? `<span class="more">+${list.length - 3} more</span>` : ""}</div>`;
+      html += `<div class="mday${dt.getMonth() !== a.getMonth() ? " out" : ""}${d === t ? " today" : ""}" data-day="${d}"><b>${dt.getDate()}</b>${list.slice(0, 3).map((e) => `<span class="pill" data-ev="${evKey(d, e)}" style="${evStyle(e)}">${esc(e.title)}</span>`).join("")}${list.length > 3 ? `<span class="more">+${list.length - 3} more</span>` : ""}</div>`;
     }
     return `<div class="month">${html}</div>`;
   }
@@ -209,14 +210,27 @@
       const md = e.target.closest("[data-day]"); if (md) { S.view = "day"; S.anchor = md.dataset.day; renderCal(); return; }
     }
   });
+  // tap any event (week card, day row, month pill, next-week chip, Up next) = everything the calendar has on it
+  // (Kyle 2026-11-30). Notes come from the Apps Script ('notes', plain text) once that update is pasted in.
+  const longDay = (d) => parse(d).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const howLong = (m) => m >= 60 ? `${Math.floor(m / 60)} hr${m >= 120 ? "s" : ""}${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`;
   function showEvent(key) {
     const [d, title, start] = key.split("|"), e = evs(d).find((x) => x.title === title && (start === "all" ? x.allDay : String(x.startMin) === start));
     if (!e) return;
-    const dt = parse(d);
-    $("ev-detail").innerHTML = `<div class="detail"><h3>${esc(e.title)}</h3><p>${dt.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} · ${e.allDay ? "All day" : `${fmtMin(e.startMin)} – ${fmtMin(e.startMin + e.durMin)}`}</p>
-      ${e.location ? `<p>📍 ${esc(e.location)}</p>` : ""}${(e.who || []).length ? `<p>For ${esc(e.who.join(", "))}</p>` : ""}${e.link ? `<p><a href="${esc(e.link)}" target="${KIOSK ? "_self" : "_blank"}">Open in Google Calendar</a></p>` : ""}</div>`;
+    const when = e.allDay
+      ? (e.firstDay && e.lastDay && e.firstDay !== e.lastDay ? `All day · ${longDay(e.firstDay)} – ${longDay(e.lastDay)}` : `All day · ${longDay(d)}`)
+      : `${longDay(d)}<br>${fmtMin(e.startMin)} – ${fmtMin(e.startMin + (e.durMin || 60))} <span class="dur">(${howLong(e.durMin || 60)})</span>`;
+    const who = (e.who || []).filter((w) => PEOPLE.includes(w));
+    const notes = (e.notes || "").trim();
+    $("ev-detail").innerHTML = `<div class="detail" style="${evStyle(e)}"><div class="detail-band"></div><h3>${esc(e.title)}</h3>
+      <div class="detail-row"><span>🕒</span><p>${when}</p></div>
+      ${e.location ? `<div class="detail-row"><span>📍</span><p>${esc(e.location)}</p></div>` : ""}
+      ${who.length ? `<div class="detail-row"><span>👥</span><p class="detail-who">${who.map((w) => `<b style="--c:var(--${w})"><i>${INIT[w]}</i>${w}</b>`).join("")}</p></div>` : ""}
+      ${notes ? `<div class="detail-row"><span>📝</span><p class="detail-notes">${esc(notes)}</p></div>` : ""}
+      ${e.link ? `<p class="detail-link"><a href="${esc(e.link)}" target="${KIOSK ? "_self" : "_blank"}">Open in Google Calendar ›</a></p>` : ""}</div>`;
     openSheet("sheet-ev");
   }
+  $("upnext").addEventListener("click", (e) => { const ev = e.target.closest("[data-ev]"); if (ev) showEvent(ev.dataset.ev); });
 
   // ---------- sheets ----------
   function openSheet(id) { closeSheets(); $(id).hidden = false; }
