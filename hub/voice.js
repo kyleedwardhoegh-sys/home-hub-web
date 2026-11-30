@@ -52,7 +52,7 @@
     const H = window.hub || {};
     say("Heard", `“${text}”`);
     // "go back" (Kyle 2026-11-30): previous screen, like iPhone back
-    if (/\b(go back|back up|previous|last screen)\b|^back$/.test(t)) { const r = back(); return done(r); }
+    if (/\b(go back|back up|previous|last screen)\b|^back$/.test(t)) { const r = window.HubBack ? window.HubBack.back() : "Back"; return done(r); }
     // timer: "start a 5 minute timer", "timer for 10 minutes"
     const tm = /(\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|a)\b)[\s-]*(minute|min|second|sec)/.exec(t);
     if (/\b(timer|stopwatch)\b/.test(t)) {
@@ -79,36 +79,6 @@
     if (/\b(calendar|schedule|week)\b/.test(t)) { const b = document.querySelector('.app[data-app="calendar"]'); b && b.click(); return done("Calendar"); }
     say("Not sure what to do with that", `“${text}”`); hide(4000);
   }
-  // ---------- back: a screen history (touch or voice) so "go back" returns to the previous screen ----------
-  // A "screen" = which app is open (and whose) or the calendar's view/day/person. Overlays (sheets, timer,
-  // Control Center) close first, like a phone. Checked every 0.4 s, so taps count too.
-  const stack = [];
-  function screen() {
-    const A = apps(), H = window.hub || {};
-    if (A.stars && A.stars.isOpen && A.stars.isOpen()) return { app: "stars", kid: window.hubKids && window.hubKids.S.kid };
-    if (A.training && A.training.isOpen && A.training.isOpen()) return { app: "training", kid: window.hubTrain && window.hubTrain.S.kid };
-    const S = H.S || {};
-    return { app: null, view: S.view, anchor: S.anchor, filter: S.filter || null };
-  }
-  const key = (x) => JSON.stringify(x);
-  setInterval(() => { const c = screen(); if (!stack.length || key(stack[stack.length - 1]) !== key(c)) { stack.push(c); if (stack.length > 30) stack.shift(); } }, 400);
-  function back() {
-    const open = [...document.querySelectorAll(".sheet:not([hidden])")];
-    if (open.length) { open.forEach((x) => (x.hidden = true)); return "Closed"; }
-    if (window.HubTimer && window.HubTimer.isOpen()) { window.HubTimer.hide(); return "Timer hidden"; }
-    const cc = document.getElementById("cc"); if (cc && !cc.hidden) { cc.hidden = true; return "Closed"; }
-    const cur = screen();
-    while (stack.length && key(stack[stack.length - 1]) === key(cur)) stack.pop();
-    const prev = stack[stack.length - 1];
-    if (!prev) { const H = window.hub || {}; if (cur.app || cur.view !== "week" || cur.filter) { H.goHome && H.goHome(); return "Home"; } return "Already on the home screen"; }
-    const A = apps(), H = window.hub || {};
-    Object.values(A).forEach((a) => a && a.close && a.isOpen && a.isOpen() && a.close());
-    if (prev.app && A[prev.app]) { A[prev.app].open(prev.kid); return "Back"; }
-    if (H.S) { H.S.view = prev.view; H.S.anchor = prev.anchor; H.S.filter = prev.filter; H.render && H.render(); }
-    return "Back";
-  }
-  window.HubBack = { back, stack };
-
   // run(text): a request the always-on listener already transcribed ("Optimus, five minute timer" in one breath)
   function run(text) { show(); act(String(text || "")); }
   window.HubVoice = { start, stop, act, run, ready: true };

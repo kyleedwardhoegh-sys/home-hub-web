@@ -405,3 +405,10 @@ Tests: `hub-v2\tools\test-hey-hub.py` (16 TTS clips, triggers vs look-alikes) an
 Wake words (Kyle 2026-11-30): **"Optimus"** (first word) or "Hey Hub". Said in one breath ("Optimus, five minute timer"),
 the listener transcribes it with local Whisper and calls `HubVoice.run(text)`. "Autobots, roll out" = go home. "Go back" = previous screen (overlays close first; `HubBack.back()` keeps a 30-screen history from touch and voice).
 "Computer" (first word) = Claude Code in VS Code, handled entirely by the listener (hub-v2 README).
+
+## Back everywhere `hub/back.js` (2026-11-30)
+Kyle: "always go to the previous screen, or home if there is no previous screen". Bottom-left **‹ Back** button on every hub
+screen (z-index 24: above Stars, Training, timer), plus swipe in from the left edge (strip below the ⏱ tab, ~110 px pull,
+a white ‹ follows the finger). Screen history (app + kid, or calendar view/day/person) sampled every 0.4 s from touch and
+voice; overlays (sheets, timer, Control Center) close first; nothing earlier → home ("Already home" if you're there).
+`HubBack.back()` is shared with voice ("Optimus, go back"). Test: hub-v2 `tools/test-back.py` (7 checks).
