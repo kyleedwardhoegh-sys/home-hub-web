@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Voice Combine</title>
+<style>
+/* Voice Combine (Kyle 2026-11-30): "a training exercise meant to train both people and microphone".
+   Sports-combine drills on the kitchen screen. The always-on listener (hub-v2\hey-hub.pyw) sees this page at
+   /hub/voice/ and sends every try here (VoiceTrainer.heard) instead of acting, with how sure it was and how loud.
+   Each try is saved as a clip on the closet PC (per person). At the end, the family's results set the mic boost and
+   the wake cutoff (POST localhost:8790/api/voice-calibration; the listener re-reads it within 30 s).
+   Grown-up sports-stats look on purpose (11-12 year olds find mascots "insulting", research 2026-11-27). */
+:root { --c:#0a84ff; --c2:#64d2ff; --ok:#30d158; --warn:#ffd60a; --bad:#ff453a; --dim:rgba(235,235,245,.72); --spring:cubic-bezier(.2,1.25,.35,1);
+  font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; height:100%; overflow:hidden; background:#05060f; color:#fff; user-select:none; touch-action:manipulation; overscroll-behavior:none; }
+body { background:radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--c) 45%, #05060f) 0, #05060f 62%); transition:background .4s; }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; touch-action:manipulation; }
+.top { position:fixed; top:22px; left:20px; right:20px; display:flex; justify-content:space-between; align-items:center; z-index:5; }
+.pill { height:60px; padding:0 22px; border-radius:30px; background:#ffffff16; border:1px solid #ffffff22; font-weight:800; font-size:21px; display:flex; align-items:center; gap:8px; }
+.screen { position:fixed; inset:0; padding:110px 28px 40px; display:flex; flex-direction:column; align-items:center; text-align:center; }
+.screen[hidden], .pill[hidden] { display:none; }
+.kicker { font-size:17px; letter-spacing:.2em; text-transform:uppercase; font-weight:800; color:var(--c2); margin:10px 0 8px; }
+h1 { font-size:52px; line-height:1.04; margin:0 0 12px; font-weight:900; letter-spacing:-.02em; }
+h1 em { font-style:normal; color:var(--c2); }
+.lead { font-size:24px; line-height:1.35; color:var(--dim); margin:0 auto; max-width:600px; }
+.players { display:grid; grid-template-columns:1fr 1fr; gap:16px; width:100%; max-width:600px; margin-top:34px; }
+.player { height:150px; border-radius:30px; background:linear-gradient(150deg, var(--pc), color-mix(in srgb, var(--pc) 45%, #000)); font-weight:900; font-size:32px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; box-shadow:0 10px 30px #0008; transition:transform .15s; }
+.player small { font-size:16px; font-weight:700; opacity:.85; }
+.player:active { transform:scale(.95); }
+.player.guest { grid-column:span 2; height:90px; }
+.drills { display:flex; gap:10px; margin:6px 0 4px; }
+.drills i { width:44px; height:8px; border-radius:4px; background:#ffffff26; } .drills i.on { background:var(--c2); } .drills i.done { background:var(--ok); }
+.say { margin:22px auto 10px; padding:26px 30px; border-radius:30px; background:#ffffff10; border:2px solid #ffffff22; max-width:640px; width:100%; }
+.say small { display:block; font-size:16px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; color:var(--dim); margin-bottom:8px; }
+.say b { font-size:46px; line-height:1.1; font-weight:900; }
+.where { font-size:22px; color:var(--warn); font-weight:700; margin:4px 0 0; min-height:30px; }
+.meter { position:relative; width:100%; max-width:600px; height:54px; border-radius:27px; background:#ffffff12; overflow:hidden; margin:22px 0 6px; }
+.meter .fill { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg, #ff9f0a, var(--ok) 40%, var(--ok) 85%, var(--bad)); transition:width .08s linear; }
+.meter .zone { position:absolute; top:0; bottom:0; left:35%; width:50%; border-left:3px dashed #ffffff66; border-right:3px dashed #ffffff66; }
+.meter span { position:absolute; inset:0; display:grid; place-items:center; font-weight:800; font-size:18px; color:#fff; text-shadow:0 1px 4px #000; }
+.tries { display:flex; gap:14px; justify-content:center; margin:14px 0; min-height:96px; }
+.try { width:96px; height:96px; border-radius:26px; background:#ffffff10; border:2px dashed #ffffff30; display:grid; place-items:center; font-size:42px; transition:all .3s var(--spring); }
+.try.ok { background:color-mix(in srgb, var(--ok) 30%, transparent); border:2px solid var(--ok); transform:scale(1.06); }
+.try.almost { background:color-mix(in srgb, var(--warn) 25%, transparent); border:2px solid var(--warn); }
+.try.miss { background:color-mix(in srgb, var(--bad) 25%, transparent); border:2px solid var(--bad); }
+.feedback { font-size:26px; font-weight:800; min-height:76px; max-width:620px; line-height:1.3; }
+.feedback small { display:block; font-size:19px; font-weight:600; color:var(--dim); margin-top:4px; }
+.row { display:flex; gap:12px; width:100%; max-width:620px; margin-top:auto; }
+.btn { flex:1; height:76px; border-radius:24px; font-weight:800; font-size:23px; background:#ffffff18; }
+.btn.go { background:linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 60%, #ff375f)); box-shadow:0 8px 30px color-mix(in srgb, var(--c) 50%, transparent); }
+.score { font-size:150px; font-weight:900; line-height:1; margin:10px 0 0; background:linear-gradient(180deg,#fff,var(--c2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.stats { width:100%; max-width:620px; margin:18px 0; display:grid; gap:10px; }
+.stat { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-radius:20px; background:#ffffff10; font-size:22px; font-weight:700; }
+.stat b { font-size:24px; }
+.tips { list-style:none; padding:0; margin:6px 0; max-width:620px; text-align:left; width:100%; }
+.tips li { background:#ffffff10; border-radius:18px; padding:14px 18px; margin:8px 0; font-size:20px; line-height:1.3; }
+.tuned { margin:10px 0; padding:14px 18px; border-radius:18px; background:color-mix(in srgb, var(--ok) 18%, transparent); border:1px solid color-mix(in srgb, var(--ok) 60%, transparent); font-size:19px; font-weight:700; max-width:620px; }
+.waiting { animation:breathe 1.6s ease-in-out infinite; } @keyframes breathe { 50% { opacity:.55; } }
+</style>
+</head>
+<body>
+<div class="top"><button class="pill" id="home">‹ Hub</button><button class="pill" id="who" hidden></button></div>
+
+<section class="screen" id="pick">
+  <div class="kicker">Voice Combine</div>
+  <h1>Train your voice.<br><em>Train the mic.</em></h1>
+  <p class="lead">Four quick drills, about 2 minutes. Optimus learns how you sound, and you learn how it hears best.</p>
+  <div class="players" id="players"></div>
+</section>
+
+<section class="screen" id="drill" hidden>
+  <div class="drills" id="dots"></div>
+  <div class="kicker" id="dname"></div>
+  <h1 id="dtitle"></h1>
+  <div class="say"><small id="dsay">Say</small><b id="dphrase"></b></div>
+  <p class="where" id="dwhere"></p>
+  <div class="meter"><div class="fill" id="fill"></div><div class="zone"></div><span id="mlabel">Kitchen voice zone</span></div>
+  <div class="tries" id="tries"></div>
+  <div class="feedback" id="fb"></div>
+  <div class="row"><button class="btn" id="skip">Skip drill</button><button class="btn go" id="next" hidden>Next drill ›</button></div>
+</section>
+
+<section class="screen" id="done" hidden>
+  <div class="kicker" id="rkick">Combine results</div>
+  <h1 id="rtitle"></h1>
+  <div class="score" id="rscore">0</div>
+  <p class="lead">Voice rating</p>
+  <div class="stats" id="rstats"></div>
+  <ul class="tips" id="rtips"></ul>
+  <div class="tuned" id="rtuned" hidden></div>
+  <div class="row"><button class="btn" id="again">Next player</button><button class="btn go" id="tryit">Use Optimus ›</button></div>
+</section>
+
+<script>
+const P = new URLSearchParams(location.search), KIOSK = P.has("kiosk");
+const HUB = KIOSK ? "../?kiosk=1" : "../", $ = (id) => document.getElementById(id);
+const PEOPLE = [
+  { name: "Nellie", c: "#ff4f8b", c2: "#ff9ec0", adult: false }, { name: "Nash", c: "#0a84ff", c2: "#64d2ff", adult: false },
+  { name: "Dad", c: "#ff9f0a", c2: "#ffd27a", adult: true }, { name: "Mom", c: "#bf5af2", c2: "#e0a8ff", adult: true },
+  { name: "Guest", c: "#636366", c2: "#c7c7cc", adult: false, guest: true }];
+// level = loudest 0.25 s of the try, as the listener heard it (after its boost). Clear speech ≈ 2000–6000.
+const QUIET = 900, LOUD = 16000;
+const DRILLS = [
+  { id: "close", name: "Drill 1 · Close range", title: "Stand at the screen", phrase: "“Optimus”", where: "About an arm's length away. Kitchen voice, not a yell.", need: 3 },
+  { id: "far", name: "Drill 2 · Long range", title: "Step back to the island", phrase: "“Optimus”", where: "Where you'd really be standing. Same kitchen voice.", need: 3 },
+  { id: "breath", name: "Drill 3 · One breath", title: "Wake word + request, no pause", phrase: "“Optimus, five minute timer”", where: "Say it all together, like you're talking to a teammate.", need: 2 },
+  { id: "fake", name: "Drill 4 · Fake-out", title: "Try to trick it", phrase: "“My computer is slow”", where: "It should stay quiet. Nothing should wake up.", need: 1, fake: true },
+  { id: "computer", name: "Bonus · Builder", title: "Dad and Mom: the Claude Code word", phrase: "“Computer”", where: "Nothing gets sent during training.", need: 2, adult: true },
+];
+const KEY = "voice.combine.v1";
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+let who = null, plan = [], di = 0, tries = [], waitMiss = null, lastEvent = 0, last = Date.now();
+
+// ---------- sounds (the listener stays silent while training) ----------
+let ac = null;
+function beep(notes) { try { ac = ac || new AudioContext(); let t = ac.currentTime; for (const [f, d] of notes) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.start(t); o.stop(t + d); t += d * .8; } } catch (e) {} }
+const SND = { ok: [[784, .12], [1175, .18]], almost: [[660, .14], [622, .2]], miss: [[330, .22]], done: [[784, .1], [988, .1], [1319, .25]] };
+
+// ---------- live meter: this page's own mic, so people SEE that it hears them ----------
+let an = null, buf = null, floor = .004, speaking = false, quietSince = 0;
+async function startMeter() {
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const j = devs.find((d) => d.kind === "audioinput" && /jabra|speakerphone/i.test(d.label));
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: j ? { exact: j.deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    ac = ac || new AudioContext(); const src = ac.createMediaStreamSource(s); an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); buf = new Float32Array(an.fftSize);
+    requestAnimationFrame(meter);
+  } catch (e) { $("mlabel").textContent = "Meter off (no mic for this page)"; }
+}
+function meter() {
+  an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; const rms = Math.sqrt(s / buf.length);
+  if (!speaking) floor = floor * .995 + Math.min(rms, .05) * .005;
+  const pct = Math.min(100, (rms / Math.max(.02, floor * 25)) * 60);
+  $("fill").style.width = pct + "%";
+  const now = performance.now(), loud = rms > Math.max(floor * 4, .006);
+  if (loud) { speaking = true; quietSince = 0; }
+  else if (speaking) { if (!quietSince) quietSince = now; else if (now - quietSince > 900) { speaking = false; utteranceEnded(); } }
+  requestAnimationFrame(meter);
+}
+// The page heard someone finish talking. If the listener says nothing within 2.5 s, that try was a miss.
+function utteranceEnded() {
+  if (!VoiceTrainer.active || Date.now() - lastEvent < 3000) return;
+  clearTimeout(waitMiss);
+  waitMiss = setTimeout(() => { if (Date.now() - lastEvent > 2500) record(DRILLS_FAKE() ? { ok: true, quiet: true } : { miss: true }); }, 2500);
+}
+const DRILLS_FAKE = () => plan[di] && plan[di].fake;
+
+// ---------- the listener calls this (over the kiosk's debug port) ----------
+const VoiceTrainer = window.VoiceTrainer = {
+  active: false,
+  heard(ev) {
+    last = Date.now();
+    if (!this.active || !who) return {};            // on this page but not in a drill: swallow it, do nothing
+    const d = plan[di];
+    if (ev.type === "text") { const t = tries[tries.length - 1]; if (t && d.id === "breath") { t.text = ev.text; judgeBreath(t); } return {}; }
+    lastEvent = Date.now(); clearTimeout(waitMiss);
+    if (d.fake) record({ ok: !ev.would_wake, woke: ev.would_wake, conf: ev.conf, level: ev.level, gain: ev.gain });
+    else {
+      const right = d.id === "computer" ? ev.wake === "computer" : ev.wake === "hub";
+      const heardWord = d.id === "computer" ? ev.word === "computer" : ev.word !== "computer";
+      const paused = d.id === "breath" && right && !ev.more;   // woke, but the request came after a pause
+      record({ ok: right && !paused, almost: paused || (!right && heardWord), paused, conf: ev.conf, level: ev.level, gain: ev.gain, cutoff: ev.cutoff, waitText: d.id === "breath" && right && ev.more });
+    }
+    return { consumed: true, person: who.name, drill: d.id, transcribe: d.id === "breath" };
+  },
+};
+
+// ---------- flow ----------
+function setColors(p) { document.documentElement.style.setProperty("--c", p ? p.c : "#0a84ff"); document.documentElement.style.setProperty("--c2", p ? p.c2 : "#64d2ff"); }
+function show(id) { for (const s of ["pick", "drill", "done"]) $(s).hidden = s !== id; }
+function pick() {
+  who = null; VoiceTrainer.active = false; setColors(null); $("who").hidden = true; show("pick");
+  const S = saved();
+  $("players").innerHTML = PEOPLE.map((p, k) => `<button class="player${p.guest ? " guest" : ""}" data-k="${k}" style="--pc:${p.c}">${p.name}<small>${S[p.name] ? "Rating " + S[p.name].score + " · redo" : "Not done yet"}</small></button>`).join("");
+}
+$("players").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; start(PEOPLE[+b.dataset.k]); });
+function start(p) {
+  who = p; setColors(p); $("who").textContent = p.name; $("who").hidden = false;
+  plan = DRILLS.filter((d) => !d.adult || p.adult); di = 0; who.results = [];
+  if (!an) startMeter();
+  drill();
+}
+function drill() {
+  const d = plan[di]; tries = []; show("drill"); VoiceTrainer.active = true; last = Date.now();
+  $("dots").innerHTML = plan.map((_, k) => `<i class="${k < di ? "done" : k === di ? "on" : ""}"></i>`).join("");
+  $("dname").textContent = d.name; $("dtitle").textContent = d.title; $("dphrase").textContent = d.phrase; $("dwhere").textContent = d.where;
+  $("dsay").textContent = d.fake ? "Say (it should ignore this)" : "Say";
+  $("tries").innerHTML = Array.from({ length: d.need }, () => '<div class="try">·</div>').join("");
+  $("fb").innerHTML = `<span class="waiting">Listening… go ahead</span>`;
+  $("next").hidden = true; $("skip").hidden = false;
+}
+function record(t) {
+  const d = plan[di]; if (tries.length >= d.need) return;
+  t.drill = d.id; tries.push(t); who.results.push(t);
+  if (t.waitText) t.timer = setTimeout(() => judgeBreath(t), 9000);   // transcription never came: count it as missed request
+  paint();
+  if (!t.waitText && tries.length >= d.need) finishDrill();
+}
+function paint() {
+  const d = plan[di], cells = $("tries").children;
+  tries.forEach((t, k) => { cells[k].className = "try " + (t.ok ? "ok" : t.almost ? "almost" : "miss"); cells[k].textContent = t.ok ? "✓" : t.almost ? "~" : "✕"; });
+  const t = tries[tries.length - 1]; if (!t) return;
+  const pct = t.conf != null ? Math.round(t.conf * 100) : null;
+  const vol = t.level == null ? "" : t.level < QUIET ? "a little quiet" : t.level > LOUD ? "too loud (it distorts)" : "good volume";
+  let msg;
+  if (d.fake) msg = t.ok ? `Didn't fall for it ✓<small>${t.quiet ? "It stayed asleep." : `It heard “computer” but knew you weren't talking to it.`}</small>` : `It woke up ✕<small>We'll tune this. Not your fault.</small>`;
+  else if (t.paused) msg = `Woke up, then you paused (${vol})<small>That's fine in real life (wait for the chime), but this drill is no-pause. Try it in one go.</small>`;
+  else if (t.ok && t.waitText) msg = `Woke up ✓ (${pct}% sure, ${vol})<small class="waiting">Checking the request…</small>`;
+  else if (t.ok) msg = `Got it! ${pct}% sure, ${vol}<small>${t.level < QUIET ? "Try a bit more voice next time." : tries.length < d.need ? "Again, same way." : ""}</small>`;
+  else if (t.almost) msg = `Almost: it heard you but was only ${pct}% sure<small>${t.level < QUIET ? "Speak up a little." : "Say all three parts: OP-ti-mus."} The mic will also learn from this.</small>`;
+  else msg = `Didn't catch that<small>Face the screen, step a little closer, and use a kitchen voice.</small>`;
+  $("fb").innerHTML = msg;
+  beep(d.fake ? (t.ok ? SND.ok : SND.miss) : t.ok ? SND.ok : t.almost ? SND.almost : SND.miss);
+}
+function judgeBreath(t) {
+  if (!t.waitText) return;
+  clearTimeout(t.timer); t.waitText = false; t.ok = /timer/i.test(t.text || ""); t.almost = !t.ok;
+  const cell = $("tries").children[tries.indexOf(t)];
+  if (cell) { cell.className = "try " + (t.ok ? "ok" : "almost"); cell.textContent = t.ok ? "✓" : "~"; }
+  $("fb").innerHTML = t.ok ? `Heard: “${t.text}” ✓<small>That would start a 5 minute timer.</small>` : `Heard: “${t.text || "…"}”<small>It woke up but missed the request. No pause after “Optimus”.</small>`;
+  if (!t.ok) beep(SND.almost);
+  if (tries.length >= plan[di].need) finishDrill();
+}
+function finishDrill() {
+  VoiceTrainer.active = false; $("skip").hidden = true;
+  setTimeout(() => { $("next").hidden = false; $("next").textContent = di === plan.length - 1 ? "See my results ›" : "Next drill ›"; }, 600);
+}
+$("next").onclick = () => { if (di < plan.length - 1) { di++; drill(); } else results(); };
+$("skip").onclick = () => { if (di < plan.length - 1) { di++; drill(); } else results(); };
+
+// ---------- results + tune the mic for the whole family ----------
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+function results() {
+  VoiceTrainer.active = false; show("done"); beep(SND.done);
+  const R = who.results, real = R.filter((t) => t.drill !== "fake"), fake = R.filter((t) => t.drill === "fake");
+  const hit = real.length ? real.filter((t) => t.ok).length / real.length : 0;
+  const lv = real.filter((t) => t.level != null).map((t) => t.level);
+  const inZone = lv.length ? lv.filter((l) => l >= QUIET && l <= LOUD).length / lv.length : 0;
+  const fk = fake.length ? fake.filter((t) => t.ok).length / fake.length : 1;
+  const score = Math.round(100 * (hit * .65 + inZone * .2 + fk * .15));
+  $("rtitle").textContent = `${who.name}'s combine`;
+  let n = 0; const step = () => { n = Math.min(score, n + 3); $("rscore").textContent = n; if (n < score) requestAnimationFrame(step); }; step();
+  const byDrill = (id) => { const x = R.filter((t) => t.drill === id); return x.length ? `${x.filter((t) => t.ok).length}/${x.length}` : "skipped"; };
+  $("rstats").innerHTML = plan.map((d) => `<div class="stat"><span>${d.name.split("·")[1].trim()}</span><b>${byDrill(d.id)}</b></div>`).join("") +
+    `<div class="stat"><span>Typical volume</span><b>${lv.length ? (median(lv) < QUIET ? "Quiet" : median(lv) > LOUD ? "Too loud" : "Just right") : "?"}</b></div>`;
+  const tips = [];
+  const far = R.filter((t) => t.drill === "far"), close = R.filter((t) => t.drill === "close");
+  if (lv.length && median(lv) < QUIET) tips.push("🔊 Use a little more voice, like calling to someone across the kitchen.");
+  if (far.length && far.filter((t) => t.ok).length < close.filter((t) => t.ok).length) tips.push("🚶 From the island it struggles. Take two steps closer or face the screen.");
+  if (R.some((t) => t.almost && t.drill !== "breath")) tips.push("🗣️ Say all three parts: OP-ti-mus. Mumbling the end makes it unsure.");
+  if (R.some((t) => t.drill === "breath" && !t.ok)) tips.push("⏩ For requests, don't pause after “Optimus”. Or pause, wait for the chime, then talk.");
+  if (!tips.length) tips.push("🏆 Nailed it. Just talk normally and it'll hear you.");
+  $("rtips").innerHTML = tips.map((t) => `<li>${t}</li>`).join("");
+  const S = saved(); S[who.name] = { score, time: new Date().toISOString(), tries: R.map(({ drill, ok, almost, conf, level, gain, miss, woke }) => ({ drill, ok, almost, conf, level, gain, miss, woke })) };
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  tune(S);
+}
+// Mic boost: lift the quietest person's typical try to ~2500. Cutoff: just under how sure it usually is with real tries.
+async function tune(S) {
+  const people = {}, raw = {}, confs = [];
+  for (const [name, r] of Object.entries(S)) {
+    const t = (r.tries || []).filter((x) => x.drill !== "fake" && x.level != null && x.gain);
+    if (t.length >= 2) raw[name] = median(t.map((x) => x.level / x.gain));
+    (r.tries || []).filter((x) => x.drill !== "fake" && x.conf != null).forEach((x) => confs.push(x.conf));
+    people[name] = { score: r.score, time: r.time };
+  }
+  const quiet = Math.min(...Object.values(raw));
+  if (!isFinite(quiet) || !confs.length) return;
+  let before = null; try { before = await (await fetch("http://localhost:8790/api/voice-calibration")).json(); } catch (e) {}
+  let gain = Math.max(1, Math.min(12, 2500 / Math.max(quiet, 50)));
+  const sorted = confs.sort((a, b) => a - b), p15 = sorted[Math.floor(sorted.length * .15)];
+  let min_conf = Math.max(.6, Math.min(.85, Math.min(.8, p15 - .03)));
+  // Until 3+ people have done it, only make it EASIER to wake (more boost, lower cutoff): one person's results
+  // shouldn't make it worse for someone who hasn't trained yet.
+  if (before && Object.keys(raw).length < 3) { gain = Math.max(gain, before.gain); min_conf = Math.min(min_conf, before.min_conf); }
+  try {
+    const r = await (await fetch("http://localhost:8790/api/voice-calibration", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gain, min_conf, people }) })).json();
+    if (r.ok) { $("rtuned").hidden = false; $("rtuned").textContent = `🎚️ Mic tuned for ${Object.keys(raw).length > 1 ? "the family" : who.name}: boost ×${r.gain}${before ? ` (was ×${before.gain})` : ""}, wake cutoff ${Math.round(r.min_conf * 100)}%${before ? ` (was ${Math.round(before.min_conf * 100)}%)` : ""}. Live in 30 seconds.`; }
+  } catch (e) { $("rtuned").hidden = false; $("rtuned").textContent = "Couldn't reach the kitchen PC to save mic settings (only works on the kitchen screen)."; }
+}
+$("again").onclick = pick;
+$("tryit").onclick = () => (location.href = HUB);
+$("home").onclick = () => (location.href = HUB);
+addEventListener("pointerdown", () => (last = Date.now()));
+if (KIOSK) setInterval(() => { if (Date.now() - last > 240000) location.href = HUB; }, 15000);
+if (P.get("who")) { const p = PEOPLE.find((x) => x.name === P.get("who")); if (p) start(p); else pick(); } else pick();
+</script>
+</body>
+</html>

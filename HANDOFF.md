@@ -412,3 +412,16 @@ screen (z-index 24: above Stars, Training, timer), plus swipe in from the left e
 a white ‹ follows the finger). Screen history (app + kid, or calendar view/day/person) sampled every 0.4 s from touch and
 voice; overlays (sheets, timer, Control Center) close first; nothing earlier → home ("Already home" if you're there).
 `HubBack.back()` is shared with voice ("Optimus, go back"). Test: hub-v2 `tools/test-back.py` (7 checks).
+
+## Voice tutorial + Voice Combine (2026-11-30)
+Kyle: "a tutorial and training exercise meant to train both people and microphone". **Tutorial** `hub/tour/voice.html`
+(7 slides: Optimus, chime, one breath, what to ask, how the mic hears best, Computer for parents) → **Voice Combine**
+`hub/voice/` (Control Center 🎙️ Voice training, or "Optimus, voice training"). Pick a player (Nellie/Nash/Dad/Mom/Guest),
+then drills: close range ×3, long range ×3, one breath ("Optimus, five minute timer") ×2, fake-out ("my computer is slow"),
+parents: "Computer" ×2. While this page is on the kiosk, the listener (hub-v2 hey-hub.pyw) sends every try to
+`VoiceTrainer.heard(ev)` instead of acting ({word, conf, level, gain, cutoff, wake, would_wake, more}; one-breath tries get
+a second {type:"text"} event from Whisper) and saves each try as a WAV in `%LOCALAPPDATA%\HomeHubVoice\clips\<person>\`
+(local only; for a future custom wake model). Page's own mic drives the live meter + counts silent misses. Results:
+voice rating, tips, and the family's tries set the listener's boost + wake cutoff (POST localhost:8790/api/voice-calibration
+→ calibration.json, re-read every 30 s). Until 3+ people have trained, it only makes waking easier. Results per person in
+localStorage `voice.combine.v1` (kiosk profile). Tests: hub-v2 `tools/test-voice-combine.py`, `tools/test-computer.py`.

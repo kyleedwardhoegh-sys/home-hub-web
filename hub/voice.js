@@ -51,6 +51,7 @@
     const kid = KIDS.find((k) => t.includes(k.toLowerCase()));
     const H = window.hub || {};
     say("Heard", `“${text}”`);
+    if (/\b(voice training|train (my |your )?voice|voice combine|combine)\b/.test(t)) { location.href = "voice/" + (location.search.includes("kiosk") ? "?kiosk=1" : ""); return done("Voice Combine"); }
     // "go back" (Kyle 2026-11-30): previous screen, like iPhone back
     if (/\b(go back|back up|previous|last screen)\b|^back$/.test(t)) { const r = window.HubBack ? window.HubBack.back() : "Back"; return done(r); }
     // timer: "start a 5 minute timer", "timer for 10 minutes"

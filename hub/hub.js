@@ -350,6 +350,7 @@
     if (b.dataset.cc === "training" && window.HubApps && window.HubApps.training) { closeApps(); window.HubApps.training.open(); }
     if (b.dataset.cc === "reload") location.reload();
     if (b.dataset.cc === "timer" && window.HubTimer) window.HubTimer.open();   // 2026-11-29
+    if (b.dataset.cc === "voice") location.href = KIOSK ? "tour/voice.html?kiosk=1" : "tour/voice.html";   // voice tutorial → Voice Combine (2026-11-30)
     if (b.dataset.cc === "tour") location.href = KIOSK ? "tour/?kiosk=1" : "tour/";   // family tour (2026-11-27)
     if (b.dataset.cc === "react") location.href = KIOSK ? "react/?kiosk=1" : "react/";   // Reaction Wall game (2026-11-27)
     if (b.dataset.cc === "ideas") location.href = KIOSK ? "http://localhost:8790/" : "https://home-hub-web-hoegh-home.vercel.app/hub/";
