@@ -24,6 +24,8 @@
   const DEFAULTS = [
     ["chore:bed", "chore", "Both", "Make your bed", "🛏️", 1, { when: "morning" }, 1],
     ["chore:dishes", "chore", "Both", "Dishes to the dishwasher", "🍽️", 1, { when: "evening" }, 2],
+    // Kyle 2026-11-30: every school day, right after school (live row added the same day)
+    ["chore:unpack", "chore", "Both", "Hang up backpack & organize after-school stuff", "🎒", 2, { days: [1, 2, 3, 4, 5], when: "afternoon" }, 2],
     ["chore:room", "chore", "Both", "Tidy your room", "🧹", 2, { when: "afternoon" }, 3],
     ["chore:laundry", "chore", "Both", "Put laundry away", "👕", 2, { when: "afternoon" }, 4],
     ["chore:backpack", "chore", "Both", "Backpack ready", "🎒", 1, { days: SCHOOL_NIGHTS, when: "evening" }, 5],
