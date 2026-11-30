@@ -406,5 +406,5 @@
     // (never while the ⏱ timer is running or open: a plank or interval set can go past 3 minutes untouched)
     if (KIOSK && Date.now() - S.last > 180000 && !(window.HubTimer && (window.HubTimer.running() || window.HubTimer.isOpen())) && (appOpen() || S.view !== "week" || S.anchor !== today() || S.filter || !$("cc").hidden || document.querySelector(".sheet:not([hidden])"))) goHome();
   }, 30000);
-  window.hub = { S, understand, NEW, toast, renderPeople };
+  window.hub = { S, understand, NEW, toast, renderPeople, goHome, openAdd, drawAdd, render };
 })();

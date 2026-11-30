@@ -153,7 +153,12 @@
     }
     save(); render(); paintTab();
   }
-  function open() { ensure(); $("tm").hidden = false; document.body.classList.add("tm-open"); render(); }
+  // open({ n: 5, unit: "minute" }) = set and start a countdown (voice: "Hey Hub, 5 minute timer"); open({ tab: "watch" }) = stopwatch tab
+  function open(p) {
+    if (p && p.n > 0) { const ms = p.n * (/^s/.test(p.unit || "") ? 1000 : 60000); S.tab = "timer"; S.t = { len: ms, left: ms, end: now() + ms }; save(); }
+    else if (p && p.tab) { S.tab = p.tab; save(); }
+    ensure(); $("tm").hidden = false; document.body.classList.add("tm-open"); render();
+  }
   function hide() { if (!$("tm")) return; $("tm").hidden = true; document.body.classList.remove("tm-open"); alarmOn = false; paintTab(); }
 
   window.HubTimer = { open, hide, running, isOpen: () => !!($("tm") && !$("tm").hidden) };
