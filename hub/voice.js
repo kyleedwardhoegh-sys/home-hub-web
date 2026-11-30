@@ -52,12 +52,12 @@
     const H = window.hub || {};
     say("Heard", `“${text}”`);
     // timer: "start a 5 minute timer", "timer for 10 minutes"
-    const tm = /(\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|a)\b)\s*(minute|min|second|sec)/.exec(t);
+    const tm = /(\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|a)\b)[\s-]*(minute|min|second|sec)/.exec(t);
     if (/\b(timer|stopwatch)\b/.test(t)) {
       if (window.HubTimer) window.HubTimer.open(tm ? { n: +tm[1] || words[tm[1]], unit: tm[2] } : /stopwatch/.test(t) ? { tab: "watch" } : undefined);
       return done(tm ? `${tm[1]} ${tm[2]} timer started` : /stopwatch/.test(t) ? "Stopwatch" : "Timer");
     }
-    if (/\b(go )?home\b|\bclose\b|\bnever ?mind\b|\bcancel\b|\bthat's all\b/.test(t) && !/\badd\b/.test(t)) { H.goHome && H.goHome(); return done("Home"); }
+    if (/\b(go )?home\b|\bclose\b|\bnever ?mind\b|\bcancel\b|\bthat's all\b|\broll out\b/.test(t) && !/\badd\b/.test(t)) { H.goHome && H.goHome(); return done("Home"); }
     // "Nellie is done with the dishes" / "I finished my reading"
     if (/\b(done|finished|did)\b/.test(t) && window.hubKids) {
       if (apps().stars) apps().stars.open(kid);
@@ -77,5 +77,7 @@
     if (/\b(calendar|schedule|week)\b/.test(t)) { const b = document.querySelector('.app[data-app="calendar"]'); b && b.click(); return done("Calendar"); }
     say("Not sure what to do with that", `“${text}”`); hide(4000);
   }
-  window.HubVoice = { start, stop, act, ready: true };
+  // run(text): a request the always-on listener already transcribed ("Optimus, five minute timer" in one breath)
+  function run(text) { show(); act(String(text || "")); }
+  window.HubVoice = { start, stop, act, run, ready: true };
 })();
