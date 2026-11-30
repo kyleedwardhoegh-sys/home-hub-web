@@ -22,6 +22,12 @@
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmtMin = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${(h % 12) || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "a" : "p"}`; };
+  // start–end, e.g. "6–7:30p" (same half of the day) or "11a–1p" (Kyle 2026-11-30: stacked cards hid the end time)
+  const fmtSpan = (e) => {
+    if (e.allDay) return "All day";
+    const a = fmtMin(e.startMin), b = fmtMin(e.startMin + (e.durMin || 60));
+    return a.slice(-1) === b.slice(-1) ? `${a.slice(0, -1)}–${b}` : `${a}–${b}`;
+  };
   const timeToMin = (t) => { const m = /^(\d+):(\d+)\s*([AP]M)$/i.exec(t || ""); return m ? ((+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0)) * 60 + +m[2] : null; };
 
   // ---------- state ----------
@@ -82,7 +88,7 @@
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), t = today();
     const upcoming = evs(t).filter((e) => !e.allDay && e.startMin + (e.durMin || 60) > nowMin)
       .concat(evs(add(t, 1)).filter((e) => !e.allDay).map((e) => ({ ...e, tmrw: true }))).slice(0, 3);
-    $("upnext").innerHTML = upcoming.length ? upcoming.map((e) => `<div class="ev-mini" data-ev="${evKey(e.tmrw ? add(t, 1) : t, e)}" style="${evStyle(e)}"><span>${esc(e.title)}</span><time>${e.tmrw ? "tmrw " : ""}${fmtMin(e.startMin)}</time></div>`).join("")
+    $("upnext").innerHTML = upcoming.length ? upcoming.map((e) => `<div class="ev-mini" data-ev="${evKey(e.tmrw ? add(t, 1) : t, e)}" style="${evStyle(e)}"><span>${esc(e.title)}</span><time>${e.tmrw ? "tmrw " : ""}${fmtSpan(e)}</time></div>`).join("")
       : `<div class="empty">Nothing else today 🎉</div>`;
     const next = S.countdowns.find((c) => c.day >= t);
     if (next) {
@@ -129,7 +135,7 @@
   function dayCol(d) {
     const t = today(), dt = parse(d), list = evs(d).slice().sort((a, b) => (a.allDay ? -1 : a.startMin) - (b.allDay ? -1 : b.startMin));
     const cards = list.map((e) => `<div class="ev card${isMine(e) ? "" : " faded"}" data-ev="${esc(d)}|${esc(e.title)}|${e.allDay ? "all" : e.startMin}" style="${evStyle(e)}">
-        <time>${e.allDay ? "All day" : fmtMin(e.startMin)}</time><span>${esc(e.title)}</span>${whoDots(e)}</div>`).join("");
+        <time>${fmtSpan(e)}</time><span>${esc(e.title)}</span>${whoDots(e)}</div>`).join("");
     return `<div class="col${d === t ? " today" : ""}"><div class="col-head">${DOW[dt.getDay()]} <b>${dt.getDate()}</b>${d === t ? '<i class="dot"></i>' : ""}</div>
       <div class="cards" data-day="${d}">${cards}</div></div>`;
   }
@@ -147,7 +153,7 @@
     const days = Array.from({ length: 7 }, (_, k) => add(s, k)), t = today();
     return `<div class="day-list">${days.map((d) => { const dt = parse(d), list = evs(d).filter(isMine);
       return `<h4 class="ag-day${d === t ? " today" : ""}">${dt.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}</h4>` +
-        (list.length ? list.map((e) => `<div class="row-ev" data-ev="${esc(d)}|${esc(e.title)}|${e.allDay ? "all" : e.startMin}" style="${evStyle(e)}"><time>${e.allDay ? "All day" : fmtMin(e.startMin)}</time><b>${esc(e.title)}</b>${whoDots(e)}</div>`).join("")
+        (list.length ? list.map((e) => `<div class="row-ev" data-ev="${esc(d)}|${esc(e.title)}|${e.allDay ? "all" : e.startMin}" style="${evStyle(e)}"><time>${fmtSpan(e)}</time><b>${esc(e.title)}</b>${whoDots(e)}</div>`).join("")
           : `<div class="ag-none">Nothing</div>`); }).join("")}</div>`;
   }
   function renderWeek() {
@@ -166,7 +172,7 @@
     setTitle(d === today() ? "Today" : d === add(today(), 1) ? "Tomorrow" : dt.toLocaleDateString([], { weekday: "long" }), `${dt.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}`);
     if (!list.length) return `<div class="day-list"><div class="none">${S.full || d <= add(today(), 1) ? "Nothing on the calendar 🎉" : "Not loaded yet"}</div></div>`;
     return `<div class="day-list">${list.map((e) => `<div class="row-ev" data-ev="${esc(d)}|${esc(e.title)}|${e.allDay ? "all" : e.startMin}" style="${evStyle(e)}">
-      <time>${e.allDay ? "All day" : fmtMin(e.startMin)}</time><b>${esc(e.title)}${e.location ? `<small>📍 ${esc(e.location)}</small>` : ""}</b>${whoDots(e)}</div>`).join("")}</div>`;
+      <time>${fmtSpan(e)}</time><b>${esc(e.title)}${e.location ? `<small>📍 ${esc(e.location)}</small>` : ""}</b>${whoDots(e)}</div>`).join("")}</div>`;
   }
   function renderMonth() {
     const a = parse(S.anchor), first = ymd(new Date(a.getFullYear(), a.getMonth(), 1)), start = monday(first), t = today();
@@ -233,9 +239,12 @@
   $("upnext").addEventListener("click", (e) => { const ev = e.target.closest("[data-ev]"); if (ev) showEvent(ev.dataset.ev); });
 
   // ---------- sheets ----------
-  function openSheet(id) { closeSheets(); $(id).hidden = false; }
+  // A touch tap opens some sheets on pointerup; that same tap's click then lands on the backdrop while the card is still
+  // sliding in and closed it right away ("nothing happens when I click an event", Kyle 2026-11-30). Ignore backdrop taps briefly.
+  let sheetAt = 0;
+  function openSheet(id) { closeSheets(); $(id).hidden = false; sheetAt = Date.now(); }
   function closeSheets() { for (const s of document.querySelectorAll(".sheet")) s.hidden = true; stopMic(); }
-  for (const s of document.querySelectorAll(".sheet")) s.addEventListener("click", (e) => { if (e.target === s) closeSheets(); });
+  for (const s of document.querySelectorAll(".sheet")) s.addEventListener("click", (e) => { if (e.target === s && Date.now() - sheetAt > 500) closeSheets(); });
   $("ev-close").addEventListener("click", closeSheets);
 
   // ---------- add an event (voice first) ----------
