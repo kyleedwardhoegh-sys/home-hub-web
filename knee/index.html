@@ -58,6 +58,10 @@
   .card.done{background:#fff0f6;border-color:#f3c3d7}
   .card.done .name{color:var(--pink-d)}
   .card.rest{opacity:.55}
+  /* per-set checks (2026-12-01): cards with 4+ sets put their checks on a row under the name */
+  .card.many{flex-wrap:wrap}
+  .card.many .info{flex-basis:100%}
+  .card.many .checks{width:100%;flex-wrap:wrap;padding-top:0}
 
   .note{color:var(--mute);font-size:15px;margin:22px 6px 0;line-height:1.5}
   .back{display:flex;align-items:center;justify-content:center;min-height:68px;margin:22px 0 0;border-radius:20px;
@@ -129,26 +133,26 @@
 <script>
 /* ---------- Nellie's PT program (from her "Program: Knee", modified 2026-11-24) ---------- */
 const DAILY = [
-  {id:'iso', name:'Seated knee push (strap, 60°)', dose:'5 holds × 45 s · 2 min rest between', slots:['Do it'],
+  {id:'iso', name:'Seated knee push (strap, 60°)', dose:'5 holds × 45 s · 2 min rest between', sets:5,
    how:'Sit tall in a chair with a strap looped around your foot and a chair leg, knee bent to 60°. Push your foot forward into the strap and hold 45 seconds. Rest 2 minutes. 5 times.'},
-  {id:'plank', name:'Plank', dose:'2 × 45–60 s hold', slots:['Do it'],
+  {id:'plank', name:'Plank', dose:'2 × 45–60 s hold', sets:2,
    how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
-  {id:'slider', name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'],
+  {id:'slider', name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
    how:'Sit on the edge of a bed, hands behind your back, slightly slumped. Straighten one knee while you tip your head back, then lower the foot as you bring your head forward. Leg and head move together, same speed.'},
   // PT app (screenshot 2026-11-25): 7 × week, 1 × day, 3 sets, 20 s hold
-  {id:'bosu', name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', slots:['Do it'],
+  {id:'bosu', name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', sets:3,
    how:'Start standing with both feet on the BOSU. Lift one foot off and hold 20 seconds, hands on hips, knee slightly bent. Stay steady. 3 times.'},
 ];
 const WEEKLY = [
-  {id:'squat',  name:'Goblet squat', dose:'2–3 × 8 · 30–40 lb · 3 s down / 3 s up',
+  {id:'squat',  name:'Goblet squat', dose:'2–3 × 8 · 30–40 lb · 3 s down / 3 s up', sets:3,
    how:'Hold a kettlebell or dumbbell at your chest. Sit back and down for 3 seconds, stand up for 3 seconds. Knees push out, chest up.'},
-  {id:'clam',   name:'Clamshell with band', dose:'2–3 × 10',
+  {id:'clam',   name:'Clamshell with band', dose:'2–3 × 10', sets:3,
    how:'Lie on your side, knees bent 90°, hips and shoulders stacked, band around your legs. Lift your top knee, then lower slowly.'},
-  {id:'fwdT',   name:'Forward T', dose:'2 × 10',
+  {id:'fwdT',   name:'Forward T', dose:'2 × 10', sets:2,
    how:'Stand on one leg, hands on hips. Hinge forward at the hips as the other leg goes straight back, then come back up. Back flat; don\'t let the knee cave in.'},
-  {id:'tuck',   name:'Squat tuck jumps', dose:'2 × 5',
+  {id:'tuck',   name:'Squat tuck jumps', dose:'2 × 5', sets:2,
    how:'Feet shoulder-width. Squat, jump straight up and pull your knees toward your chest. Land softly with bent knees.'},
-  {id:'broad',  name:'Broad jumps', dose:'2 × 10–15',
+  {id:'broad',  name:'Broad jumps', dose:'2 × 10–15', sets:2,
    how:'Feet hip-to-shoulder width. Sit hips back, knees pushed out. Swing arms and jump forward as far as you can. Land in a squat, knees soft.'},
 ];
 const WEEKLY_TARGET = 3;
@@ -186,11 +190,20 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 /* First day of the program: a part-week before the first Friday gets a smaller cup. */
 const START = '2026-11-25';
-const perDay = DAILY.reduce((s,e)=>s+e.slots.length,0);
+/* Every set is its own check and its own star, same as the Training Hub (Kyle 2026-12-01).
+   key = 'YYYY-MM-DD|exercise|s<n>'. The old one-check-per-exercise keys ('|0') were converted that day. */
+function setLabels(e){
+  if(!e.slots) return Array.from({length:e.sets},(_,i)=>String(i+1));
+  const out=[]; e.slots.forEach(sl=>{ for(let i=0;i<e.sets;i++) out.push(`${sl} ${i+1}`) }); return out;
+}
+const setKey = (day,e,i) => `${day}|${e.id}|s${i}`;
+const setsDone = (day,e) => setLabels(e).filter((_,i)=>log[setKey(day,e,i)]).length;
+const perDay = DAILY.reduce((s,e)=>s+setLabels(e).length,0);
+const weeklySets = WEEKLY.reduce((s,e)=>s+e.sets,0);
 function goalFor(start){
   let days=0; for(let i=0;i<7;i++){ if(iso(addDays(start,i))>=START) days++ }
   const wkTarget = Math.min(WEEKLY_TARGET, Math.ceil(days*WEEKLY_TARGET/7));
-  return { g: Math.max(1, Math.ceil((perDay*days + WEEKLY.length*wkTarget)*FULL_AT)), wkTarget };
+  return { g: Math.max(1, Math.ceil((perDay*days + weeklySets*wkTarget)*FULL_AT)), wkTarget };
 }
 let goal = 1, wkTarget = WEEKLY_TARGET;
 
@@ -199,17 +212,17 @@ let log = {}, today, ws, useSB = !!SB_KEY;
 function weekPoints(start){
   let p=0;
   for(let i=0;i<7;i++){ const day=iso(addDays(start,i));
-    DAILY.forEach(e=>e.slots.forEach((_,s)=>{ if(log[`${day}|${e.id}|${s}`]) p++ })); }
+    DAILY.forEach(e=>{ p+=setsDone(day,e) }); }
   const t = goalFor(start).wkTarget;
-  WEEKLY.forEach(e=>{ p+=Math.min(t, weeklyCount(e.id,start)) });
+  // weekly moves: sets from the first t days she did each one count toward the cup
+  WEEKLY.forEach(e=>{ let d=0; for(let i=0;i<7 && d<t;i++){ const n=setsDone(iso(addDays(start,i)),e); if(n){ p+=n; d++ } } });
   return p;
 }
-function weeklyCount(id,start){
-  let n=0; for(let i=0;i<7;i++){ if(log[`${iso(addDays(start,i))}|${id}|0`]) n++ } return n;
+function weeklyCount(e,start){
+  let n=0; for(let i=0;i<7;i++){ if(setsDone(iso(addDays(start,i)),e)) n++ } return n;
 }
 function dayPoints(day){
-  let p=0; DAILY.forEach(e=>e.slots.forEach((_,s)=>{ if(log[`${day}|${e.id}|${s}`]) p++ }));
-  WEEKLY.forEach(e=>{ if(log[`${day}|${e.id}|0`]) p++ }); return p;
+  let p=0; DAILY.concat(WEEKLY).forEach(e=>{ p+=setsDone(day,e) }); return p;
 }
 
 function render(){
@@ -227,11 +240,11 @@ function render(){
   document.getElementById('steam').setAttribute('opacity', frac>=1?1:0);
   document.getElementById('pct').textContent = Math.round(frac*100)+'%';
   // summary for the Knee Cup card on Nellie's Training Hub page (same site, same device)
-  try{ localStorage.setItem('nellieKneeCup.summary', JSON.stringify({day:tKey, today:DAILY.reduce((s,e)=>s+e.slots.filter((_,i)=>log[`${tKey}|${e.id}|${i}`]).length,0), perDay, pct:Math.round(frac*100), at:Date.now()})) }catch(e){}
+  try{ localStorage.setItem('nellieKneeCup.summary', JSON.stringify({day:tKey, today:DAILY.reduce((s,e)=>s+setsDone(tKey,e),0), perDay, pct:Math.round(frac*100), at:Date.now()})) }catch(e){}
   const daysLeft = 6-((today.getDay()+2)%7); // through Thursday
   document.getElementById('togo').textContent = frac>=1
     ? 'Cup full! Starbucks is yours Friday morning.'
-    : `${goal-pts} more check${goal-pts===1?'':'s'} to fill it · ${daysLeft===0?'last day!':daysLeft+' day'+(daysLeft===1?'':'s')+' after today'}`;
+    : `${goal-pts} more set${goal-pts===1?'':'s'} to fill it · ${daysLeft===0?'last day!':daysLeft+' day'+(daysLeft===1?'':'s')+' after today'}`;
 
   // Friday payday banner (last week's result)
   const rw = document.getElementById('reward');
@@ -248,7 +261,7 @@ function render(){
     const d=addDays(ws,i), k=iso(d), dp=dayPoints(k);
     const el=document.createElement('div');
     el.className='day'+(k===tKey?' today':'')+(i===0?' fri':'');
-    el.innerHTML=`${DOW[d.getDay()]}<b>${d.getDate()}</b><div class="bar"><i style="width:${Math.min(100,dp/(perDay+2)*100)}%"></i></div>`;
+    el.innerHTML=`${DOW[d.getDay()]}<b>${d.getDate()}</b><div class="bar"><i style="width:${Math.min(100,dp/(perDay+6)*100)}%"></i></div>`;
     wk.appendChild(el);
   }
   document.getElementById('todayLbl').textContent = today.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
@@ -256,15 +269,15 @@ function render(){
   // daily cards
   const dl=document.getElementById('daily'); dl.innerHTML='';
   DAILY.forEach(e=>{
-    const all = e.slots.every((_,s)=>log[`${tKey}|${e.id}|${s}`]);
-    dl.appendChild(card(e, all, e.slots.map((lbl,s)=>({key:`${tKey}|${e.id}|${s}`,lbl}))));
+    const L=setLabels(e);
+    dl.appendChild(card(e, setsDone(tKey,e)===L.length, L.map((lbl,i)=>({key:setKey(tKey,e,i),lbl}))));
   });
   // weekly cards
   const wl=document.getElementById('weekly'); wl.innerHTML='';
   WEEKLY.forEach(e=>{
-    const n=weeklyCount(e.id,ws), k=`${tKey}|${e.id}|0`, doneToday=!!log[k];
-    const c=card(e, doneToday, (n>=wkTarget && !doneToday)?[]:[{key:k,lbl:'Today'}]);
-    if(n>=wkTarget && !doneToday) c.classList.add('rest');
+    const n=weeklyCount(e,ws), L=setLabels(e), done=setsDone(tKey,e), rest=n>=wkTarget && !done;
+    const c=card(e, done===L.length, rest?[]:L.map((lbl,i)=>({key:setKey(tKey,e,i),lbl})));
+    if(rest) c.classList.add('rest');
     const tag=document.createElement('span'); tag.className='tag';
     tag.textContent = n>=wkTarget ? `✓ ${n}/${wkTarget} done this week` : `${n}/${wkTarget} this week`;
     c.querySelector('.info').insertBefore(tag, c.querySelector('.how'));
@@ -273,14 +286,14 @@ function render(){
 }
 
 function card(e, done, checks){
-  const c=document.createElement('div'); c.className='card'+(done?' done':'');
+  const c=document.createElement('div'); c.className='card'+(done?' done':'')+(checks.length>3?' many':'');
   c.innerHTML=`<div class="info"><div class="name">${e.name}</div><div class="dose">${e.dose}</div><div class="how">${e.how}</div></div><div class="checks"></div>`;
   c.querySelector('.info').addEventListener('click',()=>c.classList.toggle('open'));
   const box=c.querySelector('.checks');
   checks.forEach(({key,lbl})=>{
     const b=document.createElement('button'); b.className='chk'+(log[key]?' on':'');
     b.innerHTML=`<span>${lbl}</span>`; b.setAttribute('aria-label',`${e.name} ${lbl}`);
-    b.addEventListener('click',ev=>toggle(key,e.name,ev));
+    b.addEventListener('click',ev=>toggle(key,checks.length>1?`${e.name} · set ${lbl}`:e.name,ev));
     box.appendChild(b);
   });
   return c;
@@ -336,7 +349,7 @@ async function sync(){
 // on the kiosk, go back to the kiosk version of her page
 if(new URLSearchParams(location.search).has('kiosk')) document.getElementById('back').href='../?p=Nellie&kiosk=1';
 // opened from the v2 hub's Stars & chores (2026-11-28): go back there; each check also earns her a star
-if(new URLSearchParams(location.search).has('hub')){ const b=document.getElementById('back'); b.textContent='‹ Back to Stars & chores (+1 ⭐ per PT check)';
+if(new URLSearchParams(location.search).has('hub')){ const b=document.getElementById('back'); b.textContent='‹ Back to Stars & chores (+1 ⭐ per PT set)';
   b.href='../hub/?app=stars&kid=Nellie'+(new URLSearchParams(location.search).has('kiosk')?'&kiosk=1':''); }
 (async function init(){
   log = local.load();

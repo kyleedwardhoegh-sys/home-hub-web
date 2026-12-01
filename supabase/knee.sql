@@ -1,5 +1,5 @@
 -- Nellie's Knee Cup (/knee/), 2026-11-25. Run once in the Supabase SQL editor.
--- key = 'YYYY-MM-DD|exercise|slot'. Unchecking upserts done=false, so no deletes (same rule as the other tables).
+-- key = 'YYYY-MM-DD|exercise|s<set#>' since 2026-12-01 (one row per set; old '|0' slot keys were set done=false). Unchecking upserts done=false, so no deletes (same rule as the other tables).
 create table if not exists knee_log (
   key text primary key,
   day date not null,

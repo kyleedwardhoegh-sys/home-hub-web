@@ -60,7 +60,7 @@
   // Kyle 2026-11-29: training pays stars directly (each Training Hub set = its points in stars), no daily cap
   let TRAIN_STARS_PER_SET = 1;    // stars per Training Hub point (every set is 1 point today)
   // Nellie's knee PT (Kyle 2026-11-28, launch): every check on her Knee Cup (/knee/, table knee_log) is +1 star, up to 8 a day
-  const PT_KID = "Nellie"; let PT_STARS = 1;   // stars per knee PT check, no cap (Kyle 2026-11-29)
+  const PT_KID = "Nellie"; let PT_STARS = 1;   // stars per knee PT set (each set its own check, 2026-12-01), no cap (Kyle 2026-11-29)
   const PRICES = [5, 10, 15, 25, 50, 60, 100, 150, 200, 300];
   const CHORE_STARS = [1, 2, 3, 5, 10, 20, 30];   // Kyle 2026-11-27: wide range, up to ~30 for huge jobs
   const BONUS = [-1, 1, 3, 5, 10, 20, 30];
@@ -441,7 +441,7 @@
       ${ciBtn}
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
         <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today → +${tr.n} ⭐` : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
-        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+${PT_STARS} ⭐ per exercise`}</small></b><i class="kx-go">›</i></button>` : ""}
+        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
         <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
         <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell us and earn more ⭐"}</small></b><i class="kx-go">＋</i></button>
         <button class="kx-row train" data-newchore="${k}"><span>📝</span><b>Suggest a new chore<small>${choreIdeas().filter((r) => r.kid === k).length ? `${choreIdeas().filter((r) => r.kid === k).length} waiting for Mom or Dad` : "Not on the list? Add it and earn ⭐ every time"}</small></b><i class="kx-go">＋</i></button></div>
@@ -610,7 +610,7 @@
         ${kidsRows("reward").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🎁")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-reward">＋ Add a reward</button>
         <p class="kx-fine">Cash: 10 ⭐ = $1. Prizes: 10 ⭐ = $2 worth (saving for a prize beats cash). Morning check-in wheel: 2× two chores 75%, mystery box (+3–8) 10%, pick your own 2× 10%, golden (all 2×) 5%. After-school scratch-off doubles one chore worth more than 1 ⭐ (or +2–4 instantly). Levels: Silver at 100 ⭐ earned, Gold 300, Diamond 700.</p>
-        <p class="kx-fine">Stars: chores as listed, +${ALLDONE_BONUS} when every chore is done, +${TRAIN_STARS_PER_SET} per Training Hub set, Nellie +${PT_STARS} per knee PT check (no daily caps). 💪 Extras (sermon notes, Recovery childcare, anything a kid reports with "I did something extra") are optional: they add stars but never count against all done. Streak = days with every chore done; trip days and days with no chores don't break it.</p>
+        <p class="kx-fine">Stars: chores as listed, +${ALLDONE_BONUS} when every chore is done, +${TRAIN_STARS_PER_SET} per Training Hub set, Nellie +${PT_STARS} per knee PT set (no daily caps). 💪 Extras (sermon notes, Recovery childcare, anything a kid reports with "I did something extra") are optional: they add stars but never count against all done. Streak = days with every chore done; trip days and days with no chores don't break it.</p>
       </div>`;
   }
   const NEWITEM = { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, when: "afternoon" };
