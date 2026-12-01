@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copy the Apps Script</title>
+<style>
+/* One-tap copy of workout_hub_backend.gs for pasting into the Sheet's Apps Script from a phone (Kyle 2026-11-30).
+   The file holds no keys (they live in Script Properties). */
+body { margin:0; font:18px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; background:#0b0b14; color:#fff; padding:22px; }
+h1 { font-size:26px; margin:6px 0 10px; }
+button, a.btn { display:block; width:100%; box-sizing:border-box; text-align:center; padding:20px; margin:12px 0; border:0; border-radius:18px; font:800 22px system-ui; color:#fff; text-decoration:none; }
+#copy { background:linear-gradient(135deg,#0a84ff,#5e5ce6); }
+a.btn { background:#1f8f4e; }
+#msg { min-height:28px; font-weight:700; }
+ol { padding-left:22px; } li { margin:8px 0; }
+textarea { width:100%; height:120px; box-sizing:border-box; margin-top:10px; font:12px monospace; background:#15151f; color:#aaa; border:1px solid #333; border-radius:10px; }
+small { color:#aab; }
+</style>
+</head>
+<body>
+<h1>Home Hub Apps Script update</h1>
+<button id="copy">📋 Copy the code</button>
+<div id="msg">Loading…</div>
+<a class="btn" href="https://docs.google.com/spreadsheets/d/1MNiMRR4itYS7FSJxK9lhtrreH29eDBCM-cPJMWmSyMk/edit" target="_blank">Open the Sheet ›</a>
+<ol>
+  <li>Tap <b>Copy the code</b> (wait for ✓).</li>
+  <li>Open the Sheet → <b>Extensions → Apps Script</b>. On a phone, switch the browser to <b>Desktop site</b> first (Chrome ⋮ menu).</li>
+  <li>In the code, long-press → <b>Select all</b> → <b>Paste</b>.</li>
+  <li>Tap the 💾 <b>Save</b> icon. Done. Event descriptions show after the next calendar sync.</li>
+</ol>
+<small>If Copy doesn't work: tap in the box below, Select all, Copy.</small>
+<textarea id="code" readonly></textarea>
+<script>
+let code = "";
+fetch("workout_hub_backend.gs", { cache: "no-store" }).then((r) => r.text()).then((t) => {
+  code = t; document.getElementById("code").value = t;
+  document.getElementById("msg").textContent = `Ready: ${t.split("\n").length.toLocaleString()} lines`;
+}).catch(() => (document.getElementById("msg").textContent = "Couldn't load the code"));
+document.getElementById("copy").onclick = async () => {
+  const m = document.getElementById("msg");
+  try { await navigator.clipboard.writeText(code); m.textContent = "✓ Copied. Now open the Sheet."; }
+  catch (e) { const ta = document.getElementById("code"); ta.focus(); ta.select(); document.execCommand("copy"); m.textContent = "✓ Copied (if not, use the box below)"; }
+};
+</script>
+</body>
+</html>
