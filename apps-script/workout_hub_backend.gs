@@ -1818,3 +1818,38 @@ function v3HubAddEvent(b) {
   try { v3PublishHomeWeek(); } catch (e) { console.error('v3PublishHomeWeek ' + e); }
   return { ok: true, title: title };
 }
+// ---- Leg extensions on the garage Marcy bench (Kyle, 2026-12-06) ----
+// Run once from the Apps Script editor: adds library row LX1 (Lifting, all tracks, so it's also a pick-any
+// under Lifting) and makes it a daily Morning (garage) must-do for Nash.
+// Nellie is NOT added: weighted leg extensions load the knee tendon her PT is treating (Osgood/tendinitis).
+// When her PT says OK, run v2AddLegExtensionsFor('Nellie').
+function v2AddLegExtensions() { v2AddLegExtensionsFor('Nash'); }
+
+function v2AddLegExtensionsFor(player) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var lib = ss.getSheetByName(V2_LIB);
+  var lh = lib.getRange(1, 1, 1, lib.getLastColumn()).getValues()[0];
+  var have = (v2Rows(V2_LIB) || []).some(function (r) { return String(r['ID']) === 'LX1'; });
+  if (!have) {
+    var v = { 'ID': 'LX1', 'Name': 'Leg extensions (Marcy bench)', 'Category': 'Lifting', 'Tracks': 'Morning,After School,Night',
+              'Sets': 2, 'Per Set': '12 reps', 'Set Labels': '', 'Points Per Set': 1, 'Video': '',
+              'Cue': 'Light weight you could do 15 times. Kick up, squeeze 1 sec, lower slow (3 sec). Stop if your knees hurt.',
+              'Result': '', 'Result Of': '', 'Source': 'Garage bench', 'Active': true };
+    lib.getRange(lib.getLastRow() + 1, 1, 1, lh.length).setValues([lh.map(function (h) { return h in v ? v[h] : ''; })]);
+  }
+  var plan = ss.getSheetByName(V2_PLAN);
+  var ph = plan.getRange(1, 1, 1, plan.getLastColumn()).getValues()[0];
+  var exists = (v2Rows(V2_PLAN) || []).some(function (r) {
+    return r['Player'] === player && r['Track'] === 'Morning' && String(r['Activity']).trim() === 'LX1';
+  });
+  if (!exists) {
+    var pv = { 'Player': player, 'Track': 'Morning', 'Activity': 'LX1', 'Type': 'Must-do', 'Order': 8, 'Active': true, 'Sets': '' };
+    plan.getRange(plan.getLastRow() + 1, 1, 1, ph.length).setValues([ph.map(function (h) { return h in pv ? pv[h] : ''; })]);
+  }
+  v2BumpCache();
+  try { if (v3On()) v3Publish(true); } catch (e) { console.error(e); }
+  var msg = 'Leg extensions: ' + (have ? 'library row already there' : 'added LX1') + '; ' +
+            (exists ? player + ' already had it' : 'daily Morning must-do for ' + player) + '.';
+  console.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
+}
