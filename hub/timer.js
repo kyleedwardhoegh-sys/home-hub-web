@@ -8,6 +8,8 @@
   const KEY = "hub.timer.v1";
   const $ = (id) => document.getElementById(id);
   const now = () => Date.now();
+  // folder this script lives in (hub/), so the "How" link works from other pages too (Knee Cup, 2026-12-07)
+  const BASE = (document.currentScript && document.currentScript.src) ? new URL(".", document.currentScript.src).href : "";
   const def = () => ({ tab: "watch", w: { start: 0, acc: 0, laps: [] }, t: { len: 60000, end: 0, left: 60000 }, iv: { work: 30, rest: 15, rounds: 8, start: 0, pausedAt: 0 } });
   let S = (() => { try { return Object.assign(def(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return def(); } })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -100,7 +102,7 @@
     }
     if (S.tab !== "iv") v.classList.remove("work", "rest");
     v.classList.toggle("alarm", alarmOn);
-    v.innerHTML = `<a class="tm-how" href="${/\/hub\/?$/.test(location.pathname) || location.pathname.endsWith("/hub/index.html") ? "" : "../"}tour/timer.html${new URLSearchParams(location.search).has("kiosk") ? "?kiosk=1" : ""}">❔ How</a>
+    v.innerHTML = `<a class="tm-how" href="${BASE}tour/timer.html${new URLSearchParams(location.search).has("kiosk") ? "?kiosk=1" : ""}">❔ How</a>
       <button class="tm-hide" data-a="hide">Hide ▾${running() ? " (keeps going)" : ""}</button>
       <div class="tm-top">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="tm-face">${face}</div><div class="tm-row">${ctl}</div>`;
@@ -154,8 +156,10 @@
     save(); render(); paintTab();
   }
   // open({ n: 5, unit: "minute" }) = set and start a countdown (voice: "Hey Hub, 5 minute timer"); open({ tab: "watch" }) = stopwatch tab
+  // open({ n: 45, unit: "s", ready: true }) = load a countdown, wait for Start; open({ iv: [45, 120, 5] }) = load intervals, wait for Start
   function open(p) {
-    if (p && p.n > 0) { const ms = p.n * (/^s/.test(p.unit || "") ? 1000 : 60000); S.tab = "timer"; S.t = { len: ms, left: ms, end: now() + ms }; save(); }
+    if (p && p.iv) { const [w, r, n] = p.iv; S.tab = "iv"; Object.assign(S.iv, { work: w, rest: r, rounds: n, start: 0, pausedAt: 0 }); lastPhase = ""; save(); }
+    else if (p && p.n > 0) { const ms = p.n * (/^s/.test(p.unit || "") ? 1000 : 60000); S.tab = "timer"; S.t = { len: ms, left: ms, end: p.ready ? 0 : now() + ms }; save(); }
     else if (p && p.tab) { S.tab = p.tab; save(); }
     ensure(); $("tm").hidden = false; document.body.classList.add("tm-open"); render();
   }

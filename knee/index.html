@@ -14,6 +14,7 @@
     font:18px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     overscroll-behavior:none;user-select:none;-webkit-user-select:none}
   .wrap{max-width:720px;margin:0 auto;padding:20px 20px 120px}
+  @media (min-width:600px){.wrap{padding-left:64px}} /* room for the hub ⏱ tab on the left edge */
 
   /* Glance zone */
   .glance{display:flex;align-items:center;gap:20px;padding:12px 4px 18px}
@@ -46,6 +47,10 @@
   .dose{color:var(--mute);font-size:16px;margin-top:2px}
   .how{display:none;margin-top:10px;font-size:16px;color:var(--ink);line-height:1.45}
   .card.open .how{display:block}
+  /* one-tap timer for timed holds (2026-12-07): loads the hub ⏱ panel, she taps Start when she's in position */
+  .tbtn{display:inline-flex;align-items:center;gap:6px;margin:8px 8px 0 0;min-height:52px;padding:0 18px;border-radius:999px;border:0;
+    background:linear-gradient(135deg,#ff9f0a,#ff375f);color:#fff;font:700 18px system-ui;touch-action:manipulation}
+  .tbtn:active{transform:scale(.95)}
   .tag{display:inline-block;margin-top:6px;font-size:14px;font-weight:700;color:var(--pink-d);background:var(--pink-l);padding:2px 10px;border-radius:999px}
   .checks{display:flex;gap:8px;align-items:center;padding:10px 12px;flex:none}
   .chk{width:68px;height:68px;border-radius:50%;border:3px solid var(--pink);background:#fff;color:var(--pink);
@@ -123,10 +128,11 @@
   <h2>3 times this week <small>pick any days</small></h2>
   <div id="weekly"></div>
 
-  <p class="note">Tap a name to see how to do it. Tap the circle when it's done.<br>
+  <p class="note">Tap a name to see how to do it. Tap the circle when it's done. ⏱ loads a timer; press Start when you're set.<br>
   If anything hurts, stop and tell Mom or Dad. That never costs you coffee.</p>
   <a class="back" id="back" href="../?open=Nellie">‹ Back to Nellie's training</a>
 </div>
+<script src="../hub/timer.js"></script>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
@@ -134,13 +140,14 @@
 /* ---------- Nellie's PT program (from her "Program: Knee", modified 2026-11-24) ---------- */
 const DAILY = [
   {id:'iso', name:'Seated knee push (strap, 60°)', dose:'5 holds × 45 s · 2 min rest between', sets:5,
+   timer:{iv:[45,120,5]}, tlbl:'45 s hold / 2 min rest × 5',
    how:'Sit tall in a chair with a strap looped around your foot and a chair leg, knee bent to 60°. Push your foot forward into the strap and hold 45 seconds. Rest 2 minutes. 5 times.'},
-  {id:'plank', name:'Plank', dose:'2 × 45–60 s hold', sets:2,
+  {id:'plank', name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
    how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
   {id:'slider', name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
    how:'Sit on the edge of a bed, hands behind your back, slightly slumped. Straighten one knee while you tip your head back, then lower the foot as you bring your head forward. Leg and head move together, same speed.'},
   // PT app (screenshot 2026-11-25): 7 × week, 1 × day, 3 sets, 20 s hold
-  {id:'bosu', name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', sets:3,
+  {id:'bosu', name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', sets:3, timer:{n:20,unit:'s',ready:true}, tlbl:'20 s hold',
    how:'Start standing with both feet on the BOSU. Lift one foot off and hold 20 seconds, hands on hips, knee slightly bent. Stay steady. 3 times.'},
 ];
 const WEEKLY = [
@@ -289,6 +296,9 @@ function card(e, done, checks){
   const c=document.createElement('div'); c.className='card'+(done?' done':'')+(checks.length>3?' many':'');
   c.innerHTML=`<div class="info"><div class="name">${e.name}</div><div class="dose">${e.dose}</div><div class="how">${e.how}</div></div><div class="checks"></div>`;
   c.querySelector('.info').addEventListener('click',()=>c.classList.toggle('open'));
+  if(e.timer){ const t=document.createElement('button'); t.className='tbtn'; t.textContent='⏱ '+e.tlbl;
+    t.addEventListener('click',ev=>{ ev.stopPropagation(); if(window.HubTimer) HubTimer.open(Object.assign({},e.timer)) });
+    c.querySelector('.info').insertBefore(t, c.querySelector('.how')); }
   const box=c.querySelector('.checks');
   checks.forEach(({key,lbl})=>{
     const b=document.createElement('button'); b.className='chk'+(log[key]?' on':'');
