@@ -1820,10 +1820,9 @@ function v3HubAddEvent(b) {
 }
 // ---- Leg extensions on the garage Marcy bench (Kyle, 2026-12-06) ----
 // Run once from the Apps Script editor: adds library row LX1 (Lifting, all tracks, so it's also a pick-any
-// under Lifting) and makes it a daily Morning (garage) must-do for Nash.
-// Nellie is NOT added: weighted leg extensions load the knee tendon her PT is treating (Osgood/tendinitis).
-// When her PT says OK, run v2AddLegExtensionsFor('Nellie').
-function v2AddLegExtensions() { v2AddLegExtensionsFor('Nash'); }
+// under Lifting) and makes it a daily Morning (garage) must-do for Nash and Nellie.
+// Nellie: her knee PT okayed it 2026-12-07 (Kyle). Safe to run again; it skips rows that already exist.
+function v2AddLegExtensions() { v2AddLegExtensionsFor('Nash'); v2AddLegExtensionsFor('Nellie'); }
 
 function v2AddLegExtensionsFor(player) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
