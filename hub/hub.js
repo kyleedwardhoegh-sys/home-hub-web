@@ -420,6 +420,25 @@
 
   // ---------- start + refresh ----------
   tick(); setInterval(tick, 5000);
+  // ---------- kid training shortcuts (Nellie 2026-12-07: "it's like 4 clicks just to get to my training") ----------
+  // A tab per kid on the left edge, above the ⏱ tab, on every hub screen: one tap = that kid's Training, from anywhere.
+  (function kidTabs() {
+    const st = document.createElement("style");
+    st.textContent = `.kt-tab{position:fixed;left:0;z-index:19;height:74px;min-width:50px;padding:0 16px 0 8px;border-radius:0 37px 37px 0;border:0;color:#fff;
+      font:800 22px system-ui;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0008;touch-action:manipulation}
+      .kt-tab span{font-size:28px}.kt-tab:active{transform:scale(.95)} body.tm-open .kt-tab{display:none}`;
+    document.head.appendChild(st);
+    [["Nellie", 510], ["Nash", 420]].forEach(([k, bottom]) => {
+      const b = document.createElement("button"); b.className = "kt-tab"; b.style.bottom = bottom + "px"; b.style.background = `var(--${k})`;
+      b.setAttribute("aria-label", `${k}'s training`); b.innerHTML = `<span>🏀</span>${k}`;
+      b.addEventListener("click", () => {
+        if (window.HubTimer) window.HubTimer.hide(); closeSheets(); $("cc").hidden = true; closeApps();
+        if (window.HubApps && window.HubApps.training) window.HubApps.training.open(k);
+      });
+      document.body.appendChild(b);
+    });
+  })();
+
   render();
   loadEvents(); loadCountdowns(); loadWeather();
   setInterval(() => { loadEvents(); loadCountdowns(); }, 5 * 60 * 1000);

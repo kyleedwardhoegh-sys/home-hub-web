@@ -133,6 +133,11 @@
   <a class="back" id="back" href="../?open=Nellie">‹ Back to Nellie's training</a>
 </div>
 <script src="../hub/timer.js"></script>
+<!-- one tap to her Training (Nellie 2026-12-07), same left-edge tab as the hub -->
+<a class="kt-tab" id="ktTab" href="../hub/?app=training&kid=Nellie"><span>🏀</span>Training</a>
+<style>.kt-tab{position:fixed;left:0;bottom:420px;z-index:19;height:74px;padding:0 16px 0 8px;border-radius:0 37px 37px 0;background:var(--pink);color:#fff;
+  font:800 22px system-ui;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0006;text-decoration:none}.kt-tab span{font-size:28px}body.tm-open .kt-tab{display:none}</style>
+<script>if(new URLSearchParams(location.search).has('kiosk')) document.getElementById('ktTab').href+='&kiosk=1';</script>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 

@@ -395,6 +395,11 @@ Kyle: easy in/out stopwatch for workouts. Left-edge ⏱ tab on every /hub/ scree
 '📝 Suggest a new chore' at the bottom of each kid's column: name (voice/typed), how often (every day / school days / weekends / this weekday), what they think it's worth. Saved as a kid_setup chore with `stars: null` + `data.pending`; `jobs()` skips unpriced chores. Mom & Dad tab 'New chore ideas': ⭐ chips approve it as that kid's extra (optional), No removes. Nellie's tutorial: /hub/tour/add-chore.html (6 slides, screenshots from tools/newchore_shots.py; 'Show me how' link in the sheet).
 
 
+## Kid training shortcuts (2026-12-07, Nellie: "it's like 4 clicks just to get to my training")
+Left-edge tabs above the ⏱ tab on every /hub/ screen: pink "🏀 Nellie" (bottom 510px) and blue "🏀 Nash" (420px), `kidTabs()` in hub.js.
+Tap = hide timer, close sheets/Control Center/apps, `HubApps.training.open(kid)`. Hidden while the timer panel is open. The Knee Cup has
+the same pink tab (`#ktTab`) → `../hub/?app=training&kid=Nellie[&kiosk=1]`.
+
 ## "Optimus" / "Hey Hub" voice `hub/voice.js` (2026-11-30)
 Always-on wake phrase on the closet PC: `hub-v2\hey-hub.pyw` (offline Vosk, Jabra mic, Task Scheduler `HomeHubHeyHub`,
 log `%LOCALAPPDATA%\HomeHubVoice\hey-hub.log`). On "Hey Hub" it chimes, opens the kiosk if it's closed, and calls
