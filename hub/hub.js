@@ -424,13 +424,13 @@
   // A tab per kid on the left edge, above the ⏱ tab, on every hub screen: one tap = that kid's Training, from anywhere.
   (function kidTabs() {
     const st = document.createElement("style");
-    st.textContent = `.kt-tab{position:fixed;left:0;z-index:19;height:74px;min-width:50px;padding:0 16px 0 8px;border-radius:0 37px 37px 0;border:0;color:#fff;
-      font:800 22px system-ui;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px #0008;touch-action:manipulation}
-      .kt-tab span{font-size:28px}.kt-tab:active{transform:scale(.95)} body.tm-open .kt-tab{display:none}`;
+    st.textContent = `.kt-tab{position:fixed;left:0;z-index:19;height:74px;min-width:50px;padding:0 12px 0 6px;border-radius:0 37px 37px 0;border:0;color:#fff;
+      font:800 22px system-ui;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px #0008;touch-action:manipulation}
+      .kt-tab span{font-size:30px}.kt-tab:active{transform:scale(.95)} body.tm-open .kt-tab{display:none}`;
     document.head.appendChild(st);
     [["Nellie", 510], ["Nash", 420]].forEach(([k, bottom]) => {
       const b = document.createElement("button"); b.className = "kt-tab"; b.style.bottom = bottom + "px"; b.style.background = `var(--${k})`;
-      b.setAttribute("aria-label", `${k}'s training`); b.innerHTML = `<span>🏀</span>${k}`;
+      b.setAttribute("aria-label", `${k}'s training`); b.innerHTML = `<span>🏀</span>`;   // timer-tab size; pink = Nellie, blue = Nash (Kyle 2026-12-07: name labels covered the calendar)
       b.addEventListener("click", () => {
         if (window.HubTimer) window.HubTimer.hide(); closeSheets(); $("cc").hidden = true; closeApps();
         if (window.HubApps && window.HubApps.training) window.HubApps.training.open(k);
