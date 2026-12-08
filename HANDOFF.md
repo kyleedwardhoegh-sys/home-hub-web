@@ -431,3 +431,9 @@ a second {type:"text"} event from Whisper) and saves each try as a WAV in `%LOCA
 voice rating, tips, and the family's tries set the listener's boost + wake cutoff (POST localhost:8790/api/voice-calibration
 → calibration.json, re-read every 30 s). Until 3+ people have trained, it only makes waking easier. Results per person in
 localStorage `voice.combine.v1` (kiosk profile). Tests: hub-v2 `tools/test-voice-combine.py`, `tools/test-computer.py`.
+
+## Pi Build Night `hub/pi/` (2026-12-07)
+Interactive CanaKit Pi 5 Turbine kit assembly guide (Control Center 🍓 Pi build night): crew picker (turns rotate between the kids, fan cable = grown-up hands),
+9 flip-cards "meet the parts" (what / why it's cool / fun fact, GPIO mini-map), 10 build steps with the science, 5-question quiz, next projects.
+Video = the one CanaKit's QR card links to (canakit.com/pi5-case → YouTube Wi_S7QkuN3M from 2:30), embedded in-page so the kiosk never leaves the hub;
+`qr.svg` = same link for phones. Progress in localStorage `piBuild.v1`; `?step=N` jumps to a build step.

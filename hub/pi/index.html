@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Build a Computer: Raspberry Pi 5</title>
+<style>
+/* Pi Build Night (2026-12-07, Kyle): walk the family through the CanaKit Pi 5 Turbine kit.
+   Meet the parts (flip cards) → build steps (turns rotate between builders) → quiz → what's next.
+   Video = the one CanaKit's QR card links to (canakit.com/pi5-case), embedded so the kiosk never leaves the hub. */
+:root { --rasp:#e3165b; --rasp2:#ff5c8d; --gold:#ffd60a; --mint:#30d158; --sky:#64d2ff; --bg:#0b0d12; --card:#161a22; --line:#ffffff1c;
+  --dim:rgba(235,240,255,.72); --spring:cubic-bezier(.2,1.25,.35,1);
+  --Nellie:#ff4fa3; --Nash:#3aa0ff; --Dad:#30d158; --Mom:#bf7bff;
+  font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:#fff; user-select:none; overscroll-behavior:none; touch-action:manipulation; }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+b { color:#fff; }
+.screen { position:fixed; inset:0; display:flex; flex-direction:column; padding:3.5vh 6vw 3vh; overflow-y:auto; touch-action:pan-y;
+  background:radial-gradient(circle at 50% -10%,#3a0b22 0,var(--bg) 60%); }
+.screen[hidden] { display:none; }
+.kicker { font-size:clamp(14px,2.3vw,19px); letter-spacing:.18em; text-transform:uppercase; font-weight:800; color:var(--rasp2); }
+h1 { font-size:clamp(32px,6.8vw,60px); line-height:1.04; margin:8px 0 12px; font-weight:900; letter-spacing:-.02em; }
+h2 { font-size:clamp(26px,5vw,44px); line-height:1.08; margin:4px 0 10px; font-weight:900; letter-spacing:-.01em; }
+em { font-style:normal; background:linear-gradient(90deg,var(--gold),var(--rasp2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lead { font-size:clamp(18px,3.2vw,26px); line-height:1.38; color:var(--dim); margin:0; }
+.big-btn { min-height:76px; border-radius:24px; font-weight:900; font-size:clamp(20px,3.4vw,28px); padding:0 28px;
+  background:linear-gradient(135deg,var(--rasp),#ff7a00); box-shadow:0 10px 34px #e3165b55; transition:transform .15s; }
+.big-btn:active { transform:scale(.96); }
+.big-btn.ghost { background:#ffffff14; box-shadow:none; }
+.big-btn[disabled] { opacity:.35; }
+.topbar { display:flex; align-items:center; gap:12px; margin-bottom:2vh; min-height:56px; }
+.chip { height:56px; min-width:56px; padding:0 18px; border-radius:18px; background:#ffffff14; font-weight:800; font-size:20px; display:inline-flex; align-items:center; gap:8px; }
+.bar { flex:1; height:12px; border-radius:6px; background:#ffffff18; overflow:hidden; }
+.bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--rasp),var(--gold)); transition:width .5s var(--spring); }
+.watch { background:#ff0033; }
+
+/* intro */
+.hero { flex:1; display:flex; flex-direction:column; justify-content:center; gap:1vh; }
+.board { width:min(70vw,440px); margin:2vh auto; filter:drop-shadow(0 20px 40px #000c); animation:float 4s ease-in-out infinite; }
+@keyframes float { 50% { transform:translateY(-10px) rotate(-1deg); } }
+.crew { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:2vh 0; }
+.crew button { min-height:110px; border-radius:24px; background:#ffffff0e; border:3px solid transparent; font-weight:900; font-size:clamp(18px,3vw,24px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; transition:all .2s var(--spring); }
+.crew button span { font-size:40px; }
+.crew button.on { border-color:var(--c); background:color-mix(in srgb,var(--c) 22%,transparent); transform:translateY(-4px); }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:1vh 0 2vh; }
+.stat { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px 10px; text-align:center; }
+.stat b { display:block; font-size:clamp(26px,5vw,40px); font-weight:900; color:var(--gold); }
+.stat small { color:var(--dim); font-size:clamp(13px,2.2vw,17px); }
+
+/* parts */
+.parts { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:1.5vh 0 2vh; }
+.part { position:relative; min-height:150px; border-radius:24px; background:var(--card); border:2px solid var(--line); padding:16px; text-align:left;
+  display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; transition:transform .2s var(--spring), border-color .3s; }
+.part:active { transform:scale(.96); }
+.part .em { position:absolute; top:12px; right:14px; font-size:48px; }
+.part b { font-size:clamp(18px,3vw,24px); line-height:1.15; }
+.part small { color:var(--dim); font-size:clamp(14px,2.3vw,18px); margin-top:4px; }
+.part.seen { border-color:var(--mint); }
+.part.seen::after { content:"✓"; position:absolute; top:12px; left:14px; width:34px; height:34px; border-radius:50%; background:var(--mint); color:#000; font-weight:900; display:grid; place-items:center; }
+.count { font-weight:900; color:var(--gold); }
+
+/* part sheet */
+.sheet { position:fixed; inset:0; background:#000c; display:flex; align-items:flex-end; z-index:20; }
+.sheet[hidden] { display:none; }
+.sheet .in { width:100%; max-height:92vh; overflow-y:auto; background:#141822; border-radius:32px 32px 0 0; padding:3vh 6vw 4vh; animation:up .45s var(--spring); }
+@keyframes up { from { transform:translateY(60%); opacity:.4; } }
+.sheet .em { font-size:clamp(80px,16vw,130px); text-align:center; line-height:1.1; }
+.sec { background:#ffffff0b; border:1px solid var(--line); border-radius:22px; padding:16px 18px; margin:12px 0; font-size:clamp(17px,3vw,23px); line-height:1.38; color:var(--dim); }
+.sec h3 { margin:0 0 6px; font-size:clamp(14px,2.2vw,17px); letter-spacing:.14em; text-transform:uppercase; color:var(--sky); }
+.sec.cool h3 { color:var(--gold); } .sec.fact h3 { color:var(--rasp2); } .sec.warn { border-color:#ff9f0a66; background:#ff9f0a14; } .sec.warn h3 { color:#ff9f0a; }
+.sec.why h3 { color:var(--mint); }
+
+/* steps */
+.turn { display:inline-flex; align-items:center; gap:10px; align-self:flex-start; padding:10px 20px; border-radius:999px; font-weight:900; font-size:clamp(18px,3vw,24px);
+  background:color-mix(in srgb,var(--c) 25%,transparent); border:2px solid var(--c); margin-bottom:1vh; }
+.stepno { font-size:clamp(15px,2.4vw,19px); color:var(--dim); font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.todo { list-style:none; padding:0; margin:8px 0; counter-reset:t; }
+.todo li { counter-increment:t; position:relative; padding:14px 16px 14px 62px; margin:10px 0; background:var(--card); border:1px solid var(--line); border-radius:20px;
+  font-size:clamp(18px,3.1vw,24px); line-height:1.32; }
+.todo li::before { content:counter(t); position:absolute; left:14px; top:12px; width:36px; height:36px; border-radius:50%; background:var(--rasp); font-weight:900; display:grid; place-items:center; font-size:19px; }
+.stepnav { display:flex; gap:12px; margin-top:auto; padding-top:2vh; }
+.stepnav .big-btn { flex:1; }
+.stepnav .big-btn.done { background:linear-gradient(135deg,#1f9e46,var(--mint)); box-shadow:0 10px 34px #30d15855; }
+.slide-in { animation:slin .45s var(--spring); }
+@keyframes slin { from { transform:translateX(var(--from,60px)); opacity:0; } }
+
+/* video */
+.video { position:fixed; inset:0; background:#000; z-index:30; display:flex; flex-direction:column; padding:3vh 4vw; gap:2vh; }
+.video[hidden] { display:none; }
+.video .frame { position:relative; width:100%; aspect-ratio:16/9; border-radius:22px; overflow:hidden; background:#111; }
+.video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+.qrbox { display:flex; gap:20px; align-items:center; background:#ffffff0d; border-radius:22px; padding:16px; }
+.qrbox img { width:150px; height:150px; border-radius:12px; background:#fff; padding:6px; }
+
+/* finale */
+.quizq { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:18px; margin:12px 0; }
+.quizq p { margin:0 0 12px; font-size:clamp(19px,3.3vw,26px); font-weight:800; line-height:1.3; }
+.opts { display:grid; gap:10px; }
+.opts button { min-height:66px; border-radius:18px; background:#ffffff10; border:2px solid transparent; text-align:left; padding:10px 18px; font-size:clamp(17px,2.9vw,22px); font-weight:700; }
+.opts button.right { border-color:var(--mint); background:#30d15826; }
+.opts button.wrong { border-color:#ff453a; background:#ff453a1f; opacity:.75; }
+.quizq .ans { margin-top:10px; color:var(--dim); font-size:clamp(16px,2.7vw,21px); line-height:1.35; }
+.next { display:grid; gap:12px; margin:1vh 0 2vh; }
+.next div { display:flex; gap:16px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:14px 18px; font-size:clamp(17px,3vw,22px); line-height:1.3; color:var(--dim); }
+.next div span:first-child { font-size:44px; flex:0 0 auto; }
+canvas#fx { position:fixed; inset:0; pointer-events:none; z-index:40; }
+
+/* GPIO mini */
+.pins { display:grid; grid-template-columns:repeat(20,1fr); gap:5px; margin:10px 0; }
+.pins i { aspect-ratio:1; border-radius:50%; background:#3a3f4c; }
+.pins i.p5 { background:#ff453a; } .pins i.p3 { background:#ff9f0a; } .pins i.g { background:#000; border:2px solid #555; } .pins i.io { background:var(--mint); }
+.legend { display:flex; flex-wrap:wrap; gap:8px 16px; font-size:clamp(14px,2.4vw,18px); color:var(--dim); }
+.legend span::before { content:""; display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:6px; vertical-align:-2px; background:var(--d); }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+
+<!-- ============ INTRO ============ -->
+<section class="screen" id="sIntro">
+  <div class="topbar"><button class="chip" id="homeBtn">⌂ Hub</button><span style="flex:1"></span><button class="chip watch" data-video>▶ Video</button></div>
+  <div class="hero">
+    <div class="kicker">Hoegh Build Night</div>
+    <h1>Tonight we <em>build a real computer</em>.</h1>
+    <p class="lead">Not a toy. The same kind of computer that's flown on the <b>Space Station</b>, runs robots, and powers science experiments. It fits in your hand, and <b>you</b> are putting it together.</p>
+    <svg class="board" viewBox="0 0 340 220" aria-hidden="true">
+      <rect x="4" y="4" width="332" height="212" rx="16" fill="#0e7a3a" stroke="#0a5c2b" stroke-width="4"/>
+      <rect x="30" y="14" width="210" height="18" rx="3" fill="#1b1b1b"/>
+      <g fill="#d4af37">
+        <circle cx="38" cy="19" r="2.6"/><circle cx="48" cy="19" r="2.6"/><circle cx="58" cy="19" r="2.6"/><circle cx="68" cy="19" r="2.6"/><circle cx="78" cy="19" r="2.6"/><circle cx="88" cy="19" r="2.6"/><circle cx="98" cy="19" r="2.6"/><circle cx="108" cy="19" r="2.6"/><circle cx="118" cy="19" r="2.6"/><circle cx="128" cy="19" r="2.6"/><circle cx="138" cy="19" r="2.6"/><circle cx="148" cy="19" r="2.6"/><circle cx="158" cy="19" r="2.6"/><circle cx="168" cy="19" r="2.6"/><circle cx="178" cy="19" r="2.6"/><circle cx="188" cy="19" r="2.6"/><circle cx="198" cy="19" r="2.6"/><circle cx="208" cy="19" r="2.6"/><circle cx="218" cy="19" r="2.6"/><circle cx="228" cy="19" r="2.6"/>
+        <circle cx="38" cy="28" r="2.6"/><circle cx="48" cy="28" r="2.6"/><circle cx="58" cy="28" r="2.6"/><circle cx="68" cy="28" r="2.6"/><circle cx="78" cy="28" r="2.6"/><circle cx="88" cy="28" r="2.6"/><circle cx="98" cy="28" r="2.6"/><circle cx="108" cy="28" r="2.6"/><circle cx="118" cy="28" r="2.6"/><circle cx="128" cy="28" r="2.6"/><circle cx="138" cy="28" r="2.6"/><circle cx="148" cy="28" r="2.6"/><circle cx="158" cy="28" r="2.6"/><circle cx="168" cy="28" r="2.6"/><circle cx="178" cy="28" r="2.6"/><circle cx="188" cy="28" r="2.6"/><circle cx="198" cy="28" r="2.6"/><circle cx="208" cy="28" r="2.6"/><circle cx="218" cy="28" r="2.6"/><circle cx="228" cy="28" r="2.6"/>
+      </g>
+      <rect x="95" y="75" width="70" height="70" rx="6" fill="#c0c4cc"/><text x="130" y="116" font-size="13" text-anchor="middle" fill="#333" font-weight="700">CPU</text>
+      <rect x="185" y="85" width="40" height="50" rx="4" fill="#222"/><text x="205" y="114" font-size="10" text-anchor="middle" fill="#aaa">RAM</text>
+      <rect x="276" y="18" width="62" height="56" rx="4" fill="#9aa0a8"/><rect x="276" y="84" width="62" height="56" rx="4" fill="#9aa0a8"/><rect x="276" y="150" width="62" height="56" rx="4" fill="#c8c8c8"/>
+      <rect x="40" y="196" width="34" height="18" rx="3" fill="#9aa0a8"/><rect x="100" y="196" width="26" height="18" rx="3" fill="#9aa0a8"/><rect x="150" y="196" width="26" height="18" rx="3" fill="#9aa0a8"/>
+      <rect x="248" y="22" width="16" height="10" rx="2" fill="#f2f2f2"/><text x="256" y="44" font-size="8" text-anchor="middle" fill="#cfe">FAN</text>
+      <circle cx="20" cy="20" r="6" fill="#0a5c2b" stroke="#d4af37" stroke-width="2"/><circle cx="20" cy="200" r="6" fill="#0a5c2b" stroke="#d4af37" stroke-width="2"/><circle cx="250" cy="200" r="6" fill="#0a5c2b" stroke="#d4af37" stroke-width="2"/>
+    </svg>
+    <div class="stats">
+      <div class="stat"><b>2.4B</b><small>ticks per second</small></div>
+      <div class="stat"><b>8 GB</b><small>memory (like a laptop)</small></div>
+      <div class="stat"><b>60M+</b><small>sold around the world</small></div>
+    </div>
+    <h2 style="margin-top:1vh">Who's on the build crew?</h2>
+    <div class="crew" id="crew"></div>
+    <button class="big-btn" id="goParts">Meet the parts →</button>
+  </div>
+</section>
+
+<!-- ============ PARTS ============ -->
+<section class="screen" id="sParts" hidden>
+  <div class="topbar"><button class="chip" data-go="sIntro">‹</button><div class="bar"><i id="partBar"></i></div><button class="chip watch" data-video>▶ Video</button></div>
+  <div class="kicker">Step 1 of 3 · Unbox</div>
+  <h2>Meet your parts. <span class="count" id="partCount">0/9</span></h2>
+  <p class="lead">Tap each one to find out what it does and why it's awesome. Find all 9 to unlock the build.</p>
+  <div class="parts" id="parts"></div>
+  <button class="big-btn" id="goBuild" disabled>Unlock the build 🔒</button>
+  <button class="big-btn ghost" id="skipParts" style="margin-top:12px;min-height:60px;font-size:18px">Skip ahead to building</button>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section class="screen" id="sBuild" hidden>
+  <div class="topbar"><button class="chip" data-go="sParts">‹ Parts</button><div class="bar"><i id="buildBar"></i></div><button class="chip watch" data-video>▶ Video</button></div>
+  <div id="step"></div>
+  <div class="stepnav"><button class="big-btn ghost" id="prev" style="flex:0 0 30%">‹ Back</button><button class="big-btn done" id="next">Done ✓</button></div>
+</section>
+
+<!-- ============ FINALE ============ -->
+<section class="screen" id="sDone" hidden>
+  <div class="topbar"><button class="chip" data-go="sBuild">‹</button><span style="flex:1"></span><button class="chip" id="homeBtn2">⌂ Hub</button></div>
+  <div class="kicker">Step 3 of 3 · You did it</div>
+  <h1>You built <em>a computer</em>. 🎉</h1>
+  <p class="lead">Most adults have never done that. Now let's see if the crew was paying attention.</p>
+  <h2 style="margin-top:3vh">Brain teaser quiz</h2>
+  <div id="quiz"></div>
+  <h2 style="margin-top:3vh">What we build next</h2>
+  <div class="next">
+    <div><span>💡</span><span><b>Blink &amp; beep.</b> Write 5 lines of Python, and a light on the table blinks because <i>you</i> told it to.</span></div>
+    <div><span>⚡</span><span><b>Reaction trainer.</b> Light-up arcade buttons, a real-world Reaction Wall for the garage.</span></div>
+    <div><span>🎣</span><span><b>Fishing bite alarm or puzzle box.</b> A buzzer when a fish bites, or a box that only opens with a secret button code.</span></div>
+    <div><span>📺</span><span><b>The garage screen.</b> Your Training Hub on the garage wall, set up by you.</span></div>
+    <div><span>🤖</span><span><b>Robot car.</b> Drive it from a phone, then teach it to dodge walls by itself.</span></div>
+  </div>
+  <button class="big-btn ghost" id="restart" style="min-height:60px;font-size:18px">Start over</button>
+</section>
+
+<!-- part detail -->
+<div class="sheet" id="sheet" hidden><div class="in" id="sheetIn"></div></div>
+
+<!-- video -->
+<div class="video" id="video" hidden>
+  <div class="topbar"><button class="chip" id="vClose">✕ Close video</button><span style="flex:1"></span></div>
+  <div class="kicker">The video from the yellow "Read me first" card</div>
+  <h2 style="margin:0">Turbine case, fan &amp; heat sink install</h2>
+  <div class="frame" id="vFrame"></div>
+  <div class="qrbox"><img src="qr.svg" alt="QR code"><div class="lead" style="font-size:clamp(16px,2.8vw,22px)">Want it on your phone too? <b>Scan this</b> (same code as the card) or go to <b>canakit.com/pi5-case</b>. Pause the video after each part and do it together.</div></div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KIOSK = /kiosk=1/.test(location.search);
+  const VIDEO = "https://www.youtube.com/embed/Wi_S7QkuN3M?start=150&autoplay=1&rel=0&modestbranding=1&playsinline=1";
+  const KEY = "piBuild.v1";
+  const S = Object.assign({ crew: ["Nellie", "Nash", "Dad"], seen: [], step: 0, quiz: {} }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+  const PEOPLE = { Nellie: "🏀", Nash: "🏈", Dad: "🛠️", Mom: "📚" };
+
+  const PARTS = [
+    { id: "pi", em: "🧠", name: "Raspberry Pi 5", sub: "8 GB · the brain",
+      what: "The whole computer on one board the size of a credit card. Processor, memory, Wi-Fi, Bluetooth, USB and video, all on that little green rectangle.",
+      cool: "Its processor ticks <b>2.4 billion times a second</b> and it has <b>8 GB</b> of memory, as much as a lot of laptops. And it has a <b>power button</b>, the first Raspberry Pi ever to get one.",
+      fact: "Raspberry Pi was invented by a charity in England to get kids coding. Kids' code written on Raspberry Pis has run on the <b>International Space Station</b> (the Astro Pi challenge)." },
+    { id: "case", em: "🛡️", name: "Turbine Black case", sub: "armor + airflow",
+      what: "The black shell the Pi lives in. It has holes lined up for every plug and a spot for the fan in the lid.",
+      cool: "It's not just a box. The vents are designed so cool air flows <b>in</b>, across the hot chips, and back <b>out</b>, like the air ducts in our house.",
+      fact: "Engineers call this <b>thermal design</b>. Dad does a version of it on bridges: steel grows when it heats up, so bridges need room to expand." },
+    { id: "sink", em: "🏔️", name: "Mega heat sink", sub: "the chill pill",
+      what: "The metal block with fins that sits right on top of the chips. It pulls heat out of them.",
+      cool: "Heat always flows from hot to cold. The fins give the heat way more <b>surface area</b> to escape from, the same reason an elephant's huge ears keep it cool.",
+      fact: "When the chip gets too hot (around 85 °C, hotter than a hot tub by a lot), it slows itself down to stay safe. The heat sink keeps it running at full speed." },
+    { id: "fan", em: "🌀", name: "Cooling fan", sub: "the computer controls it",
+      what: "A tiny fan with a cable that plugs into the Pi's <b>FAN</b> socket.",
+      cool: "The Pi <b>decides by itself</b> when to turn the fan on. Around 50 °C it spins up, and it goes faster as it heats up. Software controlling hardware: that's what robots do.",
+      fact: "The fan pushes air onto the heat sink, so the heat sink + fan together are called <b>active cooling</b>. Heat sink alone = <b>passive</b>." },
+    { id: "power", em: "⚡", name: "45 W USB-C power", sub: "the fuel",
+      what: "The wall plug. USB-C on the end, like an iPad charger.",
+      cool: "The Pi 5 wants <b>5 amps</b> of current, more than most phone chargers can give. Too little power and it gets cranky: it warns you and limits what you can plug into the USB ports.",
+      fact: "Watts = volts × amps. 5 volts × 5 amps = 25 watts for the Pi. This brick can do 45, so there's plenty to spare." },
+    { id: "sd", em: "💾", name: "128 GB microSD card", sub: "the memory that remembers",
+      what: "The tiny card that holds the operating system (Raspberry Pi OS) plus every file and program. It's the Pi's hard drive.",
+      cool: "Swap the card, swap the whole computer. One card can be the garage screen, another can be a retro game console. Same Pi.",
+      fact: "128 GB is about 128 billion letters. That's roughly <b>every Harry Potter book written out 20,000 times</b>." },
+    { id: "reader", em: "🔌", name: "USB card reader", sub: "the loading dock",
+      what: "Holds the microSD card so you can plug it into Dad's PC.",
+      cool: "This is how you give the Pi a whole new brain: on the PC you write a new system onto the card (with the free <b>Raspberry Pi Imager</b>), then pop it into the Pi.",
+      fact: "Ours already came with Raspberry Pi OS loaded, so tonight we don't need it. Save it for project #2." },
+    { id: "hdmi", em: "📺", name: "2 micro-HDMI cables", sub: "two screens at once",
+      what: "Video cables. The small end goes in the Pi, the big end goes in a TV or monitor.",
+      cool: "The Pi 5 can run <b>two 4K screens at the same time</b>. That's why the kit has two cables.",
+      fact: "Use the port <b>closest to the power plug</b> (called HDMI0) when you only have one screen." },
+    { id: "gpio", em: "📍", name: "GPIO pin card", sub: "the superpower",
+      what: "The cheat sheet for the 40 gold pins on the top edge of the board. GPIO = General Purpose Input/Output.",
+      cool: "This is what makes a Pi different from a laptop. Those pins can <b>turn on lights, read buttons, spin motors and sense the world</b>. Every robot and gadget we build will plug in here.",
+      fact: "Red pins = 5 volts, orange = 3.3 volts, black = ground, green = ones <b>you</b> program. Keep this card; we'll need it for the blinking light.", pins: true }
+  ];
+
+  // who: "turn" rotates through the crew; "Dad" = grown-up hands; careful/why are optional
+  const STEPS = [
+    { title: "Set up your build zone", em: "🧼", who: "all",
+      todo: ["Clear the counter and lay down a dish towel.", "Wash and dry your hands.", "Touch something metal (the fridge handle works) to zap away static electricity.", "Hold the board <b>by its edges</b>. Never touch the gold pins or chips."],
+      why: "Your body can carry static electricity, the same zap you get from a doorknob. It's harmless to you, but a tiny spark can fry a chip that's thinner than a hair." },
+    { title: "Unbox the Pi and look closely", em: "🔍", who: "turn",
+      todo: ["Slide the Pi out of the red box and onto the towel.", "Find the <b>big silver chip</b> (the processor, the brain).", "Find the <b>40 gold pins</b> on the top edge.", "Find the tiny white socket labeled <b>FAN</b> near the corner by the USB ports.", "Find the <b>power button</b> on the side near the USB-C plug."],
+      why: "Real engineers always inspect before they build. Can you find all five? Point to each one for the crew." },
+    { title: "Put on the heat sink", em: "🏔️", who: "turn",
+      todo: ["Peel the clear plastic film off the squishy pads on the bottom of the heat sink.", "Line it up so the pads sit on the chips and its pins line up with the holes in the board.", "Press down evenly until it sits flat and snug. Watch the video for exactly how it clips in."],
+      careful: "Press straight down with two fingers, gently. No wiggling or twisting.",
+      why: "Those squishy pads are <b>thermal pads</b>. They fill tiny air gaps, because air is terrible at carrying heat." },
+    { title: "Set the Pi into the case", em: "🛡️", who: "turn",
+      todo: ["Look at the case bottom and find the cut-outs for the plugs.", "Tilt the board and slide the USB / network-plug end into its holes first.", "Lower the other end down until the board sits flat on the little posts."],
+      why: "Lining up the ports first is how they assemble phones and laptops in factories too." },
+    { title: "Mount the fan in the lid", em: "🌀", who: "turn",
+      todo: ["Find where the fan goes in the lid (the round turbine vent).", "Set the fan in so the <b>sticker side faces down</b> toward the Pi, so it blows air onto the heat sink. Check the video.", "Attach it the way the video shows (screws or clips)."],
+      why: "Fans push air out of the sticker side. Flip it and it would suck hot air away instead of blowing cool air on, which works, but not as well." },
+    { title: "Plug in the fan cable", em: "🔌", who: "Dad",
+      todo: ["Find the white <b>FAN</b> socket on the board again.", "Line up the little plug. It only fits one way, so look before you push.", "Press it in gently until it seats. Tuck the wires so they don't touch the fan blades."],
+      careful: "This plug is tiny. Grown-up hands guide, kid hands push. If it doesn't slide in, flip it. Never force it.",
+      why: "This little cable is how the Pi turns the fan on and off by itself. It even reports back how fast the fan is spinning." },
+    { title: "Close the lid", em: "📦", who: "turn",
+      todo: ["Line the lid up with the base.", "Press or screw it closed the way the video shows.", "Check that no wires are pinched."],
+      why: "Your computer now has armor and air conditioning." },
+    { title: "Insert the microSD card (now, not before!)", em: "💾", who: "turn",
+      todo: ["Find the card slot on the <b>end opposite the USB ports</b>, underneath.", "Hold the card with the <b>label facing down</b> (gold contacts up toward the board).", "Slide it in until it stops. It only fits one way; if it fights you, flip it."],
+      careful: "CanaKit's card says it twice: only put the card in after the case is built, so it can't snap off while you're working.",
+      why: "Without this card the Pi is a brain with no memories. It doesn't even know how to say hello." },
+    { title: "Hook it up", em: "📺", who: "turn",
+      todo: ["Plug a micro-HDMI cable into the port <b>closest to the power plug</b>, and the other end into a TV or monitor.", "Plug a USB keyboard and mouse into the USB ports.", "Turn on the TV and pick the right HDMI input."],
+      why: "The blue USB ports are the fast ones (USB 3). Black ones are fine for a keyboard and mouse." },
+    { title: "Power on! 3… 2… 1…", em: "🚀", who: "all",
+      todo: ["Everyone count down together.", "Plug the USB-C power in <b>last</b>.", "Watch the light: <b>red</b> = power, flickering <b>green</b> = it's reading the card. 🎉", "The first start takes a few minutes. Then a welcome screen asks for your country, a password and the Wi-Fi."],
+      why: "That flicker is the Pi reading its operating system off the card, millions of instructions in seconds. From now on, tap the power button to turn it off and on." }
+  ];
+
+  const QUIZ = [
+    { q: "Why does the heat sink have so many fins?", o: ["To look cool", "More surface area so heat escapes faster", "To catch dust", "So it's lighter"], a: 1,
+      e: "Same reason elephants have giant ears. More surface = more places for heat to leave." },
+    { q: "Why can't we just use a phone charger?", o: ["Wrong color", "The Pi 5 needs about 5 amps, more than most phone chargers give", "Phones would get jealous", "It's illegal"], a: 1,
+      e: "Too little power and the Pi warns you and limits its USB ports." },
+    { q: "Brain teaser: the Pi ticks 2.4 billion times a second. About how many ticks happen during one blink (1/10 of a second)?", o: ["2,400", "2.4 million", "240 million", "24 billion"], a: 2,
+      e: "2,400,000,000 ÷ 10 = 240,000,000. Blink and it's done 240 million things." },
+    { q: "Where does the Pi keep its whole operating system?", o: ["In the fan", "On the microSD card", "In the cloud", "In the case"], a: 1,
+      e: "Swap the card and you swap the whole computer: garage screen one day, retro game console the next." },
+    { q: "What are the 40 GPIO pins for?", o: ["Decoration", "Holding the case on", "Talking to the real world: lights, buttons, motors, sensors", "Charging phones"], a: 2,
+      e: "That's the Pi's superpower, and it's where our next project plugs in." }
+  ];
+
+  // ---------- screens ----------
+  const show = (id) => { document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== id)); $(id).scrollTop = 0;
+    if (id === "sParts") renderParts(); if (id === "sBuild") renderStep(); if (id === "sDone") renderQuiz(); };
+  document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => show(b.dataset.go));
+  const goHome = () => (location.href = KIOSK ? "../?kiosk=1" : "../");
+  $("homeBtn").onclick = goHome; $("homeBtn2").onclick = goHome;
+
+  // ---------- crew ----------
+  const renderCrew = () => {
+    $("crew").innerHTML = Object.keys(PEOPLE).map((p) => `<button style="--c:var(--${p})" class="${S.crew.includes(p) ? "on" : ""}" data-p="${p}"><span>${PEOPLE[p]}</span>${p}</button>`).join("");
+  };
+  $("crew").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = b.dataset.p;
+    S.crew = S.crew.includes(p) ? S.crew.filter((x) => x !== p) : Object.keys(PEOPLE).filter((x) => x === p || S.crew.includes(x));
+    save(); renderCrew(); blip(520); };
+  $("goParts").onclick = () => { if (!S.crew.length) { S.crew = ["Nellie", "Nash", "Dad"]; save(); } show("sParts"); };
+
+  // ---------- parts ----------
+  const renderParts = () => {
+    $("parts").innerHTML = PARTS.map((p) => `<button class="part ${S.seen.includes(p.id) ? "seen" : ""}" data-id="${p.id}"><span class="em">${p.em}</span><b>${p.name}</b><small>${p.sub}</small></button>`).join("");
+    const n = S.seen.length; $("partCount").textContent = `${n}/${PARTS.length}`; $("partBar").style.width = (100 * n / PARTS.length) + "%";
+    const all = n >= PARTS.length; $("goBuild").disabled = !all; $("goBuild").textContent = all ? "Start building →" : `Unlock the build 🔒 (${PARTS.length - n} to go)`;
+    $("skipParts").hidden = all;
+  };
+  const pinsHtml = () => {
+    // physical pin order: top row = even pins 2..40, bottom row = odd 1..39
+    const type = (n) => [2, 4].includes(n) ? "p5" : [1, 17].includes(n) ? "p3" : [6, 9, 14, 20, 25, 30, 34, 39].includes(n) ? "g" : [27, 28].includes(n) ? "" : "io";
+    let h = ""; for (let i = 0; i < 20; i++) h += `<i class="${type(2 * i + 2)}"></i>`; for (let i = 0; i < 20; i++) h += `<i class="${type(2 * i + 1)}"></i>`;
+    return `<div class="sec"><h3>The 40 pins</h3><div class="pins">${h}</div><div class="legend"><span style="--d:#ff453a">5 V</span><span style="--d:#ff9f0a">3.3 V</span><span style="--d:#000">Ground</span><span style="--d:var(--mint)">GPIO (yours to program)</span></div></div>`;
+  };
+  $("parts").onclick = (e) => { const b = e.target.closest("[data-id]"); if (!b) return; const p = PARTS.find((x) => x.id === b.dataset.id);
+    $("sheetIn").innerHTML = `<div class="em">${p.em}</div><div class="kicker" style="text-align:center">${p.sub}</div><h1 style="text-align:center">${p.name}</h1>
+      <div class="sec"><h3>What it is</h3>${p.what}</div><div class="sec cool"><h3>Why it's cool</h3>${p.cool}</div>${p.pins ? pinsHtml() : ""}<div class="sec fact"><h3>Fun fact</h3>${p.fact}</div>
+      <button class="big-btn" style="width:100%;margin-top:10px" id="gotIt">Got it ✓</button>`;
+    $("sheet").hidden = false; blip(660);
+    $("gotIt").onclick = () => { const first = !S.seen.includes(p.id); if (first) S.seen.push(p.id); save(); $("sheet").hidden = true; renderParts();
+      if (first) { chime(); if (S.seen.length === PARTS.length) confetti(90); } };
+  };
+  $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
+  $("goBuild").onclick = () => show("sBuild");
+  $("skipParts").onclick = () => show("sBuild");
+
+  // ---------- build steps ----------
+  const builderFor = (i) => {
+    const st = STEPS[i]; if (st.who === "all") return "all"; if (st.who === "Dad") return S.crew.includes("Dad") ? "Dad" : (S.crew.includes("Mom") ? "Mom" : "all");
+    const kids = S.crew.filter((p) => p === "Nellie" || p === "Nash"), pool = kids.length ? kids : S.crew;
+    const turnIdx = STEPS.slice(0, i).filter((s) => s.who === "turn").length; return pool[turnIdx % pool.length] || "all";
+  };
+  let dir = 1;
+  const renderStep = () => {
+    S.step = Math.max(0, Math.min(STEPS.length - 1, S.step)); save();
+    const st = STEPS[S.step], who = builderFor(S.step);
+    const chip = who === "all" ? `<span class="turn" style="--c:var(--gold)">🙌 Everyone</span>` : `<span class="turn" style="--c:var(--${who})">${PEOPLE[who]} ${who}'s turn${st.who === "Dad" ? " (grown-up hands)" : ""}</span>`;
+    $("step").innerHTML = `<div class="slide-in" style="--from:${dir * 60}px">
+      <div class="stepno">Step 2 of 3 · Build ${S.step + 1} of ${STEPS.length}</div>${chip}
+      <h2><span style="font-size:1.2em">${st.em}</span> ${st.title}</h2>
+      <ol class="todo">${st.todo.map((t) => `<li>${t}</li>`).join("")}</ol>
+      ${st.careful ? `<div class="sec warn"><h3>⚠ Careful</h3>${st.careful}</div>` : ""}
+      <div class="sec why"><h3>The science</h3>${st.why}</div></div>`;
+    $("buildBar").style.width = (100 * S.step / STEPS.length) + "%";
+    $("prev").disabled = S.step === 0;
+    $("next").textContent = S.step === STEPS.length - 1 ? "It's alive! 🎉" : "Done ✓  Next";
+    $("sBuild").scrollTop = 0;
+  };
+  $("prev").onclick = () => { dir = -1; S.step--; renderStep(); };
+  $("next").onclick = () => { dir = 1; chime();
+    if (S.step >= STEPS.length - 1) { $("buildBar").style.width = "100%"; confetti(220); setTimeout(() => show("sDone"), 900); return; }
+    S.step++; renderStep(); };
+  // swipe between steps
+  let sx = null;
+  $("sBuild").addEventListener("pointerdown", (e) => { if (e.isPrimary) sx = { x: e.clientX, y: e.clientY }; });
+  $("sBuild").addEventListener("pointerup", (e) => { if (!sx) return; const dx = e.clientX - sx.x, dy = e.clientY - sx.y; sx = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) { if (dx < 0) $("next").click(); else if (S.step > 0) $("prev").click(); } });
+
+  // ---------- quiz ----------
+  const renderQuiz = () => {
+    $("quiz").innerHTML = QUIZ.map((q, i) => { const pick = S.quiz[i];
+      return `<div class="quizq"><p>${i + 1}. ${q.q}</p><div class="opts">${q.o.map((o, j) => `<button data-q="${i}" data-o="${j}" class="${pick === undefined ? "" : j === q.a ? "right" : j === pick ? "wrong" : ""}">${o}</button>`).join("")}</div>
+      ${pick === undefined ? "" : `<div class="ans">${pick === q.a ? "✅ Yes! " : "Not quite. "}${q.e}</div>`}</div>`; }).join("");
+  };
+  $("quiz").onclick = (e) => { const b = e.target.closest("[data-q]"); if (!b) return; const i = +b.dataset.q; if (S.quiz[i] !== undefined) return;
+    S.quiz[i] = +b.dataset.o; save(); renderQuiz(); if (S.quiz[i] === QUIZ[i].a) { chime(); confetti(40); } else blip(220);
+    if (Object.keys(S.quiz).length === QUIZ.length) { const right = QUIZ.filter((q, k) => S.quiz[k] === q.a).length;
+      setTimeout(() => { const d = document.createElement("div"); d.className = "sec cool"; d.innerHTML = `<h3>Crew score</h3><b style="font-size:1.6em">${right} / ${QUIZ.length}</b> ${right === QUIZ.length ? "Perfect. Certified Pi engineers. 🏆" : right >= 3 ? "Solid. Future engineers. 🔧" : "Go back and tap the part cards again!"}`; $("quiz").appendChild(d); if (right === QUIZ.length) confetti(200); }, 300); } };
+  $("restart").onclick = () => { S.seen = []; S.step = 0; S.quiz = {}; save(); show("sIntro"); };
+
+  // ---------- video ----------
+  document.querySelectorAll("[data-video]").forEach((b) => b.onclick = () => { $("vFrame").innerHTML = `<iframe src="${VIDEO}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`; $("video").hidden = false; });
+  $("vClose").onclick = () => { $("vFrame").innerHTML = ""; $("video").hidden = true; };
+
+  // ---------- sound + confetti ----------
+  let ac; const tone = (f, t0, d, v = .08) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t0 + d);
+    o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + d); } catch (_) {} };
+  const blip = (f) => tone(f, 0, .12, .05);
+  const chime = () => { tone(784, 0, .15); tone(1047, .09, .25); };
+  const cv = $("fx"), cx = cv.getContext("2d"); let bits = [], raf = null;
+  const fit = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }; fit(); addEventListener("resize", fit);
+  const confetti = (n) => { const C = ["#e3165b", "#ffd60a", "#30d158", "#64d2ff", "#ff4fa3", "#3aa0ff", "#fff"];
+    for (let i = 0; i < n; i++) bits.push({ x: innerWidth / 2 + (Math.random() - .5) * innerWidth * .3, y: innerHeight * .45, vx: (Math.random() - .5) * 16, vy: -Math.random() * 18 - 6,
+      r: Math.random() * 6 + 4, c: C[i % C.length], a: Math.random() * 6, va: (Math.random() - .5) * .4, life: 140 + Math.random() * 60 });
+    if (!raf) loop(); };
+  const loop = () => { cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); cx.clearRect(0, 0, innerWidth, innerHeight);
+    bits = bits.filter((b) => b.life-- > 0 && b.y < innerHeight + 40);
+    for (const b of bits) { b.vy += .45; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.a += b.va; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); cx.restore(); }
+    raf = bits.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, innerWidth, innerHeight), null); };
+
+  renderCrew();
+  if (/step=\d+/.test(location.search)) { S.step = +location.search.match(/step=(\d+)/)[1]; show("sBuild"); }
+})();
+</script>
+</body>
+</html>
