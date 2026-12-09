@@ -355,11 +355,11 @@
     S.last = Date.now();
     if (!$("sleep").hidden) return;
     if (!$("cc").hidden) return;
-    if (e.clientX > innerWidth - 150 && e.clientY < 80) g = { t: "cc", y: e.clientY };
-    else if (e.target.closest("#homebar")) g = { t: "home", y: e.clientY };
+    if (e.target.closest("#homebar")) g = { t: "home", y: e.clientY };
   }, true);
-  // Control Center pill on every hub screen, above apps and the timer (cc-link.js); ?cc=1 opens it (links from other pages)
-  if (window.HubCC) window.HubCC.mount(() => { S.last = Date.now(); $("cc").hidden = false; });
+  // Swipe down from the upper right opens the Control Center on every hub screen, over apps and the timer too
+  // (cc-link.js does the swipe; it survives scrolling lists). ?cc=1 opens it (the same swipe on other pages links here).
+  if (window.HubCC) window.HubCC.mount(() => { S.last = Date.now(); $("cc").hidden = false; }, () => $("cc").hidden && $("sleep").hidden);
   if (new URLSearchParams(location.search).has("cc")) $("cc").hidden = false;
   document.addEventListener("pointerup", (e) => {
     if (!g) return; const dy = e.clientY - g.y, t = g.t; g = null;
