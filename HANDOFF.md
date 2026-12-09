@@ -439,3 +439,16 @@ Video = the one CanaKit's QR card links to (canakit.com/pi5-case → YouTube Wi_
 `qr.svg` = same link for phones. Progress in localStorage `piBuild.v1`; `?step=N` jumps to a build step.
 
 **Scroll stays put (2026-12-09).** Kyle: the Training list kept jumping to the top. The 60-second background refresh in `hub/train.js` (`loadKid`) now re-renders through `keepScroll`, and the Training Hub's own 60-second refresh (`app.js`) restores `window.scrollY`. When the 3-minute idle reset closes Training, `close()` saves `S.spot` (kid, track, scroll); reopening for the same kid within 30 minutes lands on the same track and spot. Same day, Nellie's dribbling drills went to one set per hand ("Right hand" / "Left hand" set labels, a star each) in the Activity Library; two-handed drills stay one set.
+
+## No more Apps Script edits: the pipe (2026-12-09)
+Kyle: "fix anything that makes me edit in Google Apps Script." The script is now only a **dumb pipe**; all rules live in the website.
+- `apps-script/pipe.gs` (its own file in the Apps Script project; installed and run by Claude through the browser 2026-12-09, trigger `pipeTick` every minute) copies raw data into `site_data`:
+  `raw:sheet` (every tab except the big logs in `PIPE_SKIP`, within a minute of an edit), `raw:cal` (every event on the calendars listed in the Sheet's new **Pipe** tab, last Monday−7 → +5 weeks) and `raw:extra` (first tab of each spreadsheet in the Pipe tab, e.g. Hill Run Log), every 5 min.
+- `hubdata.js` `buildDocs()` rebuilds `players`, `library`, `plan:*`, `events:*`, `events:home`, `events:week`, `hill_runs` from those, with the same rules the script had (`planFor` = `v2PlanFor`, calendar strip, MBT credit, who-tags, 4-week calendar). `getHub`, `getPlayers`, `getPlans`, `getEvents`, `getHillRuns` and `rows("site_data","id=eq.X")` all use the built docs; without raw copies they fall back to the old script-built docs. Verified 2026-12-09: every built doc was identical to the script-built one.
+- **Going forward:** plan/drill changes = edit the Sheet (Claude can do it in the browser); new calendars or sheets = a row in the Pipe tab; rule/feature changes = website code. Don't write new "run once" Apps Script functions.
+- The Calendar API advanced service is **not** enabled in the project, so event links are empty (same as before); `pipeCalApp` uses CalendarApp. Old v3 functions still run (mirror, hubAddEvent, fallback API) and need no edits.
+
+## Timer metronome + Knee Cup updates (2026-12-09)
+- `hub/timer.js` has a 🥁 **Metronome** tab: 30–240 bpm (±1/±5, presets, tap tempo), accent every 2/3/4 beats or none, beat dots; Web Audio clicks scheduled ahead. Counts as running (keeps the kiosk from idling home); the edge tab shows the bpm.
+- Knee Cup: new PT list in her PT's priority order (`pri`, shown as #1…), weighted knee extension (bench, 10 s/rep) #1, box jump added, Forward T and broad jumps dropped, seated knee push last. Cup fills at **60%** (`FULL_AT`, was 90%).
+- **Return to running** card (TRIA progression, 24 sessions, `RUN`): starts at session 4, every other day (rest day after a run), Done → next session, "pain over 4/10" → the next run day repeats the previous one. Keys in `knee_log`: `day|run|s<n>` (+1 ⭐ like any PT check) and `day|runpain|s<n>` (no star). Timer button loads run/walk intervals.

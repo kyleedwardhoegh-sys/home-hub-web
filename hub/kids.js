@@ -254,7 +254,7 @@
     const t = today();
     const [sets, pt] = await Promise.all([HubData.rows("set_log", `day=eq.${t}&done=eq.true&set_no=gt.0&select=player,points`), HubData.rows("knee_log", `day=eq.${t}&done=eq.true&select=key`)]);
     if (pt) {
-      const n = new Set(pt.map((x) => x.key)).size, stars = n * PT_STARS, id = `${t}|${PT_KID}|pt`, cur = row(id);
+      const n = new Set(pt.map((x) => x.key).filter((k) => !/\|runpain\|/.test(k))).size, stars = n * PT_STARS, id = `${t}|${PT_KID}|pt`, cur = row(id);
       S.pt = { n, stars };
       if ((cur ? cur.stars : 0) !== stars && (stars > 0 || cur)) put("stars", { id, kid: PT_KID, day: t, kind: "training", item: "pt", title: "Knee PT", stars, status: "ok" });
     }

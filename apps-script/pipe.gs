@@ -63,6 +63,7 @@ function pipeCalendars() {
     var id = String(c['ID']).trim();
     cals.push({ name: String(c['Name'] || ''), id: id, who: String(c['Who'] || '').split(',').map(function (x) { return x.trim(); }).filter(String) });
     try {
+      if (typeof Calendar === 'undefined') { pipeCalApp(id, from, to, tz, events); return; }
       var token = null;
       do {
         var res = Calendar.Events.list(id, { timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: true, maxResults: 2500, pageToken: token });
@@ -80,6 +81,22 @@ function pipeCalendars() {
     } catch (e) { console.error('pipe calendar ' + id + ' ' + e); }
   });
   return v3PutDocs([{ id: 'raw:cal', data: { tz: tz, from: Utilities.formatDate(from, tz, 'yyyy-MM-dd'), cals: cals, events: events } }], false);
+}
+
+// Without the "Google Calendar API" service (Services +) there are no event links; CalendarApp has the rest.
+function pipeCalApp(id, from, to, tz, events) {
+  var cal = CalendarApp.getCalendarById(id);
+  if (!cal) return;
+  cal.getEvents(from, to).forEach(function (ev) {
+    var allDay = ev.isAllDayEvent(), guests = [];
+    try { guests = ev.getGuestList().map(function (g) { return String(g.getEmail() || '').toLowerCase(); }); } catch (e) {}
+    events.push({
+      cal: id, title: ev.getTitle() || '', allDay: allDay,
+      start: allDay ? Utilities.formatDate(ev.getAllDayStartDate(), tz, 'yyyy-MM-dd') : Utilities.formatDate(ev.getStartTime(), tz, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+      end: allDay ? Utilities.formatDate(ev.getAllDayEndDate(), tz, 'yyyy-MM-dd') : Utilities.formatDate(ev.getEndTime(), tz, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+      location: ev.getLocation() || '', notes: String(ev.getDescription() || '').slice(0, 3000), link: '', guests: guests
+    });
+  });
 }
 
 function pipeExtras() {

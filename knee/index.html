@@ -51,6 +51,11 @@
   .tbtn{display:inline-flex;align-items:center;gap:6px;margin:8px 8px 0 0;min-height:52px;padding:0 18px;border-radius:999px;border:0;
     background:linear-gradient(135deg,#ff9f0a,#ff375f);color:#fff;font:700 18px system-ui;touch-action:manipulation}
   .tbtn:active{transform:scale(.95)}
+  .pri{display:inline-block;min-width:30px;margin-right:6px;padding:0 8px;border-radius:999px;background:var(--pink);color:#fff;font-size:15px;text-align:center;vertical-align:2px}
+  .runbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .runbtns button{min-height:58px;padding:0 20px;border-radius:999px;border:0;font:800 18px system-ui;background:var(--pink);color:#fff}
+  .runbtns button.sore{background:#fff;color:var(--pink-d);border:2px solid var(--pink)}
+  .runbtns button.undo{background:transparent;color:#888;font-weight:600}
   .tag{display:inline-block;margin-top:6px;font-size:14px;font-weight:700;color:var(--pink-d);background:var(--pink-l);padding:2px 10px;border-radius:999px}
   .checks{display:flex;gap:8px;align-items:center;padding:10px 12px;flex:none}
   .chk{width:68px;height:68px;border-radius:50%;border:3px solid var(--pink);background:#fff;color:var(--pink);
@@ -122,6 +127,9 @@
 
   <div class="week" id="week"></div>
 
+  <h2>Return to running <small>every other day</small></h2>
+  <div id="run"></div>
+
   <h2>Today <small id="todayLbl"></small></h2>
   <div id="daily"></div>
 
@@ -143,34 +151,43 @@
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
 <script>
-/* ---------- Nellie's PT program (from her "Program: Knee", modified 2026-11-24) ---------- */
+/* ---------- Nellie's PT program (PT app "Start session", 2026-12-09) ----------
+   pri = her PT's priority order (Kyle 2026-12-09: weighted knee extension on the bench is now #1 and the
+   seated knee push moved down). Cards show the number and each list is sorted by it. */
 const DAILY = [
-  {id:'iso', name:'Seated knee push (strap, 60°)', dose:'5 holds × 45 s · 2 min rest between', sets:5,
+  {id:'plank', pri:6, name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
+   how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
+  {id:'slider', pri:7, name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
+   how:'Sit on the edge of a bed, hands behind your back, slightly slumped. Straighten one knee while you tip your head back, then lower the foot as you bring your head forward. Leg and head move together, same speed.'},
+  {id:'bosu', pri:8, name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', sets:3, timer:{n:20,unit:'s',ready:true}, tlbl:'20 s hold',
+   how:'Start standing with both feet on the BOSU. Lift one foot off and hold 20 seconds, hands on hips, knee slightly bent. Stay steady. 3 times.'},
+  {id:'iso', pri:9, name:'Seated knee push (strap, 60°)', dose:'5 holds × 45 s · 2 min rest between', sets:5,
    timer:{iv:[45,120,5]}, tlbl:'45 s hold / 2 min rest × 5',
    how:'Sit tall in a chair with a strap looped around your foot and a chair leg, knee bent to 60°. Push your foot forward into the strap and hold 45 seconds. Rest 2 minutes. 5 times.'},
-  {id:'plank', name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
-   how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
-  {id:'slider', name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
-   how:'Sit on the edge of a bed, hands behind your back, slightly slumped. Straighten one knee while you tip your head back, then lower the foot as you bring your head forward. Leg and head move together, same speed.'},
-  // PT app (screenshot 2026-11-25): 7 × week, 1 × day, 3 sets, 20 s hold
-  {id:'bosu', name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', sets:3, timer:{n:20,unit:'s',ready:true}, tlbl:'20 s hold',
-   how:'Start standing with both feet on the BOSU. Lift one foot off and hold 20 seconds, hands on hips, knee slightly bent. Stay steady. 3 times.'},
 ];
 const WEEKLY = [
-  {id:'squat',  name:'Goblet squat', dose:'2–3 × 8 · 30–40 lb · 3 s down / 3 s up', sets:3,
+  {id:'kext',   pri:1, name:'Weighted knee extension (bench)', dose:'10 s per rep · weight on the ankle', sets:3, timer:{n:10,unit:'s',ready:true}, tlbl:'10 s rep',
+   how:'Sit on the bench with the weight on your ankle. Straighten your knee slowly and lower it slowly, about 10 seconds for each rep, the way your PT showed you.'},
+  {id:'box',    pri:2, name:'Box jump', dose:'3 × 10', sets:3,
+   how:'Stand facing the box, feet hip-width. Swing your arms, jump up and land softly on the box with both feet, knees bent. Step down, reset, repeat.'},
+  {id:'squat',  pri:3, name:'Goblet squat', dose:'2–3 × 8 · kettlebell or dumbbell', sets:3,
    how:'Hold a kettlebell or dumbbell at your chest. Sit back and down for 3 seconds, stand up for 3 seconds. Knees push out, chest up.'},
-  {id:'clam',   name:'Clamshell with band', dose:'2–3 × 10', sets:3,
+  {id:'clam',   pri:4, name:'Clamshell with band', dose:'2–3 × 10', sets:3,
    how:'Lie on your side, knees bent 90°, hips and shoulders stacked, band around your legs. Lift your top knee, then lower slowly.'},
-  {id:'fwdT',   name:'Forward T', dose:'2 × 10', sets:2,
-   how:'Stand on one leg, hands on hips. Hinge forward at the hips as the other leg goes straight back, then come back up. Back flat; don\'t let the knee cave in.'},
-  {id:'tuck',   name:'Squat tuck jumps', dose:'2 × 5', sets:2,
+  {id:'tuck',   pri:5, name:'Squat tuck jumps', dose:'2 × 5', sets:2,
    how:'Feet shoulder-width. Squat, jump straight up and pull your knees toward your chest. Land softly with bent knees.'},
-  {id:'broad',  name:'Broad jumps', dose:'2 × 10–15', sets:2,
-   how:'Feet hip-to-shoulder width. Sit hips back, knees pushed out. Swing arms and jump forward as far as you can. Land in a squat, knees soft.'},
 ];
+DAILY.sort((a,b)=>a.pri-b.pri); WEEKLY.sort((a,b)=>a.pri-b.pri);
+
+/* ---------- TRIA Return to Running Progression (PT sheet, 2026-12-09) ----------
+   [walk min, run min, repeats] per session. Run every other day; she starts at session 4 (Kyle 2026-12-09).
+   Done = next session next time. Pain over 4/10 = next run day repeats the previous session (sheet's rule). */
+const RUN = [null,[1,1,3],[1,1,4],[1,2,3],[1,2,4],[1,3,3],[1,3,4],[1,4,3],[1,4,4],[1,5,3],[1,5,4],[1,6,3],[1,6,4],
+  [1,7,3],[1,7,4],[1,8,3],[1,8,4],[1,10,3],[1,12,2],[1,12,3],[1,15,2],[1,15,2],[0,20,1],[0,25,1],[0,30,1]];
+const RUN_FIRST = 4;
 const WEEKLY_TARGET = 3;
-/* A full cup = this share of the week's PT. 0.9 leaves room for one off day. */
-const FULL_AT = 0.9;
+/* A full cup = this share of the week's PT. Kyle 2026-12-09: 67% of the old 90% bar → 60%. */
+const FULL_AT = 0.6;
 
 /* ---------- storage: Supabase table knee_log if configured, else this device ---------- */
 const SB_URL = 'https://xfnxjkstiwnrshprnzsz.supabase.co';
@@ -279,6 +296,8 @@ function render(){
   }
   document.getElementById('todayLbl').textContent = today.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 
+  renderRun(tKey);
+
   // daily cards
   const dl=document.getElementById('daily'); dl.innerHTML='';
   DAILY.forEach(e=>{
@@ -300,7 +319,7 @@ function render(){
 
 function card(e, done, checks){
   const c=document.createElement('div'); c.className='card'+(done?' done':'')+(checks.length>3?' many':'');
-  c.innerHTML=`<div class="info"><div class="name">${e.name}</div><div class="dose">${e.dose}</div><div class="how">${e.how}</div></div><div class="checks"></div>`;
+  c.innerHTML=`<div class="info"><div class="name">${e.pri?`<span class="pri">#${e.pri}</span>`:''}${e.name}</div><div class="dose">${e.dose}</div><div class="how">${e.how}</div></div><div class="checks"></div>`;
   c.querySelector('.info').addEventListener('click',()=>c.classList.toggle('open'));
   if(e.timer){ const t=document.createElement('button'); t.className='tbtn'; t.textContent='⏱ '+e.tlbl;
     t.addEventListener('click',ev=>{ ev.stopPropagation(); if(window.HubTimer) HubTimer.open(Object.assign({},e.timer)) });
@@ -313,6 +332,55 @@ function card(e, done, checks){
     box.appendChild(b);
   });
   return c;
+}
+
+// ---------- return to running ----------
+let runs = []; // [{day, session, pain}] oldest first, from knee_log keys 'YYYY-MM-DD|run|s<n>' (+ '|runpain|s<n>')
+function runsFrom(map){
+  const out=[]; Object.keys(map).forEach(k=>{ const m=/^(\d{4}-\d{2}-\d{2})\|run\|s(\d+)$/.exec(k); if(m && map[k]) out.push({day:m[1], session:+m[2], pain:!!map[`${m[1]}|runpain|s${m[2]}`]}) });
+  return out.sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.session-b.session);
+}
+function nextSession(){
+  const last=runs[runs.length-1]; if(!last) return RUN_FIRST;
+  return Math.max(1, Math.min(24, last.pain ? last.session-1 : last.session+1));
+}
+function renderRun(tKey){
+  const el=document.getElementById('run'); if(!el) return;
+  const last=runs[runs.length-1], doneToday=last && last.day===tKey;
+  const yest=iso(addDays(new Date(tKey+'T12:00'),-1)), restDay=!doneToday && last && last.day===yest;
+  const n=doneToday ? last.session : nextSession(), [w,r,x]=RUN[n];
+  const plan = w ? `Walk ${w} min, run ${r} min · ×${x} · ${r*x} min running, ${(w+r)*x} min total` : `Run ${r} min straight`;
+  const c=document.createElement('div'); c.className='card'+(doneToday?' done':'');
+  c.innerHTML=`<div class="info"><div class="name">Session ${n} <small style="font-weight:600;color:#888">of 24</small></div>
+    <div class="dose">${plan}</div>
+    <span class="tag">${doneToday ? (last.pain?'Done today · sore, so next time repeats the session before':'✓ Done today · next run in 2 days') : restDay ? 'Rest day: low-impact cross-training is OK' : 'Run day'}</span>
+    <div class="how" style="display:block">Warm up 5 min first and cool down 5 min after. Pain over 4 out of 10, or it didn't feel OK? Tap the second button: the next run day goes back one session.</div>
+    <div class="runbtns" id="runbtns"></div></div>`;
+  const box=c.querySelector('#runbtns');
+  const btn=(txt,cls,fn)=>{ const b=document.createElement('button'); b.textContent=txt; if(cls) b.className=cls; b.addEventListener('click',fn); box.appendChild(b); };
+  if(w){ btn(`⏱ Run ${r} / walk ${w} × ${x}`,'',()=>{ if(window.HubTimer) HubTimer.open({iv:[r*60,w*60,x]}) }); }
+  else btn(`⏱ ${r} min`,'',()=>{ if(window.HubTimer) HubTimer.open({n:r,unit:'minute',ready:true}) });
+  if(doneToday) btn('Undo','undo',()=>runMark(tKey,n,false,false));
+  else if(!restDay){ btn('✓ Done, felt OK','',ev=>{ runMark(tKey,n,true,false); sip(ev) }); btn('Done, but pain over 4/10','sore',()=>runMark(tKey,n,true,true)); }
+  else btn('I ran anyway','sore',()=>runMark(tKey,n,true,false));
+  el.innerHTML=''; el.appendChild(c);
+}
+function runMark(day,n,on,pain){
+  const k=`${day}|run|s${n}`, kp=`${day}|runpain|s${n}`;
+  if(on){ log[k]=true; runAll[k]=true; } else { delete log[k]; delete runAll[k]; }
+  if(pain && on){ log[kp]=true; runAll[kp]=true; } else { delete log[kp]; delete runAll[kp]; }
+  local.save(log); if(useSB){ sbSave(k,on); sbSave(kp,!!(pain&&on)); }
+  runs=runsFrom(runAll); render();
+  showToast(on?`Running session ${n} ✓`:`Running session ${n} unchecked`);
+}
+let runAll = {};
+async function loadRuns(){
+  // every run ever (the 2-week sync window isn't enough to know which session is next)
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/knee_log?select=key,done&or=(key.like.*%7Crun%7C*,key.like.*%7Crunpain%7C*)`,{headers:sbHeaders(),cache:'no-store'});
+    if(!r.ok) throw 0; const m={}; (await r.json()).forEach(x=>{ if(x.done) m[x.key]=true }); runAll=m;
+  }catch(e){ runAll={}; Object.keys(log).forEach(k=>{ if(/\|run(pain)?\|/.test(k)) runAll[k]=log[k] }); }
+  runs=runsFrom(runAll);
 }
 
 let lastUndo=null, toastTimer=null;
@@ -369,10 +437,11 @@ if(new URLSearchParams(location.search).has('hub')){ const b=document.getElement
   b.href='../hub/?app=stars&kid=Nellie'+(new URLSearchParams(location.search).has('kiosk')?'&kiosk=1':''); }
 (async function init(){
   log = local.load();
+  runAll = Object.fromEntries(Object.entries(log).filter(([k])=>/\|run(pain)?\|/.test(k))); runs=runsFrom(runAll);
   render();
-  await sync(); render();
+  await sync(); await loadRuns(); render();
   // roll over at midnight / refresh shared state every 5 min on the kiosk
-  setInterval(async()=>{ await sync(); render() }, 5*60*1000);
+  setInterval(async()=>{ await sync(); await loadRuns(); render() }, 5*60*1000);
 })();
 </script>
 </body>

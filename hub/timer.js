@@ -10,8 +10,9 @@
   const now = () => Date.now();
   // folder this script lives in (hub/), so the "How" link works from other pages too (Knee Cup, 2026-12-07)
   const BASE = (document.currentScript && document.currentScript.src) ? new URL(".", document.currentScript.src).href : "";
-  const def = () => ({ tab: "watch", w: { start: 0, acc: 0, laps: [] }, t: { len: 60000, end: 0, left: 60000 }, iv: { work: 30, rest: 15, rounds: 8, start: 0, pausedAt: 0 } });
+  const def = () => ({ tab: "watch", w: { start: 0, acc: 0, laps: [] }, t: { len: 60000, end: 0, left: 60000 }, iv: { work: 30, rest: 15, rounds: 8, start: 0, pausedAt: 0 }, m: { bpm: 120, beats: 4 } });
   let S = (() => { try { return Object.assign(def(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return def(); } })();
+  S.m = Object.assign({ bpm: 120, beats: 4 }, S.m || {});
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
   const css = `
@@ -44,7 +45,11 @@
   .tm-row button{flex:1;height:110px;border-radius:30px;border:0;font:800 34px system-ui;color:#fff;background:#ffffff1c}
   .tm-row .go{background:#30d158;color:#032b10}.tm-row .stop{background:#ff453a}
   .tm-laps{max-height:170px;overflow:auto;font-size:24px;opacity:.85;margin-top:10px;font-variant-numeric:tabular-nums}
-  .tm-laps div{padding:4px 0}`;
+  .tm-laps div{padding:4px 0}
+  .tm-dots{display:flex;gap:18px;justify-content:center;margin-top:18px}
+  .tm-dots i{width:34px;height:34px;border-radius:50%;background:#ffffff22;transition:background .05s}
+  .tm-dots i.hit{background:#30d158}.tm-dots i.hit.one{background:#ff9f0a}
+  .tm.beat .tm-big{color:#ffd60a}`;
 
   // ---------- sound ----------
   let actx = null;
@@ -52,6 +57,35 @@
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain();
       o.type = "square"; o.frequency.value = f; g.gain.value = vol; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000); } catch (e) {}
   }
+  // ---------- metronome (Kyle 2026-12-09): Web Audio clicks scheduled ahead so the beat stays steady ----------
+  let mOn = false, mNext = 0, mBeat = 0, mTimer = 0, taps = [];
+  function click(at, accent) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = accent ? 1600 : 1000; g.gain.setValueAtTime(accent ? 0.5 : 0.32, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
+    o.connect(g).connect(actx.destination); o.start(at); o.stop(at + 0.06);
+  }
+  function mSchedule() {
+    while (mNext < actx.currentTime + 0.12) {
+      const n = mBeat, accent = S.m.beats > 1 && n % S.m.beats === 0;
+      click(mNext, accent);
+      const delay = Math.max(0, (mNext - actx.currentTime) * 1000);
+      setTimeout(() => flashBeat(n), delay);
+      mNext += 60 / S.m.bpm; mBeat++;
+    }
+  }
+  function mStart() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { return; }
+    mOn = true; mBeat = 0; mNext = actx.currentTime + 0.08; clearInterval(mTimer); mTimer = setInterval(mSchedule, 25); mSchedule();
+  }
+  function mStop() { mOn = false; clearInterval(mTimer); }
+  function flashBeat(n) {
+    if (!mOn) return;
+    const dots = document.querySelectorAll("#tm-dots i"), k = S.m.beats > 1 ? n % S.m.beats : 0;
+    dots.forEach((d, i) => d.classList.toggle("hit", i === k));
+    const v = $("tm"); if (v && S.tab === "metro") { v.classList.add("beat"); setTimeout(() => v.classList.remove("beat"), 90); }
+  }
+  const setBpm = (b) => { S.m.bpm = Math.max(30, Math.min(240, Math.round(b))); };
+
   const alarm = () => [0, 300, 600, 1200, 1500, 1800].forEach((d) => setTimeout(() => beep(1046, 220, 0.4), d));
 
   // ---------- time math ----------
@@ -65,7 +99,7 @@
     if (i >= rounds || (i === rounds - 1 && into >= work * 1000 && rest > 0) ) return { phase: "done", round: rounds, left: 0 };
     return into < work * 1000 ? { phase: "work", round: i + 1, left: work * 1000 - into } : { phase: "rest", round: i + 1, left: cyc - into };
   }
-  const running = () => !!(S.w.start || S.t.end || (S.iv.start && !S.iv.pausedAt && ivState().phase !== "done"));
+  const running = () => !!(mOn || S.w.start || S.t.end || (S.iv.start && !S.iv.pausedAt && ivState().phase !== "done"));
 
   // ---------- DOM ----------
   function ensure() {
@@ -79,7 +113,7 @@
   let alarmOn = false;
   function render() {
     const v = $("tm"); if (!v || v.hidden) return;
-    const tabs = [["watch", "⏱ Stopwatch"], ["timer", "⏳ Timer"], ["iv", "🔁 Intervals"]];
+    const tabs = [["watch", "⏱ Stopwatch"], ["timer", "⏳ Timer"], ["iv", "🔁 Intervals"], ["metro", "🥁 Metronome"]];
     let face = "", ctl = "";
     if (S.tab === "watch") {
       face = `<div class="tm-big" id="tm-big">${fmt(watchMs(), true)}</div><div class="tm-sub">${S.w.start ? "Running" : watchMs() ? "Paused" : "Tap Start"}</div>
@@ -91,6 +125,14 @@
         <div class="tm-chips">${lens.map((s) => `<button data-len="${s}" class="${!S.t.end && S.t.len === s * 1000 ? "on" : ""}">${s < 60 ? s + "s" : s / 60 + " min"}</button>`).join("")}
         <button data-add="-15">−15s</button><button data-add="15">+15s</button></div>`;
       ctl = S.t.end ? `<button data-a="treset">Reset</button><button class="stop" data-a="tpause">Pause</button>` : `<button data-a="treset">Reset</button><button class="go" data-a="tgo">${S.t.left < S.t.len ? "Resume" : "Start"}</button>`;
+    } else if (S.tab === "metro") {
+      const presets = [60, 80, 100, 120, 140, 160, 180];
+      face = `<div class="tm-big" id="tm-big">${S.m.bpm}<small> bpm</small></div>
+        <div class="tm-dots" id="tm-dots">${Array.from({ length: S.m.beats > 1 ? S.m.beats : 1 }, (_, i) => `<i class="${i === 0 && S.m.beats > 1 ? "one" : ""}"></i>`).join("")}</div>
+        <div class="tm-chips"><button data-bpm="-5">−5</button><button data-bpm="-1">−1</button><button data-bpm="1">+1</button><button data-bpm="5">+5</button><button data-a="tap">👆 Tap tempo</button></div>
+        <div class="tm-chips">${presets.map((b) => `<button data-setbpm="${b}" class="${S.m.bpm === b ? "on" : ""}">${b}</button>`).join("")}</div>
+        <div class="tm-chips">${[[1, "No accent"], [2, "2 beats"], [3, "3 beats"], [4, "4 beats"]].map(([n, l]) => `<button data-beats="${n}" class="${S.m.beats === n ? "on" : ""}">${l}</button>`).join("")}</div>`;
+      ctl = mOn ? `<button class="stop" data-a="mstop">Stop</button>` : `<button class="go" data-a="mgo">Start</button>`;
     } else {
       const s = ivState(), on = S.iv.start && !S.iv.pausedAt && s.phase !== "done";
       v.classList.toggle("work", s.phase === "work"); v.classList.toggle("rest", s.phase === "rest");
@@ -128,9 +170,9 @@
   function paintTab() {
     const tab = $("tm-tab"); if (!tab) return;
     let txt = "";
-    if (S.t.end) txt = fmt(timerMs() + 999); else if (S.iv.start && !S.iv.pausedAt && ivState().phase !== "done") { const s = ivState(); txt = (s.phase === "work" ? "💪 " : "😮‍💨 ") + fmt(s.left + 999); } else if (S.w.start) txt = fmt(watchMs());
+    if (mOn) txt = S.m.bpm + " bpm"; else if (S.t.end) txt = fmt(timerMs() + 999); else if (S.iv.start && !S.iv.pausedAt && ivState().phase !== "done") { const s = ivState(); txt = (s.phase === "work" ? "💪 " : "😮‍💨 ") + fmt(s.left + 999); } else if (S.w.start) txt = fmt(watchMs());
     tab.className = `tm-tab${alarmOn ? " done" : txt ? " run" : ""}`;
-    tab.innerHTML = alarmOn ? "⏰ <b>Time!</b>" : txt ? `⏱ <b>${txt}</b>` : "⏱";
+    tab.innerHTML = alarmOn ? "⏰ <b>Time!</b>" : txt ? `${mOn && !S.t.end ? "🥁" : "⏱"} <b>${txt}</b>` : "⏱";
   }
 
   function onTap(e) {
@@ -139,9 +181,16 @@
     if (d.tab) { S.tab = d.tab; save(); render(); return; }
     if (d.len) { S.t = { len: +d.len * 1000, end: 0, left: +d.len * 1000 }; save(); render(); return; }
     if (d.add) { const n = +d.add * 1000; if (S.t.end) S.t.end = Math.max(now() + 1000, S.t.end + n); else { S.t.left = Math.max(5000, S.t.left + n); S.t.len = S.t.left; } save(); render(); return; }
+    if (d.bpm) { setBpm(S.m.bpm + +d.bpm); save(); render(); return; }
+    if (d.setbpm) { setBpm(+d.setbpm); save(); render(); return; }
+    if (d.beats) { S.m.beats = +d.beats; if (mOn) mBeat = 0; save(); render(); return; }
     if (d.iv) { const [w, r, n] = d.iv.split(",").map(Number); Object.assign(S.iv, { work: w, rest: r, rounds: n, start: 0, pausedAt: 0 }); save(); render(); return; }
     switch (d.a) {
       case "hide": hide(); return;
+      case "mgo": mStart(); break;
+      case "mstop": mStop(); break;
+      case "tap": { const t = now(); taps = taps.filter((x) => t - x < 3000).concat(t);
+        if (taps.length >= 2) { const gaps = taps.slice(1).map((x, i) => x - taps[i]); setBpm(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length)); } break; }
       case "wgo": S.w.start = now(); break;
       case "wstop": S.w.acc = watchMs(); S.w.start = 0; break;
       case "wreset": S.w = { start: 0, acc: 0, laps: [] }; break;
