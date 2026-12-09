@@ -438,3 +438,5 @@ Interactive CanaKit Pi 5 Turbine kit assembly guide (Control Center 🍓 Pi buil
 9 flip-cards "meet the parts" (what / why it's cool / fun fact, GPIO mini-map), 10 build steps with the science, 5-question quiz, next projects.
 Video = the one CanaKit's QR card links to (canakit.com/pi5-case → YouTube Wi_S7QkuN3M from 2:30), embedded in-page so the kiosk never leaves the hub;
 `qr.svg` = same link for phones. Progress in localStorage `piBuild.v1`; `?step=N` jumps to a build step.
+
+**Scroll stays put (2026-12-09).** Kyle: the Training list kept jumping to the top. The 60-second background refresh in `hub/train.js` (`loadKid`) now re-renders through `keepScroll`, and the Training Hub's own 60-second refresh (`app.js`) restores `window.scrollY`. When the 3-minute idle reset closes Training, `close()` saves `S.spot` (kid, track, scroll); reopening for the same kid within 30 minutes lands on the same track and spot. Same day, Nellie's dribbling drills went to one set per hand ("Right hand" / "Left hand" set labels, a star each) in the Activity Library; two-handed drills stay one set.

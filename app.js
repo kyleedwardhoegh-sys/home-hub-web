@@ -916,7 +916,9 @@ setInterval(async () => {
   if (S.hub.date !== dateBefore) S.track = null;
   S.track = defaultTrack();
   if (overlayOpen()) return;
+  const y = window.scrollY; // background refresh: stay where they scrolled
   render();
+  requestAnimationFrame(() => window.scrollTo(0, y));
 }, 60000);
 addEventListener("resize", () => requestAnimationFrame(placeSparks));
 

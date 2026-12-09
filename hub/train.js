@@ -33,7 +33,7 @@
       if (h && !h.error && S.lastTap < started) S.hub[kid] = h;
       else if (h && h.error && !S.hub[kid]) S.hub[kid] = { error: h.error };
     } finally { S.loading[kid] = false; }
-    if (S.open) render();
+    if (S.open) keepScroll(render); // background refresh: stay where she scrolled
   }
   async function loadGames() {
     if (!window.HubData) return;
@@ -225,11 +225,14 @@
   // ---------- open / close (dock, Control Center, home bar and the 3-min idle reset) ----------
   function open(kid) {
     ensureDom(); if (KIDS.includes(kid)) S.kid = kid;
-    S.open = true; S.track = null; $("tx").hidden = false; render();
+    // Coming back after the idle reset (same kid, within 30 min): reopen on the same track and scroll spot.
+    const back = S.spot && S.spot.kid === S.kid && Date.now() - S.spot.at < 30 * 60000 ? S.spot : null;
+    S.open = true; S.track = back ? back.track : null; $("tx").hidden = false; render();
+    if (back) { const l = $("tx-list"); if (l) l.scrollTop = back.y; }
     loadKid(S.kid); KIDS.filter((k) => k !== S.kid).forEach(loadKid);
     if (!S.games) loadGames();
   }
-  function close() { S.open = false; if ($("tx")) $("tx").hidden = true; closeSheet(); }
+  function close() { if (S.open) { const l = $("tx-list"); S.spot = { kid: S.kid, track: S.track, y: l ? l.scrollTop : 0, at: Date.now() }; } S.open = false; if ($("tx")) $("tx").hidden = true; closeSheet(); }
   window.HubApps = Object.assign(window.HubApps || {}, { training: { open, close, isOpen: () => S.open } });
   window.hubTrain = { S, open, close, loadKid, gamesFor };
 
