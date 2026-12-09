@@ -361,6 +361,7 @@
   // (cc-link.js does the swipe; it survives scrolling lists). ?cc=1 opens it (the same swipe on other pages links here).
   if (window.HubCC) window.HubCC.mount(() => { S.last = Date.now(); $("cc").hidden = false; }, () => $("cc").hidden && $("sleep").hidden);
   if (new URLSearchParams(location.search).has("cc")) $("cc").hidden = false;
+  if (new URLSearchParams(location.search).has("add")) setTimeout(() => openAdd(), 0);   // "Add event" from another page's Control Center
   document.addEventListener("pointerup", (e) => {
     if (!g) return; const dy = e.clientY - g.y, t = g.t; g = null;
     if (t === "cc" && dy > 60) $("cc").hidden = false;
