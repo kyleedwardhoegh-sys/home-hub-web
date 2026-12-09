@@ -123,6 +123,263 @@
     return { ok: true, queued: true };
   }
 
+  // ---------- built here from the Sheet's raw copy (2026-12-09) ----------
+  // Kyle: no more Apps Script edits. The script (apps-script/pipe.gs) now only copies raw data:
+  // 'raw:sheet' (every tab), 'raw:cal' (every event on the calendars in the Sheet's Pipe tab) and
+  // 'raw:extra' (other spreadsheets in the Pipe tab, e.g. the Hill Run Log). Everything below
+  // rebuilds the docs the screens use, with the same rules the Apps Script had, so changing a rule
+  // is a website change. If the raw copies aren't there, the old script-built docs are used.
+  const TRACKS = ["Morning", "After School", "Night"];
+  const list = (s) => String(s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const truthy = (v) => !(v === false || String(v).toUpperCase() === "FALSE");
+  const ymdOf = (v) => String(v ?? "").slice(0, 10);
+  const item = (a) => ({
+    id: String(a["ID"]), name: a["Name"], category: a["Category"], source: a["Source"] || "",
+    sets: Math.max(1, parseInt(a["Sets"], 10) || 1), perSet: a["Per Set"] || "",
+    labels: String(a["Set Labels"] ?? "").split("|").map((x) => x.trim()).filter(Boolean),
+    pts: Number(a["Points Per Set"]) || 1, video: a["Video"] || "", cue: a["Cue"] || "",
+    result: a["Result"] || "", resultOf: Number(a["Result Of"]) || null,
+  });
+
+  function planFor(tabs, player) {
+    const p = (tabs.Players || []).find((x) => x["Player"] === player && truthy(x["Active"]));
+    if (!p) return null;
+    const tracks = list(p["Tracks"]).filter((t) => TRACKS.includes(t));
+    const ownOnly = p["Own Plan Only"] === true || String(p["Own Plan Only"]).toUpperCase() === "TRUE";
+    const lib = (tabs["Activity Library"] || []).filter((a) => a["ID"] !== "" && a["ID"] != null && truthy(a["Active"]));
+    const byId = {};
+    lib.forEach((a) => { byId[String(a["ID"])] = a; });
+    const out = {};
+    tracks.forEach((t) => {
+      const rows = (tabs["Track Plan"] || []).filter((r) => {
+        const who = list(r["Player"]);
+        return r["Track"] === t && truthy(r["Active"]) && ((!ownOnly && who.includes("All")) || who.includes(player));
+      }).sort((a, b) => (Number(a["Order"]) || 0) - (Number(b["Order"]) || 0));
+      const listed = {}, groups = [];
+      let must = [];
+      rows.forEach((r) => { const act = String(r["Activity"]).trim(); if (!act.startsWith("Category:") && byId[act]) listed[act] = true; });
+      rows.forEach((r) => {
+        const act = String(r["Activity"]).trim(), isMust = r["Type"] === "Must-do";
+        let items;
+        if (act.startsWith("Category:")) {
+          const cat = act.slice(9).trim();
+          items = lib.filter((a) => a["Category"] === cat && list(a["Tracks"]).includes(t) && !listed[String(a["ID"])]);
+        } else items = byId[act] ? [byId[act]] : [];
+        items = items.map(item);
+        const so = parseInt(r["Sets"], 10);
+        if (!act.startsWith("Category:") && so > 0) items.forEach((it) => { it.sets = so; it.labels = it.labels.slice(0, so); });
+        if (!items.length) return;
+        if (isMust) must = must.concat(items);
+        else items.forEach((it) => {
+          let g = groups.find((x) => x.category === it.category);
+          if (!g) { g = { category: it.category, items: [] }; groups.push(g); }
+          if (!g.items.some((x) => x.id === it.id)) g.items.push(it);
+        });
+      });
+      out[t] = { must, options: groups };
+    });
+    return { p, trackNames: tracks, tracks: out };
+  }
+
+  // calendar helpers (times shown in the script's time zone, like before)
+  const fmt = (tz, o) => new Intl.DateTimeFormat("en-US", { timeZone: tz, ...o });
+  const dayIn = (d, tz) => { const x = {}; fmt(tz, { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d).forEach((p) => { x[p.type] = p.value; }); return `${x.year}-${x.month}-${x.day}`; };
+  const timeIn = (d, tz) => fmt(tz, { hour: "numeric", minute: "2-digit" }).format(d).replace(/[  ]/g, " ");
+  const minIn = (d, tz) => { const x = {}; fmt(tz, { hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(d).forEach((p) => { x[p.type] = p.value; }); return (+x.hour % 24) * 60 + +x.minute; };
+  const cleanTitle = (t) => { t = String(t || "").trim(); const m = t.match(/^(\S+)\s+-\s+(.*)$/); if (m && m[2].indexOf(m[1]) === 0) t = m[2]; return t; };
+  const plainNotes = (html) => {
+    const t = String(html || "")
+      .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n").replace(/<li[^>]*>/gi, "• ")
+      .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, (m, href, txt) => (txt && txt !== href ? txt + " (" + href + ")" : href))
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    return t.length > 1200 ? t.slice(0, 1200).trim() + "…" : t;
+  };
+
+  function normEvents(cal) {
+    const tz = cal.tz || "America/Chicago";
+    return (cal.events || []).map((e) => {
+      const allDay = !!e.allDay;
+      const s = allDay ? null : new Date(e.start), en = allDay ? null : new Date(e.end || e.start);
+      const first = allDay ? ymdOf(e.start) : dayIn(s, tz);
+      const last = allDay ? addDays(ymdOf(e.end || addDays(e.start, 1)), -1) : first;
+      return {
+        cal: e.cal, rawTitle: e.title || "", title: cleanTitle(e.title), allDay, first, last: last < first ? first : last,
+        ms: allDay ? 0 : s.getTime(), time: allDay ? "" : timeIn(s, tz),
+        startMin: allDay ? null : minIn(s, tz), durMin: allDay ? null : Math.max(15, Math.round((en - s) / 60000)),
+        location: String(e.location || "").trim(), link: e.link || "", notes: e.notes || "", guests: e.guests || [],
+      };
+    });
+  }
+
+  function whoTagger(cal) {
+    const family = [], byCal = {}, byEmail = {};
+    (cal.cals || []).forEach((c) => {
+      byCal[c.id] = c.who || [];
+      (c.who || []).forEach((w) => { if (!family.includes(w)) family.push(w); });
+      if ((c.who || []).length === 1 && /^[^@\s]+@(?!group\.|import\.)/.test(c.id)) byEmail[c.id.toLowerCase()] = c.who[0];
+    });
+    return { family, tag(e, w) {
+      (byCal[e.cal] || []).forEach((n) => { w[n] = true; });
+      e.guests.forEach((g) => { if (byEmail[g]) w[byEmail[g]] = true; });
+      const words = e.title.toLowerCase().split(/[^a-z0-9]+/);
+      family.forEach((n) => { if (words.includes(n.toLowerCase())) w[n] = true; });
+    } };
+  }
+
+  // Kid's calendar strip for `date` (today + tomorrow), like v2Events.
+  function kidEvents(evs, date) {
+    const tom = addDays(date, 1), seen = {}, out = [];
+    evs.forEach((e) => {
+      if (!(e.first <= tom && e.last >= date)) return;
+      const day = e.allDay ? (e.first < date ? date : e.first) : e.first;
+      if (day > tom) return;
+      const key = e.title + "|" + (e.allDay ? "all" + e.first : e.ms);
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push({ day: day === date ? "Today" : "Tomorrow", time: e.time, title: e.title, location: e.location, link: e.link,
+        sort: (day === date ? 0 : 1) * 1e13 + (e.allDay ? 0 : e.ms % 1e13) });
+    });
+    return out.sort((a, b) => a.sort - b.sort).slice(0, 16).map(({ sort, ...e }) => e);
+  }
+
+  // MBT-style calendar credit, like v2CalendarTodos.
+  function calendarTodos(tabs, p, events) {
+    const rules = (tabs["Activity Library"] || []).filter((a) => a["ID"] !== "" && truthy(a["Active"]) && String(a["Calendar Match"] || "").trim());
+    if (!rules.length || !events || !events.length) return [];
+    const me = String(p["Player"]), mine = list(p["Tracks"]);
+    const names = (tabs.Players || []).map((x) => String(x["Player"] || "")).filter(Boolean);
+    const out = [];
+    rules.forEach((a) => {
+      const match = String(a["Calendar Match"]).trim().toLowerCase();
+      const ev = events.find((e) => {
+        const t = String(e.title || "").toLowerCase();
+        if (e.day !== "Today" || !t.includes(match)) return false;
+        const words = t.split(/[^a-z0-9]+/), named = names.filter((n) => words.includes(n.toLowerCase()));
+        return !named.length || named.includes(me);
+      });
+      const track = list(a["Tracks"]).find((t) => mine.includes(t));
+      if (!ev || !track) return;
+      const it = item(a);
+      it.perSet = "On the calendar" + (ev.time ? " at " + ev.time : " today");
+      it.calendar = true;
+      out.push({ track, item: it });
+    });
+    return out;
+  }
+
+  // Household events for one day with who-tags, like v3HomeEvents.
+  function homeDay(evs, tagger, date) {
+    const byKey = {}, arr = [];
+    evs.forEach((e) => {
+      if (!(e.first <= date && e.last >= date) || (!e.allDay && e.first !== date)) return;
+      const key = e.title.toLowerCase() + "|" + (e.allDay ? "all" : e.ms);
+      let x = byKey[key];
+      if (!x) { x = byKey[key] = { title: e.title, time: e.time, location: e.location, link: "", sort: e.allDay ? 0 : e.ms, w: {} }; arr.push(x); }
+      if (!x.link) x.link = e.link;
+      tagger.tag(e, x.w);
+    });
+    return arr.sort((a, b) => a.sort - b.sort).slice(0, 30)
+      .map((x) => ({ title: x.title, time: x.time, location: x.location, link: x.link, who: tagger.family.filter((n) => x.w[n]) }));
+  }
+
+  // 4-week family calendar from Monday, like v3HomeRange.
+  function homeWeek(evs, tagger, monday) {
+    const days = {}, byKey = {};
+    for (let k = 0; k < 28; k++) days[addDays(monday, k)] = [];
+    evs.forEach((e) => {
+      const key = e.title.toLowerCase() + "|" + (e.allDay ? "all" + e.first : e.ms);
+      let x = byKey[key];
+      if (!x) x = byKey[key] = { ...e, w: {}, link: "", notes: "" };
+      if (!x.link) x.link = e.link;
+      if (!x.notes) x.notes = plainNotes(e.notes);
+      tagger.tag(e, x.w);
+    });
+    Object.values(byKey).forEach((x) => {
+      const who = tagger.family.filter((n) => x.w[n]);
+      for (let d = x.first; d <= x.last; d = addDays(d, 1)) {
+        if (!days[d]) continue;
+        days[d].push({ title: x.title, allDay: x.allDay, location: x.location, link: x.link, who, notes: x.notes,
+          firstDay: x.first, lastDay: x.last, time: x.time, startMin: x.startMin, durMin: x.durMin });
+      }
+    });
+    Object.keys(days).forEach((d) => {
+      days[d].sort((a, b) => (a.allDay ? -1 : a.startMin) - (b.allDay ? -1 : b.startMin));
+      days[d] = days[d].slice(0, 30);
+    });
+    return { start: monday, days };
+  }
+
+  function buildDocs(raw) {
+    const out = {};
+    const sheet = raw["raw:sheet"], cal = raw["raw:cal"], extra = raw["raw:extra"];
+    const now = new Date(), tz = (sheet && sheet.tz) || (cal && cal.tz) || "America/Chicago";
+    const today = dayIn(now, tz), tomorrow = addDays(today, 1);
+    if (sheet && sheet.tabs && sheet.tabs.Players && sheet.tabs["Activity Library"] && sheet.tabs["Track Plan"]) {
+      const tabs = sheet.tabs, active = tabs.Players.filter((p) => truthy(p["Active"]) && p["Player"]);
+      out.players = active.map((p) => ({ name: p["Player"], tracks: list(p["Tracks"]), visual: p["Visual"] || "Bomb", theme: p["Theme"] || "" }));
+      out.library = tabs["Activity Library"].filter((a) => a["ID"] !== "" && a["ID"] != null).map((a) => ({
+        ...item(a), tracks: list(a["Tracks"]), active: truthy(a["Active"]), calendarMatch: String(a["Calendar Match"] || "") }));
+      active.forEach((p) => {
+        const b = planFor(tabs, p["Player"]);
+        if (!b) return;
+        const prizes = (tabs.Prizes || []).filter((r) => r["Player"] === p["Player"] || r["Player"] === "All").map((r) => ({
+          player: r["Player"], type: r["Type"], prize: r["Prize"], target: Number(r["Target Points"]) || 100, start: ymdOf(r["Start Date"]) }));
+        out["plan:" + p["Player"]] = { player: { name: b.p["Player"], tracks: b.trackNames, visual: b.p["Visual"] || "Bomb", theme: b.p["Theme"] || "" }, tracks: b.tracks, prizes };
+      });
+      if (cal && cal.events) {
+        const evs = normEvents(cal);
+        active.forEach((p) => {
+          const days = {}, todos = {};
+          [today, tomorrow].forEach((d) => {
+            days[d] = list(p["Calendars"]).length ? kidEvents(evs, d) : [];
+            todos[d] = calendarTodos(tabs, p, days[d]);
+          });
+          out["events:" + p["Player"]] = { days, todos };
+        });
+      }
+    }
+    if (cal && cal.events) {
+      const evs = normEvents(cal), tagger = whoTagger(cal);
+      out["events:home"] = { days: { [today]: homeDay(evs, tagger, today), [tomorrow]: homeDay(evs, tagger, tomorrow) } };
+      out["events:week"] = homeWeek(evs, tagger, weekStart(today));
+    }
+    const hill = extra && extra["Hill Run Log"];
+    if (Array.isArray(hill)) {
+      const h = {};
+      hill.forEach((r) => {
+        const player = String(r["Player"] ?? "").trim(), date = ymdOf(r["Date"]);
+        if (!player || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        const t = r["Time (sec)"] === "" || r["Time (sec)"] == null ? 0 : Number(r["Time (sec)"]);
+        (h[player] = h[player] || []).push({ date, rep: Number(r["Rep"]) || 0, time: t > 0 ? t : null });
+      });
+      out.hill_runs = h;
+    }
+    return out;
+  }
+
+  // Raw copies, fetched at most every 30 s and shared by every caller. {} when unavailable.
+  let rawCache = { at: 0, docs: null, p: null };
+  async function built() {
+    if (!SB_ON) return {};
+    if (rawCache.docs && Date.now() - rawCache.at < 30000) return rawCache.docs;
+    if (!rawCache.p) {
+      rawCache.p = (async () => {
+        const d = parse(await timed(`${SB_URL}/rest/v1/site_data?id=like.raw:*&select=id,data`, { headers: sbHeaders() }, 10000));
+        if (Array.isArray(d)) {
+          const raw = {};
+          d.forEach((x) => { raw[x.id] = x.data; });
+          try { rawCache.docs = buildDocs(raw); } catch (e) { console.error("HubData build", e); rawCache.docs = {}; }
+          rawCache.at = Date.now();
+        }
+        rawCache.p = null;
+        return rawCache.docs || {};
+      })();
+    }
+    return rawCache.p;
+  }
+
   // ---------- reading one kid's day ----------
   function assemble(d, player, date) {
     const plan = d.plan, ws = weekStart(date), we = addDays(ws, 6);
@@ -184,9 +441,14 @@
   }
 
   async function dbHub(player, date) {
-    const r = await timed(`${SB_URL}/rest/v1/rpc/hub`, { method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_player: player, p_day: date }) }, 10000);
+    const [r, b] = await Promise.all([
+      timed(`${SB_URL}/rest/v1/rpc/hub`, { method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_player: player, p_day: date }) }, 10000),
+      built(),
+    ]);
     const d = parse(r);
     if (d.error) return d;
+    if (b.players) { d.players = b.players; d.plan = b["plan:" + player] || null; }
+    if (b["events:" + player]) d.events = b["events:" + player];
     // "not in plan": e.g. a player turned off in the Sheet (the Sheet path answers "unknown player").
     if (!d.plan || (Array.isArray(d.players) && !d.players.some((p) => p.name === player))) return { error: d.players ? "not in plan" : "unpublished" };
     return assemble(d, player, date);
@@ -206,6 +468,8 @@
 
   async function getPlayers() {
     if (SB_ON) {
+      const b = await built();
+      if (b.players && b.players.length) return b.players;
       const d = parse(await timed(`${SB_URL}/rest/v1/site_data?id=eq.players&select=data`, { headers: sbHeaders() }, 10000));
       if (Array.isArray(d) && d[0] && Array.isArray(d[0].data) && d[0].data.length) return d[0].data;
     }
@@ -216,6 +480,12 @@
   // (the library doc only exists once the Sheet script publishes it).
   async function getPlans() {
     if (SB_ON) {
+      const b = await built();
+      if (b.players) {
+        const out = { players: b.players, plans: {}, library: b.library || null, source: "db" };
+        b.players.forEach((p) => { out.plans[p.name] = b["plan:" + p.name] || null; });
+        return out;
+      }
       const d = parse(await timed(`${SB_URL}/rest/v1/site_data?or=(id.like.plan:*,id.eq.library,id.eq.players)&select=id,data`, { headers: sbHeaders() }, 12000));
       if (Array.isArray(d) && d.some((x) => x.id === "players")) {
         const out = { players: [], plans: {}, library: null, source: "db" };
@@ -245,6 +515,8 @@
   // null if they're missing or stale (no entry for `date`), so callers can fall back.
   async function getEvents(date) {
     if (!SB_ON) return null;
+    const b = await built();
+    if (b["events:home"] && b["events:home"].days[date]) return b["events:home"].days[date].slice();
     const d = parse(await timed(`${SB_URL}/rest/v1/site_data?id=like.events:*&select=id,data`, { headers: sbHeaders() }, 10000));
     if (!Array.isArray(d)) return null;
     const docs = d.filter((x) => x.data && x.data.days && Array.isArray(x.data.days[date]));
@@ -267,6 +539,11 @@
   // PostgREST query string, or upsert full rows. null / false when unreachable.
   async function rows(table, query) {
     if (!SB_ON) return null;
+    const one = table === "site_data" && /(?:^|&)id=eq\.([^&]+)/.exec(query || "");
+    if (one) {
+      const id = decodeURIComponent(one[1]), b = await built();
+      if (b[id] !== undefined) return [{ id, data: b[id] }];
+    }
     const d = parse(await timed(`${SB_URL}/rest/v1/${table}?${query || "select=*"}`, { headers: sbHeaders() }, 10000));
     return Array.isArray(d) ? d : null;
   }
@@ -282,5 +559,5 @@
     return d ? (d[0] ? d[0].data : {}) : null;
   }
 
-  window.HubData = { getHub, getPlayers, getPlans, getEvents, getHillRuns, rows, save, post, sheetGet, pending: () => outbox.length, usingDb: sbLive, _assemble: assemble };
+  window.HubData = { getHub, getPlayers, getPlans, getEvents, getHillRuns, rows, save, post, sheetGet, pending: () => outbox.length, usingDb: sbLive, _assemble: assemble, _built: built, _buildDocs: buildDocs };
 })();
