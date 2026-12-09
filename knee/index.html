@@ -155,6 +155,9 @@
    pri = her PT's priority order (Kyle 2026-12-09: weighted knee extension on the bench is now #1 and the
    seated knee push moved down). Cards show the number and each list is sorted by it. */
 const DAILY = [
+  {id:'kext', pri:1, name:'Weighted knee extension (bench)', dose:'10 sets × 5 s · each leg · every day', slots:['Right','Left'], sets:10,
+   timer:{n:5,unit:'s',ready:true}, tlbl:'5 s hold',
+   how:'Sit on the bench with the weight on your ankle. Straighten your knee and hold 5 seconds, then lower slowly. 10 sets on the right leg, 10 on the left, the way your PT showed you.'},
   {id:'plank', pri:6, name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
    how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
   {id:'slider', pri:7, name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
@@ -166,8 +169,6 @@ const DAILY = [
    how:'Sit tall in a chair with a strap looped around your foot and a chair leg, knee bent to 60°. Push your foot forward into the strap and hold 45 seconds. Rest 2 minutes. 5 times.'},
 ];
 const WEEKLY = [
-  {id:'kext',   pri:1, name:'Weighted knee extension (bench)', dose:'10 s per rep · weight on the ankle', sets:3, timer:{n:10,unit:'s',ready:true}, tlbl:'10 s rep',
-   how:'Sit on the bench with the weight on your ankle. Straighten your knee slowly and lower it slowly, about 10 seconds for each rep, the way your PT showed you.'},
   {id:'box',    pri:2, name:'Box jump', dose:'3 × 10', sets:3,
    how:'Stand facing the box, feet hip-width. Swing your arms, jump up and land softly on the box with both feet, knees bent. Step down, reset, repeat.'},
   {id:'squat',  pri:3, name:'Goblet squat', dose:'2–3 × 8 · kettlebell or dumbbell', sets:3,
