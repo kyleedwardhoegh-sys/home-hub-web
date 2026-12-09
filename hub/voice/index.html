@@ -288,5 +288,6 @@ addEventListener("pointerdown", () => (last = Date.now()));
 if (KIOSK) setInterval(() => { if (Date.now() - last > 240000) location.href = HUB; }, 15000);
 if (P.get("who")) { const p = PEOPLE.find((x) => x.name === P.get("who")); if (p) start(p); else pick(); } else pick();
 </script>
+<script src="../cc-link.js"></script>
 </body>
 </html>

@@ -358,6 +358,9 @@
     if (e.clientX > innerWidth - 150 && e.clientY < 80) g = { t: "cc", y: e.clientY };
     else if (e.target.closest("#homebar")) g = { t: "home", y: e.clientY };
   }, true);
+  // Control Center pill on every hub screen, above apps and the timer (cc-link.js); ?cc=1 opens it (links from other pages)
+  if (window.HubCC) window.HubCC.mount(() => { S.last = Date.now(); $("cc").hidden = false; });
+  if (new URLSearchParams(location.search).has("cc")) $("cc").hidden = false;
   document.addEventListener("pointerup", (e) => {
     if (!g) return; const dy = e.clientY - g.y, t = g.t; g = null;
     if (t === "cc" && dy > 60) $("cc").hidden = false;
