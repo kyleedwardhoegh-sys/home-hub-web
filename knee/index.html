@@ -133,7 +133,7 @@
   <h2>Today <small id="todayLbl"></small></h2>
   <div id="daily"></div>
 
-  <h2>3 times this week <small>pick any days</small></h2>
+  <h2 id="weeklyHead">3 times this week <small>pick any days</small></h2>
   <div id="weekly"></div>
 
   <p class="note">Tap a name to see how to do it. Tap the circle when it's done. ⏱ loads a timer; press Start when you're set.<br>
@@ -155,9 +155,18 @@
    pri = her PT's priority order (Kyle 2026-12-09: weighted knee extension on the bench is now #1 and the
    seated knee push moved down). Cards show the number and each list is sorted by it. */
 const DAILY = [
+
+  {id:'box',    pri:2, name:'Box jump', dose:'3 × 10', sets:3,
+   how:'Stand facing the box, feet hip-width. Swing your arms, jump up and land softly on the box with both feet, knees bent. Step down, reset, repeat.'},
+  {id:'squat',  pri:3, name:'Goblet squat', dose:'2–3 × 8 · kettlebell or dumbbell', sets:3,
+   how:'Hold a kettlebell or dumbbell at your chest. Sit back and down for 3 seconds, stand up for 3 seconds. Knees push out, chest up.'},
+  {id:'clam',   pri:4, name:'Clamshell with band', dose:'2–3 × 10', sets:3,
+   how:'Lie on your side, knees bent 90°, hips and shoulders stacked, band around your legs. Lift your top knee, then lower slowly.'},
+  {id:'tuck',   pri:5, name:'Squat tuck jumps', dose:'2 × 5', sets:2,
+   how:'Feet shoulder-width. Squat, jump straight up and pull your knees toward your chest. Land softly with bent knees.'},
   {id:'kext', pri:1, name:'Weighted knee extension (bench)', dose:'3 sets × 10 reps · 5 s each rep · each leg · every day', slots:['Right','Left'], sets:3,
    timer:{n:5,unit:'s',ready:true}, tlbl:'5 s hold',
-   how:'Sit on the bench with the weight on your ankle. Straighten your knee and hold 5 seconds, then lower slowly. That's one rep. 10 reps make a set: 3 sets on the right leg, 3 on the left, the way your PT showed you.'},
+   how:'Sit on the bench with the weight on your ankle. Straighten your knee and hold 5 seconds, then lower slowly. That is one rep. 10 reps make a set: 3 sets on the right leg, 3 on the left, the way your PT showed you.'},
   {id:'plank', pri:6, name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
    how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
   {id:'slider', pri:7, name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
@@ -168,16 +177,7 @@ const DAILY = [
    timer:{iv:[45,120,5]}, tlbl:'45 s hold / 2 min rest × 5',
    how:'Sit tall in a chair with a strap looped around your foot and a chair leg, knee bent to 60°. Push your foot forward into the strap and hold 45 seconds. Rest 2 minutes. 5 times.'},
 ];
-const WEEKLY = [
-  {id:'box',    pri:2, name:'Box jump', dose:'3 × 10', sets:3,
-   how:'Stand facing the box, feet hip-width. Swing your arms, jump up and land softly on the box with both feet, knees bent. Step down, reset, repeat.'},
-  {id:'squat',  pri:3, name:'Goblet squat', dose:'2–3 × 8 · kettlebell or dumbbell', sets:3,
-   how:'Hold a kettlebell or dumbbell at your chest. Sit back and down for 3 seconds, stand up for 3 seconds. Knees push out, chest up.'},
-  {id:'clam',   pri:4, name:'Clamshell with band', dose:'2–3 × 10', sets:3,
-   how:'Lie on your side, knees bent 90°, hips and shoulders stacked, band around your legs. Lift your top knee, then lower slowly.'},
-  {id:'tuck',   pri:5, name:'Squat tuck jumps', dose:'2 × 5', sets:2,
-   how:'Feet shoulder-width. Squat, jump straight up and pull your knees toward your chest. Land softly with bent knees.'},
-];
+const WEEKLY = []; // Kyle 2026-12-09: all of her PT is every day now
 DAILY.sort((a,b)=>a.pri-b.pri); WEEKLY.sort((a,b)=>a.pri-b.pri);
 
 /* ---------- TRIA Return to Running Progression (PT sheet, 2026-12-09) ----------
@@ -307,7 +307,8 @@ function render(){
     const L=setLabels(e);
     dl.appendChild(card(e, setsDone(tKey,e)===L.length, L.map((lbl,i)=>({key:setKey(tKey,e,i),lbl}))));
   });
-  // weekly cards
+  // weekly cards (none right now: everything is daily)
+  document.getElementById('weeklyHead').style.display = WEEKLY.length ? '' : 'none';
   const wl=document.getElementById('weekly'); wl.innerHTML='';
   WEEKLY.forEach(e=>{
     const n=weeklyCount(e,ws), L=setLabels(e), done=setsDone(tKey,e), rest=n>=wkTarget && !done;

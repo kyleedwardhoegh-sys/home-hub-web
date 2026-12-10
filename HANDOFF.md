@@ -450,7 +450,7 @@ Kyle: "fix anything that makes me edit in Google Apps Script." The script is now
 
 ## Timer metronome + Knee Cup updates (2026-12-09)
 - `hub/timer.js` has a 🥁 **Metronome** tab: 30–240 bpm (±1/±5, presets, tap tempo), accent every 2/3/4 beats or none, beat dots; Web Audio clicks scheduled ahead. Counts as running (keeps the kiosk from idling home); the edge tab shows the bpm.
-- Knee Cup: new PT list in her PT's priority order (`pri`, shown as #1…), weighted knee extension (bench) #1, daily, 3 sets × 10 reps (5 s each) per leg (one check per set per leg), box jump added, Forward T and broad jumps dropped, seated knee push last. Cup fills at a fixed **89 sets** per full week (`FULL_SETS`; Kyle: a third less than the old 90% bar of 134), prorated for part weeks.
+- Knee Cup: new PT list in her PT's priority order (`pri`, shown as #1…), weighted knee extension (bench) #1, daily, 3 sets × 10 reps (5 s each) per leg (one check per set per leg), box jump added, Forward T and broad jumps dropped, seated knee push last. All PT is daily (Kyle 2026-12-09; `WEEKLY` is empty and its heading hides). Cup fills at a fixed **89 sets** per full week (`FULL_SETS`; Kyle: a third less than the old 90% bar of 134), prorated for part weeks.
 - **Return to running** card (TRIA progression, 24 sessions, `RUN`): starts at session 4, every other day (rest day after a run), Done → next session, "pain over 4/10" → the next run day repeats the previous one. Keys in `knee_log`: `day|run|s<n>` (+1 ⭐ like any PT check) and `day|runpain|s<n>` (no star). Timer button loads run/walk intervals.
 
 ## Control Center from every screen (2026-12-09)
