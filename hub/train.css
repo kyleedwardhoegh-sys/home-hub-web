@@ -31,6 +31,9 @@
 .tx-thumb { position: relative; flex: none; width: 168px; height: 95px; border-radius: 16px; overflow: hidden; background: #000; }
 .tx-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tx-thumb span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; background: #0004; }
+.tx-link { background: linear-gradient(135deg, #c2410c, #f59e0b); color: #fff; border: 0; }
+.tx-link span { inset: 0 0 30% 0; background: none; }
+.tx-link em { position: absolute; left: 0; right: 0; bottom: 10px; font-style: normal; font-weight: 800; font-size: 14px; text-align: center; }
 .tx-name { flex: 1; min-width: 0; } .tx-name b { display: block; font-size: 22px; line-height: 1.15; }
 .tx-name small { display: block; font-size: 15px; font-weight: 700; color: var(--a2); margin-top: 4px; }
 .tx-name p { margin: 6px 0 0; font-size: 16px; color: var(--dim); line-height: 1.3; }

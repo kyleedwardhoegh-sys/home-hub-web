@@ -123,7 +123,7 @@
     const sets = Array.from({ length: it.sets }, (_, i) => { const s = i + 1, on = isDone(t, it.id, s), lab = (it.labels && it.labels[i]) || (it.sets > 1 ? `Set ${s}` : "Done");
       return `<button class="tx-set${on ? " on" : ""}" data-set="${s}" data-id="${esc(it.id)}"><i>${on ? "✓" : s}</i><span>${esc(lab)}</span></button>`; }).join("");
     return `<article class="tx-card${full ? " full" : ""}">
-      <div class="tx-top">${vid ? `<button class="tx-thumb" data-video="${esc(it.video)}" aria-label="Watch ${esc(it.name)}"><img src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" alt=""><span>▶</span></button>` : ""}
+      <div class="tx-top">${vid ? `<button class="tx-thumb" data-video="${esc(it.video)}" aria-label="Watch ${esc(it.name)}"><img src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" alt=""><span>▶</span></button>` : it.video ? `<button class="tx-thumb tx-link" data-video="${esc(it.video)}" aria-label="Open ${esc(it.name)}"><span>▶</span><em>${/coachdavelove/.test(it.video) ? "Open the course" : "Open video"}</em></button>` : ""}
         <div class="tx-name"><b>${esc(it.name)}</b><small>${it.perSet ? esc(it.perSet) + " · " : ""}${it.pts} per set · ${n}/${it.sets}</small>${it.cue ? `<p>${esc(it.cue)}</p>` : ""}</div></div>
       <div class="tx-sets">${sets}</div>
       ${it.result ? `<div class="tx-res"><span>${esc(it.result)}${it.resultOf ? ` of ${it.resultOf}` : ""}</span><button data-res="-1" data-id="${esc(it.id)}">−</button><output>${res ?? "–"}</output><button data-res="1" data-id="${esc(it.id)}">+</button></div>` : ""}

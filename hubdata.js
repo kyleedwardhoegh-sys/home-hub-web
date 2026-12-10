@@ -139,6 +139,7 @@
     labels: String(a["Set Labels"] ?? "").split("|").map((x) => x.trim()).filter(Boolean),
     pts: Number(a["Points Per Set"]) || 1, video: a["Video"] || "", cue: a["Cue"] || "",
     result: a["Result"] || "", resultOf: Number(a["Result Of"]) || null,
+    ...(Number(a["Course Week"]) > 0 ? { week: Number(a["Course Week"]) } : {}),
   });
 
   function planFor(tabs, player) {
@@ -380,6 +381,62 @@
     return rawCache.p;
   }
 
+
+  // ---------- Coach Dave Love's Total Shooter Transformation (2026-12-09) ----------
+  // Kyle bought the course for the kids. The Sheet's L10 row ("Watch a Total Shooter Transformation
+  // lesson") is the template: wherever the Track Plan puts it, it becomes that kid's next lesson
+  // (id TST<n>, same stars as L10). The next lesson = the first one not watched before today, so a
+  // lesson watched today stays on screen checked, and a bonus lesson appears under it. Library rows
+  // with a "Course Week" number are the course's drills: this week's are must-dos, earlier weeks'
+  // are options, later weeks' stay hidden until the kid gets there.
+  const COURSE_URL = "https://www.coachdavelove.com/product/tst";
+  const COURSE_WEEKS = [
+    ["Week 0: Sharpen your axe", ["Start Here", "Welcome and Goals", "Positive and Negative Power", "The Most Important Part of Your Shot", "Taking Video of Your Shot", "Measure Your Hand", "What To Look For", "Determining Your Biggest Weakness", "Understanding Balance", "You'll Never Be Finished", "Understanding Block vs Variable Practice"]],
+    ["Week 1: Movement coordination", ["Goals for the Week", "Isolating a Habit", "Micro-Skills of the Grip", "DRILL - Isolation Drill", "DRILL - ABC Shooting", "DRILL - Slow to Quick", "Funnelling the Ball on the Wrist Snap", "How Far Should I Be Doing These Drills From?", "Hold the Set Point", "How Do I Get Transfer To A Game?", "Take Video Often", "Take Your Guide Hand Off", "Stay Patient", "Create a Checklist"]],
+    ["Week 2: Adding movement", ["Goal of the Week", "Micro-Skills of Balance", "Layer the Drills with ABC & Slow to Quick", "DRILL - Simple Hop", "DRILL - Hop in all Directions", "Move Through the Set Point", "Hop vs 1-2 Step", "DRILL - Step in all Directions", "Appropriate Level of Challenge", "How Many Reps Of Each Drill?", "DRILL - Nash Series", "DRILL - Push Drill", "DRILL - Turn and Push", "Stay Simple Early In The Week", "Fight For Two Feet"]],
+    ["Week 3: Adding a catch", ["Goal For The Week", "Micro-Skills of the Grip Reminder", "A Quick Reminder: Keep Layering", "DRILL - Roll The Ball", "Adjusting Your Grip", "DRILL - Drop In The Bucket", "Finding The Seams", "DRILL - Nash Series with Catch", "DRILL - Soft Toss", "Understanding the Dip", "Your Checklist and Adjusting Drills", "Layers To Drills", "DRILL - Medium To Quick", "Drag Your Elbow", "If You Aren't Sure What You Should Be Working On"]],
+    ["Week 4: Adding a dribble pickup", ["Goal of the Week", "Micro-Skills of Dribble Pick-Up", "You Can Always Layer It In", "DRILL - Pound Dribble", "DRILL - Pound Dribble With Step", "DRILL - Dynamic Pound Dribble", "DRILL - Variable Dribble Pick-ups", "Big Last Step", "Game Body Positions", "Step On The Right Foot", "Add a Pass and Dribble"]],
+    ["Week 5: Defenders and decisions", ["Goal of the Week", "Adding Defender To Form Shooting", "Form Shooting With Head Fake", "DRILL - Boxing Drill", "LAYER - Read Hands", "LAYER - Self Pass, Read Feet", "DRILL - Read Close-Out", "LAYER - Other Decisions", "Give Yourself Two Choices", "Why Haven't My Habits Transferred To A Game In The Past?"]],
+    ["Week 6: Game situations", ["Goal for the Week", "DRILL - Number 6 Drill", "DRILL - Hip Tap Drill", "DRILL - Floor Tap Drill", "How to Use These Game Situations", "Game Situations and Adjusting Drills", "SITUATION - Drifts and Lifts", "SITUATION - Curls", "SITUATION - Flares", "When to Curl or Flare", "SITUATION - Getting To The Corner", "Contested Shots", "Identify What Part Of The Drill You Struggle With"]],
+    ["Wrap up", ["Total Shooter Transformation - Wrap Up", "A Final Thank You"]],
+  ];
+  const COURSE = [];
+  COURSE_WEEKS.forEach(([wk, titles], w) => titles.forEach((t) => COURSE.push({ n: COURSE.length + 1, week: w, wk, title: t })));
+  const COURSE_TPL = "L10";
+  const courseKey = (player) => "training.course." + player;
+
+  function applyCourse(tracks, rows, date) {
+    let tpl = null;
+    Object.values(tracks).forEach((t) => {
+      t.must.concat(...t.options.map((g) => g.items)).forEach((it) => { if (it.id === COURSE_TPL && !tpl) tpl = it; });
+    });
+    const before = new Set(), today = new Set();
+    (rows || []).forEach((r) => { const n = parseInt(String(r.activity).slice(3), 10); if (n > 0) (r.day < date ? before : r.day === date ? today : before).add(n); });
+    // rows === null: progress unknown right now, so no lesson card and no course drills today
+    const cur = rows ? COURSE.find((c) => !before.has(c.n)) : null;
+    const week = !rows ? -1 : cur ? cur.week : 99;
+    const lesson = (c) => ({ ...tpl, id: "TST" + c.n, name: `Coach Love lesson ${c.n}: ${c.title.replace(/^(DRILL|LAYER|SITUATION) - /, "")}`,
+      sets: 1, labels: ["I watched it"], perSet: c.wk, video: tpl.video || COURSE_URL,
+      cue: `Lesson ${c.n} of ${COURSE.length}. Open the course, tap "${c.title}" under ${c.wk.split(":")[0]}, watch it, then check it off.` });
+    Object.values(tracks).forEach((t) => {
+      const i = t.must.findIndex((x) => x.id === COURSE_TPL);
+      t.options.forEach((g) => { g.items = g.items.filter((x) => x.id !== COURSE_TPL); });
+      if (tpl && i >= 0) {
+        if (cur) t.must.splice(i, 1, lesson(cur)); else t.must.splice(i, 1);
+        const extra = COURSE.filter((c) => cur && c.n !== cur.n && today.has(c.n));
+        const next = cur && today.has(cur.n) ? COURSE.find((c) => !before.has(c.n) && !today.has(c.n)) : null;
+        if (next) extra.push(next);
+        if (extra.length) t.options.unshift({ category: "Bonus lesson", items: extra.map(lesson) });
+      }
+      // course drills: this week's must-do, earlier weeks' options, later weeks' hidden
+      const moved = [];
+      t.must = t.must.filter((x) => { if (!x.week) return true; if (x.week === week) return true; if (x.week < week) moved.push(x); return false; });
+      t.options.forEach((g) => { g.items = g.items.filter((x) => !x.week || x.week < week || (x.week === week && !t.must.some((m) => m.id === x.id))); });
+      moved.forEach((x) => { let g = t.options.find((o) => o.category === x.category); if (!g) { g = { category: x.category, items: [] }; t.options.push(g); } if (!g.items.some((y) => y.id === x.id)) g.items.push(x); });
+      t.options = t.options.filter((g) => g.items.length);
+    });
+  }
+
   // ---------- reading one kid's day ----------
   function assemble(d, player, date) {
     const plan = d.plan, ws = weekStart(date), we = addDays(ws, 6);
@@ -432,6 +489,12 @@
       t.options = t.options.filter((g) => g.items.length);
       if (!t.must.some((x) => x.id === td.item.id)) t.must.unshift(td.item);
     });
+    // Course lessons: rows from the database, plus lesson taps still waiting in this device's outbox.
+    {
+      const crow = d.course ? d.course.slice() : null;
+      if (crow) outbox.forEach((e) => { const r = e.row; if (e.table === "set_log" && r.player === player && /^TST\d+$/.test(r.activity)) { const j = crow.findIndex((x) => x.activity === r.activity && x.day === r.day); if (j >= 0) crow.splice(j, 1); if (r.done) crow.push({ activity: r.activity, day: r.day }); } });
+      applyCourse(tracks, crow, date);
+    }
     Object.values(tracks).forEach((t) => t.must.concat(...t.options.map((g) => g.items)).forEach((it) => { ptsCache[it.id] = it.pts; }));
     const ev = d.events && d.events.days ? d.events.days[date] : null;
     return {
@@ -441,12 +504,18 @@
   }
 
   async function dbHub(player, date) {
-    const [r, b] = await Promise.all([
+    const [r, b, cr] = await Promise.all([
       timed(`${SB_URL}/rest/v1/rpc/hub`, { method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_player: player, p_day: date }) }, 10000),
       built(),
+      timed(`${SB_URL}/rest/v1/set_log?player=eq.${encodeURIComponent(player)}&activity=like.TST*&done=is.true&select=activity,day`, { headers: sbHeaders() }, 10000),
     ]);
     const d = parse(r);
     if (d.error) return d;
+    // Course progress (every lesson ever watched). If it can't be read, use the last copy, so a
+    // kid is never sent back to lesson 1; with no copy at all, the lesson card is left out today.
+    const c = parse(cr);
+    if (Array.isArray(c)) { d.course = c; ls.set(courseKey(player), c); }
+    else d.course = ls.get(courseKey(player)) || null;
     if (b.players) { d.players = b.players; d.plan = b["plan:" + player] || null; }
     if (b["events:" + player]) d.events = b["events:" + player];
     // "not in plan": e.g. a player turned off in the Sheet (the Sheet path answers "unknown player").

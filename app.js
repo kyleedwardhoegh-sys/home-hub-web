@@ -688,6 +688,7 @@ let fbPick = { minutes: null, difficulty: null, track: null, it: null };
 function maybeAskFeedback(track, it, wasFull) {
   if (S.demo && !new URLSearchParams(location.search).has("fbdemo")) return;
   if (wasFull || setsDone(track, it) < it.sets) return;          // only when it just got finished
+  if (/^TST\d+$/.test(it.id)) return; // course lessons: nothing to rate
   if ((S.hub.feedback || {})[it.id] || S.fbSkipped[it.id]) return; // asked already
   if (!$("#boom-overlay").hidden) { S.fbQueue = { track, it }; return; }
   openFeedback(track, it);
