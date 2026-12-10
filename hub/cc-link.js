@@ -92,6 +92,35 @@
   function showOwn() { build(); el.hidden = false; }
   function cue() { const c = document.createElement("div"); c.className = "ccx-cue"; document.body.appendChild(c); if (!document.getElementById("ccx-css")) { const st = document.createElement("style"); st.id = "ccx-css"; st.textContent = css; document.head.appendChild(st); } }
 
+  // ---------- swipe back / forward from the left / right edge (pages other than the hub; the hub has back.js) ----------
+  // Kyle 2026-12-09. Back = the browser's previous page, or the hub's home screen when there's nothing to go back to.
+  function edges() {
+    if (window.HubCCInHub) return;
+    const st = document.createElement("style");
+    st.textContent = `.sw-edge{position:fixed;top:90px;bottom:90px;width:22px;z-index:18;touch-action:none}
+      .sw-pull{position:fixed;z-index:31;width:64px;height:64px;margin-top:-32px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;
+        font:800 38px system-ui;box-shadow:0 6px 20px #0008;pointer-events:none;opacity:0;transition:opacity .15s}
+      .sw-pull.drag{opacity:1;transition:none}.sw-pull.armed{background:#30d158;color:#fff}`;
+    document.head.appendChild(st);
+    const NEED = 110;
+    function side(isLeft) {
+      const edge = document.createElement("div"); edge.className = "sw-edge"; edge.style[isLeft ? "left" : "right"] = "0";
+      const pull = document.createElement("div"); pull.className = "sw-pull"; pull.textContent = isLeft ? "‹" : "›"; pull.style[isLeft ? "left" : "right"] = "0";
+      document.body.append(edge, pull);
+      let id = null, x0 = 0, armed = false;
+      const show = (p) => { pull.style.transform = isLeft ? `translateX(${p - 70}px)` : `translateX(${70 - p}px)`; };
+      show(0);
+      edge.addEventListener("pointerdown", (e) => { if (!e.isPrimary || id !== null) return; id = e.pointerId; x0 = e.clientX; try { edge.setPointerCapture(id); } catch (_) {} pull.style.top = e.clientY + "px"; pull.classList.add("drag"); });
+      edge.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; const p = Math.max(0, Math.min(160, isLeft ? e.clientX - x0 : x0 - e.clientX)); show(p); armed = p >= NEED; pull.classList.toggle("armed", armed); });
+      const end = (e) => { if (e.pointerId !== id) return; id = null; pull.classList.remove("drag", "armed"); show(0);
+        if (armed && e.type === "pointerup") { if (isLeft) { if (history.length > 1) history.back(); else location.href = HUB + k(""); } else history.forward(); }
+        armed = false; };
+      edge.addEventListener("pointerup", end); edge.addEventListener("pointercancel", end);
+    }
+    side(true); side(false);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", edges); else edges();
+
   window.HubCC = { mount(fn, can) { if (fn) open = fn; if (can) canOpen = can; }, open: () => open() };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", cue); else cue();
 })();

@@ -17,7 +17,24 @@
   }
   const key = (x) => JSON.stringify(x);
   const isHome = (x) => !x.app && x.view === "week" && !x.filter && (!window.hub || x.anchor === window.hub.S.anchor);
-  setInterval(() => { const c = screen(); if (!stack.length || key(stack[stack.length - 1]) !== key(c)) { stack.push(c); if (stack.length > 30) stack.shift(); } }, 400);
+  // forward (Kyle 2026-12-09: swipe back AND forward everywhere): screens left by Back wait here until a new screen is opened
+  const fwd = []; let moving = 0;
+  setInterval(() => { const c = screen(); if (!stack.length || key(stack[stack.length - 1]) !== key(c)) {
+    if (Date.now() > moving && !fwd.some((f) => key(f) === key(c))) fwd.length = 0;
+    stack.push(c); if (stack.length > 30) stack.shift(); } }, 400);
+  function goTo(x) {
+    const H = window.hub || {}, A = apps(); moving = Date.now() + 1200;
+    Object.values(A).forEach((a) => a && a.close && a.isOpen && a.isOpen() && a.close());
+    if (x.app && A[x.app]) { A[x.app].open(x.kid); return; }
+    if (H.S) { H.S.view = x.view; H.S.anchor = x.anchor; H.S.filter = x.filter; H.render && H.render(); }
+  }
+  function forward() {
+    const H = window.hub || {}; if (H.S) H.S.last = Date.now();
+    const next = fwd.pop();
+    if (!next) return "Nothing forward";
+    const cur = screen(); if (key(cur) !== key(next)) { goTo(next); }
+    return "Forward";
+  }
 
   function back() {
     const H = window.hub || {};
@@ -32,11 +49,11 @@
     const A = apps();
     if (!prev) {
       if (!cur.app && cur.view === "week" && !cur.filter) return "Already home";
+      fwd.push(cur); moving = Date.now() + 1200;
       H.goHome && H.goHome(); return "Home";
     }
-    Object.values(A).forEach((a) => a && a.close && a.isOpen && a.isOpen() && a.close());
-    if (prev.app && A[prev.app]) { A[prev.app].open(prev.kid); return "Back"; }
-    if (H.S) { H.S.view = prev.view; H.S.anchor = prev.anchor; H.S.filter = prev.filter; H.render && H.render(); }
+    fwd.push(cur); if (fwd.length > 30) fwd.shift();
+    goTo(prev);
     return isHome(prev) ? "Home" : "Back";
   }
 
@@ -69,5 +86,18 @@
   const end = (e) => { if (e.pointerId !== id) return; id = null; pull.classList.remove("drag", "armed"); pull.style.setProperty("--pull", "0px"); if (armed && e.type === "pointerup") flash(back()); armed = false; };
   edge.addEventListener("pointerup", end); edge.addEventListener("pointercancel", end);
 
-  window.HubBack = { back, stack };
+  // right-edge swipe = forward. On the kiosk hub.js owns the right edge (a short pull = forward, a long pull = leave).
+  if (!new URLSearchParams(location.search).has("kiosk")) {
+    const fe = document.createElement("div"); fe.className = "bk-edge"; fe.style.left = "auto"; fe.style.right = "0";
+    const fp = document.createElement("div"); fp.className = "bk-pull"; fp.textContent = "›"; fp.style.left = "auto"; fp.style.right = "0";
+    fp.style.transform = "translateX(calc(70px - var(--pull,0px)))";
+    document.body.append(fe, fp);
+    let fid = null, fx0 = 0, farmed = false;
+    fe.addEventListener("pointerdown", (e) => { if (!e.isPrimary || fid !== null) return; fid = e.pointerId; fx0 = e.clientX; try { fe.setPointerCapture(fid); } catch (_) {} fp.style.top = e.clientY + "px"; fp.classList.add("drag"); });
+    fe.addEventListener("pointermove", (e) => { if (e.pointerId !== fid) return; const p = Math.max(0, Math.min(160, fx0 - e.clientX)); fp.style.setProperty("--pull", p + "px"); farmed = p >= NEED; fp.classList.toggle("armed", farmed); });
+    const fend = (e) => { if (e.pointerId !== fid) return; fid = null; fp.classList.remove("drag", "armed"); fp.style.setProperty("--pull", "0px"); if (farmed && e.type === "pointerup") flash(forward()); farmed = false; };
+    fe.addEventListener("pointerup", fend); fe.addEventListener("pointercancel", fend);
+  }
+
+  window.HubBack = { back, forward, stack, flash };
 })();
