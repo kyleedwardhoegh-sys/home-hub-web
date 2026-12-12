@@ -51,7 +51,8 @@ textarea{width:100%;min-height:260px;border-radius:14px;border:1px solid var(--l
 const SB_URL="https://xfnxjkstiwnrshprnzsz.supabase.co",SB_KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg";
 const qs=new URLSearchParams(location.search),DECK="meeting-"+(qs.get("d")||"2026-12-12");
 const PEOPLE=[["Nash","Nash","--nash"],["Nellie","Nellie","--nellie"],["Logan","Mom","--logan"],["Kyle","Dad","--kyle"]];
-const S=(sec,id,q,hint,type)=>({sec,id,q,hint:hint||"",type:type||"text"});
+const S=(sec,id,q,hint,type,o)=>({sec,id,q,hint:hint||"",type:type||"text",...(o||{})});
+const KIDS_ONLY={who:["Nash","Nellie"]};
 const W=(h,p)=>`<div class="win"><h4>${h}</h4><p>${p}</p></div>`,T=(b,s)=>`<div class="st"><b>${b}</b><span>${s}</span></div>`;
 const SLIDES={
  "proud":`<div class="slide" style="--c:var(--claude)"><div class="big">In the first two weeks of Stars &amp; chores, <b style="color:var(--nellie)">Nellie</b> and <b style="color:var(--nash)">Nash</b> earned <b>over 900 stars</b>.</div><div class="big">Every star is something real: a rep, a PT set, a made bed, an hour serving others.</div><div class="big">Before we talk about changes, let's look at what you've done. <b>We're proud of you.</b> 🎉</div></div>`,
@@ -89,14 +90,25 @@ const STEPS=[
  S("3 · Goals","goals","My goals: next month · next few years","School, sports, faith, fun, anything."),
  S("3 · Goals","easy","Easy for me without a reward","These are just who we are. No stars needed."),
  S("3 · Goals","hard","Hard to keep doing without something extra","Only this list should earn stars."),
- S("3 · Goals","prizes","Prizes or rewards that would really help","Things, experiences, time with someone, screen time…"),
- S("4 · Suggestions","suggest","My ideas for the next Home Hub","Add, change, stop doing."),
- ...[["d-shop","Each kid buys something from the shop today"],["d-price","Keep 10 ⭐ = $1? (balances stay at the old rate)"],
-     ["d-alldone","\"All done\" counts at 80% of chores"],["d-windows","Evening chores open at 5 PM; teeth AM and PM"],
-     ["d-sunday","Sunday 10-minute review with a weekly report"],["d-honest","Try a spot-check bonus + honesty bonus for 2 weeks"],
-     ["d-graduate","Habit graduation: 25 of 30 days = badge, leaves the paid list"],["d-weekend","Shorter, different weekend chore list"],
-     ["d-mom","Mom co-owns the rules and the shop"],["d-pause","Pause new features until the basics work 2 weeks"],
-     ["d-season2","Season 2 after Florida: family goal jar + new prizes"]].map(([id,q],i)=>S("4 · Decide ("+(i+1)+" of 11)",id,q,"Everyone votes. Tap a name to add a note or the final decision.","vote")),
+ S("3 · Your road","road-dream","Your dream goal: what's at the end of YOUR road?","Kids only, in your own words. Like \"top 6 on my Fury team\" or \"D1 first team\". It becomes the name of your road on the chore board.","text",{...KIDS_ONLY,goal:"road"}),
+ S("3 · Your road","road-stops","What are the stops along the way?","3 to 5 steps, one per line, smallest first. Like: make varsity, start on varsity, all-conference. They show up on your road.","text",{...KIDS_ONLY,goal:"stops"}),
+ S("3 · Goals","prizes","Prizes or rewards that would really help","Things, experiences, time with someone. Mom's ideas: shopping with Mom, picking Friday dinner or a movie, a play at the Guthrie."),
+ S("4 · Suggestions","mustdo","The must-do list: what has to happen every day, no matter what?","Keep it short. Everything else is a choice (the Chore Bank, training, extras)."),
+ S("4 · Suggestions","bank","The Chore Bank: what's missing, and what should go?","Open it on the chore board to look. Mom can also change it any time with the 🎙️ Mom mic."),
+ S("4 · Suggestions","suggest","Any other ideas for the next Home Hub?","Add, change, stop doing."),
+ ...[["d-mustdo","Must-do chores earn no stars; stars come from the Chore Bank, training and extras"],
+     ["d-takeaway","Miss a must-do = lose a few stars"],
+     ["d-time","Add time and experiences to the shop (shopping with Mom, pick Friday dinner, movie night, the Guthrie)"],
+     ["d-photo","Snap a photo to prove a Chore Bank job is done"],
+     ["d-fair","Give Nash his own way to match Nellie's PT stars (strength or recovery work)"],
+     ["d-ptremind","Pop-up reminders for Nellie's knee exercises every few hours"],
+     ["d-grades","Stars for straight A's in a trimester"],
+     ["d-price","Keep 10 ⭐ = $1"],
+     ["d-windows","Evening chores open at 5 PM; teeth AM and PM"],
+     ["d-sunday","Sunday 10-minute review with a weekly report"],
+     ["d-weekend","Shorter, different weekend chore list"],
+     ["d-pause","Pause new features until the basics work for 2 weeks"],
+     ["d-season2","Season 2 after Florida: family goal jar and new prizes"]].map(([id,q],k,a)=>S("4 · Decide ("+(k+1)+" of "+a.length+")",id,q,"Everyone votes. Tap a name to add a note or the final decision.","vote")),
  S("Wrap-up","wrap","Who does what, and when do we meet next?","Read the decisions back. Name an owner for each."),
 ];
 let i=Math.max(0,STEPS.findIndex(s=>s.id===qs.get("step"))),data={},editing=null,lastOk=0;
@@ -117,7 +129,7 @@ function render(){const s=STEPS[i];
  if(gen&&gen.note)h+=`<div class="claude"><b>Claude:</b> ${esc(gen.note)}</div>`;
  if(cl&&cl.note)h+=`<div class="claude"><b>Claude:</b> ${esc(cl.note)}</div>`;
  if(s.type==="slide")h+=SLIDES[s.id];
- if(s.type!=="none"&&s.type!=="slide"){h+=`<div class="ppl">`+PEOPLE.map(([p,n,c])=>{const a=data[s.id+"|"+p]||{};
+ if(s.type!=="none"&&s.type!=="slide"){h+=`<div class="ppl">`+PEOPLE.filter(([p])=>!s.who||s.who.includes(p)).map(([p,n,c])=>{const a=data[s.id+"|"+p]||{};
   const votes=s.type==="vote"?`<div class="votes">${[[10,"👍"],[5,"🤷"],[1,"👎"]].map(([v,e])=>`<button class="v ${a.rating===v?"on":""}" data-vote="${p}|${v}">${e}</button>`).join("")}</div>`:"";
   return `<div class="p" style="--c:var(${c})" data-p="${p}"><h3>${n}${a.updated_at?'<span class="saved">saved ✓</span>':""}</h3>${votes}<div class="ans ${a.note?"":"empty"}">${a.note?esc(a.note):(s.type==="vote"?"Tap here for a note":"Tap to answer")}</div></div>`}).join("")+`</div>`;
   if(s.type==="vote"){const f=data[s.id+"|Family"]||{};h+=`<div class="p" style="--c:var(--claude);margin-top:12px" data-p="Family"><h3>✅ Family decision</h3><div class="ans ${f.note?"":"empty"}">${f.note?esc(f.note):"Tap to write what we decided"}</div></div>`}}
@@ -133,7 +145,15 @@ $("dots").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b
 $("prev").onclick=()=>{if(i>0){i--;render();scrollTo(0,0)}};$("next").onclick=()=>{if(i<STEPS.length-1){i++;render();scrollTo(0,0)}};
 function close(){stopMic();editing=null;$("ed").classList.remove("on");render()}
 $("cx").onclick=close;
-$("ok").onclick=()=>{const {card,p}=editing,cur=data[card+"|"+p]||{};const t=$("ta").value.trim();close();save(card,p,{note:t||null,rating:cur.rating??null})};
+$("ok").onclick=()=>{const {card,p}=editing,cur=data[card+"|"+p]||{};const t=$("ta").value.trim();close();save(card,p,{note:t||null,rating:cur.rating??null});
+ const st=STEPS.find(x=>x.id===card);if(st&&st.goal&&["Nash","Nellie"].includes(p))saveGoal(p,st.goal,t)};
+// Kids' road answers go straight onto their road on the chore board (kid_setup goal:<kid>, merged with what's there)
+async function saveGoal(kid,field,text){const H={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"};
+ try{const cur=((await (await fetch(`${SB_URL}/rest/v1/kid_setup?id=eq.goal:${kid}&select=data`,{headers:H})).json())[0]||{}).data||{};
+  const val=field==="stops"?text.split(/\n|;|,(?=\s*[A-Za-z])/).map(s=>s.replace(/^\s*(\d+[.)]|[-•*])\s*/,"").trim()).filter(Boolean).slice(0,6):text;
+  await fetch(`${SB_URL}/rest/v1/kid_setup?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},
+   body:JSON.stringify({id:`goal:${kid}`,kind:"goal",kid,title:`${kid}'s goals`,emoji:"🎯",stars:null,data:{...cur,[field]:val},removed:false,sort:0})});$("live").textContent="● on "+kid+"'s road"}
+ catch(e){$("live").textContent="road save failed"}}
 // voice: Web Speech (Edge/Chrome); appends to the box
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 function stopMic(){if(rec){rec.onend=null;rec.stop();rec=null}$("mic").classList.remove("rec");$("mic").textContent="🎤 Talk"}

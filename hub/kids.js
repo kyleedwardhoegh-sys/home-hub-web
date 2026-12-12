@@ -85,7 +85,12 @@
     Nellie: { month: "Get my knee back to 100% and keep putting in the work", long: "Be a really good basketball player, and put in the work so I'm proud of myself" } };
   // Road to Varsity: training sets (Training Hub + knee PT) since launch. Claude's placeholder stops until Kyle brings real
   // workload numbers (Gunderson / top-player parents) for varsity starter, AAU and top-5-in-state.
-  const ROAD = [[0, "Start"], [150, "Grinder"], [400, "JV ready"], [800, "Varsity"], [1400, "Varsity starter"], [2200, "All-conference"], [3200, "Top 10 in state"]];
+  // Kyle 2026-12-12: the road is the kid's OWN goal in their words (goal row: road = dream, stops = milestones), not ours.
+  // Until they say it: "Basketball Savant" with generic stops. Set counts per stop are a placeholder curve to ~3200 sets.
+  const ROAD_NAME = "Basketball Savant", ROAD_STOPS = ["Grinder", "Getting better every week", "Team leader", "Standout"];
+  const roadOf = (k) => { const g = goalOf(k), name = (g.road || ROAD_NAME).replace(/^(to |be |become |make )/i, (m) => m).trim();
+    const mids = Array.isArray(g.stops) && g.stops.length ? g.stops.slice(0, 5) : ROAD_STOPS, labels = ["Start", ...mids, name], m = labels.length - 1;
+    return { name, stops: labels.map((l, i) => [Math.round(3200 * Math.pow(i / m, 1.6)), l]) }; };
   let ALLDONE_BONUS = 2;          // extra stars when every chore that day is done
   // Kyle 2026-11-29: training pays stars directly (each Training Hub set = its points in stars), no daily cap
   let TRAIN_STARS_PER_SET = 1;    // stars per Training Hub point (every set is 1 point today)
@@ -204,7 +209,7 @@
   const bankOpen = (b) => !bankNow(b);
   const myBank = (k) => log().filter((r) => r.kind === "bank" && r.kid === k && ["claimed", "pending"].includes(r.status) && (() => { const b = bank().find((x) => x.id === r.item); return b && r.note === pKey(periodOf(b)); })());
   const bankPending = () => log().filter((r) => r.kind === "bank" && r.status === "pending");
-  const goalOf = (k) => { const r = setup().find((x) => x.id === `goal:${k}` && !x.removed); return (r && r.data) || GOALS[k] || {}; };
+  const goalOf = (k) => { const r = setup().find((x) => x.id === `goal:${k}` && !x.removed); return { ...(GOALS[k] || {}), ...((r && r.data) || {}) }; };
   const roadSets = (k) => log().filter((r) => r.kid === k && r.kind === "training").reduce((s, r) => s + eff(r), 0);
   const stx = (n) => (HIDE_STARS ? "" : ` · +${n} ⭐`);
   const trips = () => setup().filter((r) => r.kind === "trip" && !r.removed);
@@ -474,7 +479,7 @@
   }
   // Road to Varsity: a winding road with stops; the kid's marker sits at their training sets (see ROAD).
   function roadHtml(k) {
-    const n = roadSets(k), last = ROAD[ROAD.length - 1][0], W = 300, H = 74;
+    const ROAD = roadOf(k).stops, n = roadSets(k), W = 300, H = 74;
     let i = ROAD.findIndex(([v]) => n < v); if (i < 0) i = ROAD.length; const prev = ROAD[i - 1], next = ROAD[i];
     const frac = (v) => { let j = ROAD.findIndex(([x]) => v < x); if (j < 0) return 1; const a = ROAD[j - 1][0], b = ROAD[j][0]; return ((j - 1) + (v - a) / (b - a)) / (ROAD.length - 1); };
     const pt = (f) => [14 + f * (W - 28), H / 2 + Math.sin(f * Math.PI * 3) * 20];
@@ -482,7 +487,7 @@
     const [mx, my] = pt(frac(n));
     const stops = ROAD.map(([v], j) => { const [x, y] = pt(j / (ROAD.length - 1)); return `<circle cx="${x}" cy="${y}" r="4.5" class="${n >= v ? "on" : ""}"/>`; }).join("");
     return `<button class="kx-road" data-road="${k}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" class="rd"/><path d="${d}" class="dash"/>${stops}<circle cx="${mx}" cy="${my}" r="9" class="me"/></svg>
-      <span><b>🏀 Road to Varsity</b><small>${n} sets · ${next ? `${next[0] - n} to ${next[1]}` : "Top of the road!"}</small></span></button>`;
+      <span><b>🏀 Road to ${esc(roadOf(k).name)}</b><small>${n} sets · ${next ? `${next[0] - n} to ${esc(next[1])}` : "Top of the road!"}</small></span></button>`;
   }
   function goalHtml(k) { const g = goalOf(k);
     return `<button class="kx-goal" data-goal="${k}"><i>🎯</i><span><b>${esc(g.month || "Tap to add your goal")}</b>${g.long ? `<small>Someday: ${esc(g.long)}</small>` : ""}</span></button>`; }
@@ -550,16 +555,20 @@
   }
   function drawGoal(k) { const g = goalOf(k);
     sheet(`<h2>🎯 ${k}'s goals</h2>
+      <div class="label">🏀 My dream goal (the end of my road)</div>${Speech ? `<button class="mic" data-act="goal-say" data-f="r"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
+      <div class="typed" id="kx-goal-r" contenteditable="true" spellcheck="false" data-ph="Top 6 on my Fury team, D1 first team…">${esc(g.road || "")}</div>
+      <div class="label">Stops along the way (one per line, smallest first)</div>
+      <div class="typed" id="kx-goal-s" contenteditable="true" spellcheck="false" data-ph="Make varsity&#10;Start on varsity&#10;All-conference" style="white-space:pre-line">${esc((g.stops || []).join("\n"))}</div>
       <div class="label">This month</div>${Speech ? `<button class="mic" data-act="goal-say" data-f="m"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
       <div class="typed" id="kx-goal-m" contenteditable="true" spellcheck="false" data-ph="What do you want to do this month?">${esc(g.month || "")}</div>
       <div class="label">Someday (next few years)</div>${Speech ? `<button class="mic" data-act="goal-say" data-f="l"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
       <div class="typed" id="kx-goal-l" contenteditable="true" spellcheck="false" data-ph="Where do you want to be?">${esc(g.long || "")}</div>
       <div class="sheet-row"><button class="btn" data-act="close">Close</button><button class="btn go" data-act="goal-save" data-k="${k}">Save my goals</button></div>`); }
-  function drawRoad(k) { const n = roadSets(k);
-    sheet(`<h2>🏀 ${k}'s Road to Varsity</h2><p class="kx-fine">Every Training Hub set${k === PT_KID ? " and knee PT set" : ""} moves you down the road.</p>
-      <div class="kx-roadlist">${ROAD.map(([v, l]) => `<div class="${n >= v ? "on" : ""}"><b>${n >= v ? "✓" : v}</b><span>${l}</span></div>`).join("")}</div>
-      <p class="kx-fine">You: <b>${n} sets</b>. Stops are a first guess; Dad is getting real numbers from top players' training.</p>
-      <div class="sheet-row"><button class="btn go" data-act="close">Let's go!</button></div>`); }
+  function drawRoad(k) { const n = roadSets(k), ROAD = roadOf(k).stops;
+    sheet(`<h2>🏀 ${k}'s Road to ${esc(roadOf(k).name)}</h2><p class="kx-fine">Every Training Hub set${k === PT_KID ? " and knee PT set" : ""} moves you down the road.</p>
+      <div class="kx-roadlist">${ROAD.map(([v, l]) => `<div class="${n >= v ? "on" : ""}"><b>${n >= v ? "✓" : v}</b><span>${esc(l)}</span></div>`).join("")}</div>
+      <p class="kx-fine">You: <b>${n} sets</b>. The stops are your words; the set counts are a first guess until Dad gets real numbers from top players' training.</p>
+      <div class="sheet-row"><button class="btn" data-goal="${k}">✏️ Change my road</button><button class="btn go" data-act="close">Let's go!</button></div>`); }
   // Skylight-style chore chart: a column per kid (their color on top), Morning / After school / Evening sections,
   // a check circle per chore. Both kids can check off at the same time; nobody switches screens.
   function renderBoard() {
@@ -852,9 +861,10 @@
       case "hidestars": { HIDE_STARS = !HIDE_STARS; const r = setup().find((x) => x.id === "meta:rules");
         put("kid_setup", r ? { ...r, data: { ...(r.data || {}), hideStars: HIDE_STARS } } : { id: "meta:rules", kind: "meta", kid: "Both", title: "Star rules", emoji: null, stars: null, data: { hideStars: HIDE_STARS }, removed: false, sort: 0 });
         toast(HIDE_STARS ? "Star numbers hidden on the board" : "Star numbers showing"); refresh(); break; }
-      case "goal-say": listen((x) => { $(d.f === "m" ? "kx-goal-m" : "kx-goal-l").textContent = x; }, b); break;
+      case "goal-say": listen((x) => { $(d.f === "m" ? "kx-goal-m" : d.f === "r" ? "kx-goal-r" : "kx-goal-l").textContent = x; }, b); break;
       case "goal-save": { const k = d.k || S.kid, m = $("kx-goal-m").textContent.trim(), l = $("kx-goal-l").textContent.trim();
-        put("kid_setup", { id: `goal:${k}`, kind: "goal", kid: k, title: `${k}'s goals`, emoji: "🎯", stars: null, data: { month: m, long: l }, removed: false, sort: 0 });
+        const rd = $("kx-goal-r").textContent.trim(), stops = $("kx-goal-s").innerText.split(/\n/).map((s) => s.trim()).filter(Boolean).slice(0, 5);
+        put("kid_setup", { id: `goal:${k}`, kind: "goal", kid: k, title: `${k}'s goals`, emoji: "🎯", stars: null, data: { ...goalOf(k), month: m, long: l, road: rd, stops }, removed: false, sort: 0 });
         closeSheet(); celebrate(null, "🎯", true); toast(`🎯 Goals saved, ${k}!`); refresh(); break; }
       case "add-reward": Object.assign(NEWITEM, { kind: "reward", kid: "Both", emoji: "🎁", stars: 10, school: false, title: "" }); drawAddItem(); break;
       case "save-item": {
