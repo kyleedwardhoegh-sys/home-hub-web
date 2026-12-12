@@ -34,6 +34,11 @@ textarea{width:100%;min-height:260px;border-radius:14px;border:1px solid var(--l
 .row{display:flex;gap:12px;margin-top:12px}.row button{flex:1;height:76px;border-radius:18px;border:none;font-size:22px;font-weight:700}
 .mic{background:#22324d;color:#fff}.mic.rec{background:#c0392b;animation:p 1s infinite}@keyframes p{50%{opacity:.6}}
 .done{background:var(--c);color:#000}.cancel{background:#2a303c;color:#fff;flex:.6!important}
+.slide{background:var(--card);border-radius:22px;padding:18px;border-top:10px solid var(--c)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}.st{background:#0b0d11;border-radius:16px;padding:12px}
+.st b{display:block;font-size:38px;color:var(--c);line-height:1.1}.st span{font-size:15px;color:var(--dim)}
+.win{padding:10px 0;border-top:1px solid var(--line)}.win h4{margin:0;font-size:21px}.win p{margin:4px 0 0;color:#c9d0dc;font-size:17px}.win p:before{content:"🌱 ";}
+.big{font-size:26px;line-height:1.4;margin:10px 0}
 </style></head><body>
 <header><div class="top"><h1>🏠 Home Hub family meeting</h1><span class="live" id="live">connecting…</span></div><div class="dots" id="dots"></div></header>
 <main id="main"></main>
@@ -47,7 +52,31 @@ const SB_URL="https://xfnxjkstiwnrshprnzsz.supabase.co",SB_KEY="sb_publishable_c
 const qs=new URLSearchParams(location.search),DECK="meeting-"+(qs.get("d")||"2026-12-12");
 const PEOPLE=[["Nash","Nash","--nash"],["Nellie","Nellie","--nellie"],["Logan","Mom","--logan"],["Kyle","Dad","--kyle"]];
 const S=(sec,id,q,hint,type)=>({sec,id,q,hint:hint||"",type:type||"text"});
+const W=(h,p)=>`<div class="win"><h4>${h}</h4><p>${p}</p></div>`,T=(b,s)=>`<div class="st"><b>${b}</b><span>${s}</span></div>`;
+const SLIDES={
+ "proud":`<div class="slide" style="--c:var(--claude)"><div class="big">In the first two weeks of Stars &amp; chores, <b style="color:var(--nellie)">Nellie</b> and <b style="color:var(--nash)">Nash</b> earned <b>over 900 stars</b>.</div><div class="big">Every star is something real: a rep, a PT set, a made bed, an hour serving others.</div><div class="big">Before we talk about changes, let's look at what you've done. <b>We're proud of you.</b> 🎉</div></div>`,
+ "proud-nellie":`<div class="slide" style="--c:var(--nellie)"><div class="stats">${T("134","knee PT sets in 8 days")}${T("10 of 13","mornings checked in")}${T("25","left-hand drill sets")}${T("467 ⭐","earned in 13 days")}</div>
+${W("Knee PT almost every day","Rehab is where comebacks are won. Doing it daily, without being chased, is exactly what gets an athlete back stronger than before.")}
+${W("Left-hand dribbling with a broken finger","You turned a setback into a weak-hand upgrade. That's a growth mindset: when one door closes, get better at something else.")}
+${W("Bed, teeth, room and homework on most days","Small daily wins add up. Routines handle the basics so your energy goes to the big goals.")}
+${W("Helped design the hub","You suggested a new chore and got training to fewer taps. Speaking up to make things better is leadership.")}
+${W("Recovery childcare and sermon notes","Serving others and paying attention in church. Faith in action, not just on the schedule.")}</div>`,
+ "proud-nash":`<div class="slide" style="--c:var(--nash)"><div class="stats">${T("123","training sets (45 Billy Clapper)")}${T("11 of 13","rooms tidied")}${T("11","mornings checked in")}${T("3","MBT sessions")}</div>
+${W("Training before school","Early-morning reps are where great players separate from good ones. Ball-handling every morning builds skills that show up in games.")}
+${W("Your room, 11 days out of 13","Taking ownership of your own space is the same habit as owning your game: nobody has to tell you.")}
+${W("MBT sessions","Choosing extra coaching means you want to be great, not just good.")}
+${W("Recovery childcare twice and sermon notes","Helping little kids and listening closely on Sundays. That's who we are as a family.")}
+${W("Reading and homework","Training your mind like your body. Brain teasers, books and school all count.")}</div>`,
+ "proud-both":`<div class="slide" style="--c:var(--claude)"><div class="big">You're setting yourselves up for your goals:</div>
+${W("<span style='color:var(--nellie)'>Nellie</span>: knee back to 100%, then basketball and volleyball","Every PT set and left-hand rep is a deposit toward the comeback.")}
+${W("<span style='color:var(--nash)'>Nash</span>: basketball, football and baseball","Morning reps and extra coaching are how high-level athletes are built.")}
+${W("Both of you","You check in on your own most mornings, you serve others, and you help shape the tools we use. Mom and Dad are proud of you, and excited to see where this goes.")}</div>`};
 const STEPS=[
+ S("🎉 Celebrate","proud","We're proud of you!","","slide"),
+ S("🎉 Celebrate","proud-nellie","Nellie: look what you did","","slide"),
+ S("🎉 Celebrate","proud-nash","Nash: look what you did","","slide"),
+ S("🎉 Celebrate","proud-both","Setting yourselves up","","slide"),
+ S("🎉 Celebrate","proud-me","What are YOU most proud of these two weeks?","Kids first. Then Mom and Dad say what they're proud of in each kid."),
  S("Start","start","Welcome! What do you hope comes out of today?","Kids answer first. One sentence each."),
  S("1 · Claude's report","report-surprise","What surprised you in the numbers?","887 stars earned, 0 spent, 0 all-done days. Nellie 60%, Nash 45% of chores."),
  S("1 · Claude's report","report-fair","Do the numbers feel fair and true?","Anything the hub got wrong about your two weeks?"),
@@ -87,7 +116,8 @@ function render(){const s=STEPS[i];
  let h=`<div class="sec">${esc(s.sec)}</div><div class="q">${esc(s.q)}</div><div class="hint">${esc(s.hint)}</div>`;
  if(gen&&gen.note)h+=`<div class="claude"><b>Claude:</b> ${esc(gen.note)}</div>`;
  if(cl&&cl.note)h+=`<div class="claude"><b>Claude:</b> ${esc(cl.note)}</div>`;
- if(s.type!=="none"){h+=`<div class="ppl">`+PEOPLE.map(([p,n,c])=>{const a=data[s.id+"|"+p]||{};
+ if(s.type==="slide")h+=SLIDES[s.id];
+ if(s.type!=="none"&&s.type!=="slide"){h+=`<div class="ppl">`+PEOPLE.map(([p,n,c])=>{const a=data[s.id+"|"+p]||{};
   const votes=s.type==="vote"?`<div class="votes">${[[10,"👍"],[5,"🤷"],[1,"👎"]].map(([v,e])=>`<button class="v ${a.rating===v?"on":""}" data-vote="${p}|${v}">${e}</button>`).join("")}</div>`:"";
   return `<div class="p" style="--c:var(${c})" data-p="${p}"><h3>${n}${a.updated_at?'<span class="saved">saved ✓</span>':""}</h3>${votes}<div class="ans ${a.note?"":"empty"}">${a.note?esc(a.note):(s.type==="vote"?"Tap here for a note":"Tap to answer")}</div></div>`}).join("")+`</div>`;
   if(s.type==="vote"){const f=data[s.id+"|Family"]||{};h+=`<div class="p" style="--c:var(--claude);margin-top:12px" data-p="Family"><h3>✅ Family decision</h3><div class="ans ${f.note?"":"empty"}">${f.note?esc(f.note):"Tap to write what we decided"}</div></div>`}}
