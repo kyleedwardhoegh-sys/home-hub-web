@@ -189,3 +189,20 @@
 /* repeatable jobs (MBT per session) */
 .kx-rep { display: flex; gap: 8px; align-items: stretch; } .kx-rep .kx-row { flex: 1; min-width: 0; }
 .kx-undo { flex: none; width: 56px; border-radius: 20px; background: #ffffff14; font-size: 30px; font-weight: 900; color: #fff; }
+
+/* Family meeting 2026-12-12: Road to Varsity, goals, Chore Bank */
+.kx-road { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 14px; background: #00000033; border: none; color: inherit; text-align: left; font: inherit; }
+.kx-road svg { flex: 1; min-width: 0; height: 64px; }
+.kx-road .rd { fill: none; stroke: #ffffff22; stroke-width: 14; stroke-linecap: round; }
+.kx-road .dash { fill: none; stroke: #ffffff66; stroke-width: 1.5; stroke-dasharray: 5 6; }
+.kx-road circle { fill: #ffffff33; } .kx-road circle.on { fill: var(--a2, #fff); } .kx-road circle.me { fill: var(--a); stroke: #fff; stroke-width: 3; }
+.kx-road span { flex: none; width: 42%; } .kx-road b { display: block; font-size: 16px; } .kx-road small { font-size: 13px; color: var(--a2, #ddd); font-weight: 700; }
+.kx-goal { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 8px 14px; background: #ffffff0d; border: none; border-bottom: 1px solid #ffffff1f; color: inherit; text-align: left; font: inherit; }
+.kx-goal i { font-style: normal; font-size: 22px; } .kx-goal b { display: block; font-size: 15px; line-height: 1.25; } .kx-goal small { display: block; font-size: 13px; color: #ffffffaa; margin-top: 2px; }
+.kx-row.bank { background: color-mix(in srgb, #f5a623 12%, transparent); }
+.kx-fire { font-style: normal; font-size: 15px; letter-spacing: -3px; flex: none; }
+.kx-bankhint { display: block; font-size: 12px; font-weight: 600; color: #ffffff99; text-transform: none; letter-spacing: 0; }
+.kx-roadlist { display: flex; flex-direction: column-reverse; gap: 6px; margin: 10px 0; }
+.kx-roadlist div { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: #ffffff10; font-size: 20px; }
+.kx-roadlist div.on { background: #34c75933; } .kx-roadlist b { width: 64px; text-align: center; }
+@media (max-width: 760px) { .kx-road svg { height: 48px; } .kx-road b { font-size: 13px; } .kx-road small { font-size: 11px; } .kx-goal b { font-size: 13px; } .kx-goal small { font-size: 11px; } }

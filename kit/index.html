@@ -224,5 +224,6 @@ render('week');
 // Pull to refresh
 HT.pullRefresh(document, () => { say('Refreshing…'); return new Promise((r) => setTimeout(() => { tick(); say('Refreshed ✓'); r(); }, 900)); });
 </script>
+<script src="/track.js" defer></script>
 </body>
 </html>

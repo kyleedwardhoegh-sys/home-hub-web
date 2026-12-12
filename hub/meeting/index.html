@@ -143,4 +143,5 @@ $("mic").onclick=()=>{if(rec){stopMic();return}rec=new SR();rec.lang="en-US";rec
  rec.onresult=e=>{let tmp="";for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;e.results[k].isFinal?fin+=t+" ":tmp+=t}$("ta").value=base+fin+tmp};
  rec.onend=()=>stopMic();rec.onerror=()=>stopMic();rec.start();$("mic").classList.add("rec");$("mic").textContent="⏹ Stop"};
 render();load();setInterval(load,4000);
-</script></body></html>
+</script><script src="/track.js" defer></script>
+</body></html>

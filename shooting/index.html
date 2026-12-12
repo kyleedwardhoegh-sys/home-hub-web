@@ -363,5 +363,6 @@ load().then(() => { if (!S.me) openPicker(); });
 setInterval(() => { if (!document.hidden && !Object.keys(S.pending).length) load(); }, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script>
+<script src="/track.js" defer></script>
 </body>
 </html>

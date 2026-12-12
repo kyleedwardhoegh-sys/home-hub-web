@@ -17,7 +17,7 @@
   const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
   const today = () => ymd(new Date());
   const monday = (s) => add(s, -((parse(s).getDay() + 6) % 7));
-  const toast = (m, ms) => (window.hub && window.hub.toast ? window.hub.toast(m, ms) : null);
+  const toast = (m, ms) => { if (HIDE_STARS && !S.parents) m = String(m).replace(/\s*[+]\d+\s*⭐/g, "").replace(/[!·]\s*$/, "!"); return window.hub && window.hub.toast ? window.hub.toast(m, ms) : null; };
 
   // Starter setup (Kyle/Logan change it on the Mom & Dad tab; the kids add their own wishes).
   const SCHOOL_NIGHTS = [0, 1, 2, 3, 4];
@@ -56,6 +56,29 @@
   const DEFAULT_WHEN = Object.fromEntries(DEFAULTS.filter((r) => r.data && r.data.when).map((r) => [r.id, r.data.when]));
   const whenOf = (c) => (c.data && c.data.when) || DEFAULT_WHEN[c.id] || "afternoon";
   // Defaults; Kyle can change them at /hub/values/ (kid_setup row meta:rules, read in load())
+  // Family meeting 2026-12-12 (Logan's whiteboard): hide stars on the shared board (Nash: "I compare my stars to Nellie's"),
+  // a Chore Bank whose values are hidden and grow the longer a job waits, a Road to Varsity, and each kid's goals.
+  // Kids see their own total only inside their own shop. Mom & Dad can turn numbers back on (meta:rules hideStars).
+  let HIDE_STARS = true;
+  // Chore Bank: optional jobs that help the whole family. Either kid claims one; Mom or Dad checks it, then the stars land.
+  // Value = base + 1 per day it has waited (max 3x base); shown only as flames. Starter list = Claude's defaults, change on Mom & Dad.
+  const BANK = [
+    ["bank:vacuum", "Vacuum the living room", "🧹", 5, "A clean floor means picnic dinners and family time in there"],
+    ["bank:laundry", "Fold & put away a laundry basket", "🧺", 5, "Gives Mom time back for other things"],
+    ["bank:dishwasher", "Empty the dishwasher", "🍽️", 3, "Dinner cleanup goes fast for everyone"],
+    ["bank:counters", "Wipe kitchen counters & table", "🧽", 2, "Ready for the next meal"],
+    ["bank:trash", "Take out trash & recycling", "🗑️", 3, "No smell, no overflow"],
+    ["bank:bathroom", "Clean a bathroom", "🚽", 8, "Everyone uses it"],
+    ["bank:shovel", "Shovel the front walk", "❄️", 8, "Safe for everyone coming and going"],
+    ["bank:dinner", "Help make dinner", "🥗", 5, "Family dinner happens sooner, and you learn to cook"],
+    ["bank:car", "Clean out the car", "🚗", 5, "Nicer drives to practice"],
+  ].map(([id, title, emoji, stars, why], i) => ({ id, kind: "bank", kid: "Both", title, emoji, stars, data: { why }, removed: false, sort: i + 1 }));
+  // Goals the kids said at the meeting (2026-12-12); they change them by voice on their column.
+  const GOALS = { Nash: { month: "A 10-day streak of everything done, with time for morning work and a little extra", long: "Be a better basketball and football player next year" },
+    Nellie: { month: "Get my knee back to 100% and keep putting in the work", long: "Be a really good basketball player, and put in the work so I'm proud of myself" } };
+  // Road to Varsity: training sets (Training Hub + knee PT) since launch. Claude's placeholder stops until Kyle brings real
+  // workload numbers (Gunderson / top-player parents) for varsity starter, AAU and top-5-in-state.
+  const ROAD = [[0, "Start"], [150, "Grinder"], [400, "JV ready"], [800, "Varsity"], [1400, "Varsity starter"], [2200, "All-conference"], [3200, "Top 10 in state"]];
   let ALLDONE_BONUS = 2;          // extra stars when every chore that day is done
   // Kyle 2026-11-29: training pays stars directly (each Training Hub set = its points in stars), no daily cap
   let TRAIN_STARS_PER_SET = 1;    // stars per Training Hub point (every set is 1 point today)
@@ -123,13 +146,18 @@
     if (setup) S.server.kid_setup = setup;
     const rules = setup && setup.find((r) => r.id === "meta:rules"), rd = (rules && rules.data) || {};
     const num = (v, d) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
-    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS);
+    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); if (typeof rd.hideStars === "boolean") HIDE_STARS = rd.hideStars; TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS);
     if (log) S.server.stars = log;
     S.totals = totals ? Object.fromEntries(totals.map((t) => [t.kid, t])) : null;
     if (setup && !setup.some((r) => r.id === "meta:seeded")) {
       const have = new Set(setup.map((r) => r.id).concat(outbox.map((e) => e.r.id)));
       DEFAULTS.filter((r) => !have.has(r.id)).forEach((r) => put("kid_setup", r));
       put("kid_setup", { id: "meta:seeded", kind: "meta", kid: "Both", title: "Starters added", emoji: null, stars: null, data: { on: today() }, removed: false, sort: 0 });
+    }
+    if (setup && !setup.some((r) => r.id === "meta:bankseeded")) {
+      const have = new Set(setup.map((r) => r.id).concat(outbox.map((e) => e.r.id)));
+      BANK.filter((r) => !have.has(r.id)).forEach((r) => put("kid_setup", { ...r, data: { ...r.data, since: today() } }));
+      put("kid_setup", { id: "meta:bankseeded", kind: "meta", kid: "Both", title: "Chore Bank added", emoji: null, stars: null, data: { on: today() }, removed: false, sort: 0 });
     }
     S.loaded = true;
     await loadTraining();
@@ -151,6 +179,15 @@
   const chores = (kid, day) => jobs(kid, day).filter((r) => !isExtra(r));   // required: these make "all done" and the streak
   const extras = (kid, day) => jobs(kid, day).filter(isExtra);              // optional ways to earn more
   const rewards = (kid) => setup().filter((r) => r.kind === "reward" && forKid(r, kid)).sort((a, b) => (a.stars ?? 1e9) - (b.stars ?? 1e9) || a.sort - b.sort);
+  const bank = () => setup().filter((r) => r.kind === "bank" && !r.removed && r.stars !== null && r.stars !== undefined).sort((a, b) => a.sort - b.sort);
+  const bankLast = (b) => log().filter((r) => r.kind === "bank" && r.item === b.id && ["ok", "pending"].includes(r.status)).map((r) => r.day).sort().pop() || (b.data && b.data.since) || today();
+  const bankDays = (b) => Math.max(0, Math.round((parse(today()) - parse(bankLast(b))) / 864e5));
+  const bankValue = (b) => Math.min(b.stars * 3, b.stars + bankDays(b));
+  const bankOpen = (b) => !log().some((r) => r.kind === "bank" && r.item === b.id && r.day === today() && ["ok", "pending"].includes(r.status));
+  const bankPending = () => log().filter((r) => r.kind === "bank" && r.status === "pending");
+  const goalOf = (k) => { const r = setup().find((x) => x.id === `goal:${k}` && !x.removed); return (r && r.data) || GOALS[k] || {}; };
+  const roadSets = (k) => log().filter((r) => r.kid === k && r.kind === "training").reduce((s, r) => s + eff(r), 0);
+  const stx = (n) => (HIDE_STARS ? "" : ` · +${n} ⭐`);
   const trips = () => setup().filter((r) => r.kind === "trip" && !r.removed);
   const onTrip = (day) => trips().some((t) => t.data && t.data.from <= day && (!t.data.to || day <= t.data.to));
   const tripNow = () => trips().find((t) => t.data && !t.data.to);
@@ -336,6 +373,7 @@
     } catch (e) {}
   }
   function celebrate(el, text, big) {
+    if (HIDE_STARS && !S.parents && /\d/.test(text) && /⭐/.test(text)) text = text.replace(/^2× /, "").replace(/[+]?\d+\s*⭐/, "⭐");
     ding(big);
     const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 40, top: innerHeight / 2 - 40, width: 80, height: 80 };
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -415,6 +453,43 @@
     const v = $("kx"); v.className = `kx ${S.parents ? "k-parents" : "k-board"}`;
     $("kx-in").innerHTML = S.parents ? renderParents() : renderBoard();
   }
+  // Road to Varsity: a winding road with stops; the kid's marker sits at their training sets (see ROAD).
+  function roadHtml(k) {
+    const n = roadSets(k), last = ROAD[ROAD.length - 1][0], W = 300, H = 74;
+    let i = ROAD.findIndex(([v]) => n < v); if (i < 0) i = ROAD.length; const prev = ROAD[i - 1], next = ROAD[i];
+    const frac = (v) => { let j = ROAD.findIndex(([x]) => v < x); if (j < 0) return 1; const a = ROAD[j - 1][0], b = ROAD[j][0]; return ((j - 1) + (v - a) / (b - a)) / (ROAD.length - 1); };
+    const pt = (f) => [14 + f * (W - 28), H / 2 + Math.sin(f * Math.PI * 3) * 20];
+    let d = ""; for (let s = 0; s <= 60; s++) { const [x, y] = pt(s / 60); d += (s ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }
+    const [mx, my] = pt(frac(n));
+    const stops = ROAD.map(([v], j) => { const [x, y] = pt(j / (ROAD.length - 1)); return `<circle cx="${x}" cy="${y}" r="4.5" class="${n >= v ? "on" : ""}"/>`; }).join("");
+    return `<button class="kx-road" data-road="${k}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" class="rd"/><path d="${d}" class="dash"/>${stops}<circle cx="${mx}" cy="${my}" r="9" class="me"/></svg>
+      <span><b>🏀 Road to Varsity</b><small>${n} sets · ${next ? `${next[0] - n} to ${next[1]}` : "Top of the road!"}</small></span></button>`;
+  }
+  function goalHtml(k) { const g = goalOf(k);
+    return `<button class="kx-goal" data-goal="${k}"><i>🎯</i><span><b>${esc(g.month || "Tap to add your goal")}</b>${g.long ? `<small>Someday: ${esc(g.long)}</small>` : ""}</span></button>`; }
+  function bankHtml(k) {
+    const open = bank().filter(bankOpen); if (!open.length) return "";
+    return `<h4>🏦 Chore Bank <small class="kx-bankhint">helps the whole family · 🔥 = worth more the longer it waits</small></h4>${open.map((b) => {
+      const fl = Math.min(5, 1 + Math.floor(bankDays(b) / 2));
+      return `<button class="kx-row bank" data-bank="${esc(b.id)}" data-k="${k}"><span>${esc(b.emoji || "🏦")}</span><b>${esc(b.title)}<small>${esc((b.data && b.data.why) || "")}</small></b><i class="kx-fire">${"🔥".repeat(fl)}</i></button>`; }).join("")}`;
+  }
+  function claimBank(b, k, el) {
+    const v = bankValue(b);
+    put("stars", { id: `bank|${k}|${b.id}|${today()}`, kid: k, day: today(), kind: "bank", item: b.id, title: b.title, stars: v, status: "pending" });
+    celebrate(el, "🏦", true); toast(`🏦 Nice, ${k}! Mom or Dad will check it, then your stars land`, 3500); refresh();
+  }
+  function drawGoal(k) { const g = goalOf(k);
+    sheet(`<h2>🎯 ${k}'s goals</h2>
+      <div class="label">This month</div>${Speech ? `<button class="mic" data-act="goal-say" data-f="m"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
+      <div class="typed" id="kx-goal-m" contenteditable="true" spellcheck="false" data-ph="What do you want to do this month?">${esc(g.month || "")}</div>
+      <div class="label">Someday (next few years)</div>${Speech ? `<button class="mic" data-act="goal-say" data-f="l"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
+      <div class="typed" id="kx-goal-l" contenteditable="true" spellcheck="false" data-ph="Where do you want to be?">${esc(g.long || "")}</div>
+      <div class="sheet-row"><button class="btn" data-act="close">Close</button><button class="btn go" data-act="goal-save" data-k="${k}">Save my goals</button></div>`); }
+  function drawRoad(k) { const n = roadSets(k);
+    sheet(`<h2>🏀 ${k}'s Road to Varsity</h2><p class="kx-fine">Every Training Hub set${k === PT_KID ? " and knee PT set" : ""} moves you down the road.</p>
+      <div class="kx-roadlist">${ROAD.map(([v, l]) => `<div class="${n >= v ? "on" : ""}"><b>${n >= v ? "✓" : v}</b><span>${l}</span></div>`).join("")}</div>
+      <p class="kx-fine">You: <b>${n} sets</b>. Stops are a first guess; Dad is getting real numbers from top players' training.</p>
+      <div class="sheet-row"><button class="btn go" data-act="close">Let's go!</button></div>`); }
   // Skylight-style chore chart: a column per kid (their color on top), Morning / After school / Evening sections,
   // a check circle per chore. Both kids can check off at the same time; nobody switches screens.
   function renderBoard() {
@@ -429,22 +504,25 @@
     const dbl = boosted(k, t), lv = level(k), ci = checkinRow(k), sc = scratchRow(k);
     const rowHtml = (c) => { const on = isDone(t, k, c), x2 = dbl.has(c.id);
       if (isRepeat(c)) { const n = sessions(t, k, c);
-        return `<div class="kx-rep"><button class="kx-row${n ? " done" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${n ? `${n} today · +${n * c.stars} ⭐` : `+${c.stars} ⭐ per session`}</small></b><i class="kx-check">${n > 1 ? `×${n}` : n ? "✓" : "＋"}</i></button>${n ? `<button class="kx-undo" data-unchore="${esc(c.id)}" data-k="${k}" aria-label="Take back one">−</button>` : ""}</div>`; }
-      return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${x2 ? `<em class="kx-2x">2×</em> +${c.stars * 2} ⭐` : `+${c.stars} ⭐`}</small></b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
+        return `<div class="kx-rep"><button class="kx-row${n ? " done" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${n ? `${n} today${stx(n * c.stars)}` : HIDE_STARS ? "Tap for each session" : `+${c.stars} ⭐ per session`}</small></b><i class="kx-check">${n > 1 ? `×${n}` : n ? "✓" : "＋"}</i></button>${n ? `<button class="kx-undo" data-unchore="${esc(c.id)}" data-k="${k}" aria-label="Take back one">−</button>` : ""}</div>`; }
+      return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}${x2 ? `<small><em class="kx-2x">2×</em>${HIDE_STARS ? " today" : ` +${c.stars * 2} ⭐`}</small>` : HIDE_STARS ? "" : `<small>+${c.stars} ⭐</small>`}</b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
     const ciBtn = trip ? "" : !ci && morningOpen() ? `<button class="kx-ci" data-ci="${k}"><span>☀️</span>Check in &amp; spin</button>`
       : !sc && afterOpen() ? `<button class="kx-ci sc" data-sc="${k}"><span>🎟️</span>After-school scratch-off</button>` : "";
     const secs = WHEN.map(([w, label]) => { if (w === "afternoon" && !schoolDay(new Date())) label = "🌤️ Afternoon"; const cs = list.filter((c) => whenOf(c) === w); return cs.length ? `<h4>${label}</h4>${cs.map(rowHtml).join("")}` : ""; }).join("");
     return `<section class="kx-col k-${k}">
-      <header class="kx-colhead"><i>${k === "Nellie" ? "Ne" : "Na"}</i><div><b>${k}</b><small>⭐ ${balance(k)} · 🔥 ${streak(k)}${ci ? ` · ☀️ ${checkinStreak(k)}` : ""}</small></div>
+      <header class="kx-colhead"><i>${k === "Nellie" ? "Ne" : "Na"}</i><div><b>${k}</b><small>${HIDE_STARS ? "" : `⭐ ${balance(k)} · `}🔥 ${streak(k)}${ci ? ` · ☀️ ${checkinStreak(k)}` : ""}</small></div>
         <em class="kx-count${list.length && done === list.length ? " all" : ""}">${list.length && done === list.length ? "✓ All done" : `${done}/${list.length}`}</em></header>
-      <div class="kx-level"><span>${lv.icon} ${lv.name}</span>${lv.next ? `<small>${lv.toNext} ⭐ to ${lv.next}</small>` : `<small>Top level!</small>`}</div>
+      ${HIDE_STARS ? "" : `<div class="kx-level"><span>${lv.icon} ${lv.name}</span>${lv.next ? `<small>${lv.toNext} ⭐ to ${lv.next}</small>` : `<small>Top level!</small>`}</div>`}
+      ${roadHtml(k)}
+      ${goalHtml(k)}
       ${ciBtn}
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
-        <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today → +${tr.n} ⭐` : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
-        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today → +${S.pt.stars} ⭐` : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
+        <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today${stx(tr.n)}` : HIDE_STARS ? "Every set moves you down the road" : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
+        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today${stx(S.pt.stars)}` : HIDE_STARS ? "Every set counts" : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
+        ${bankHtml(k)}
         <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
-        <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell us and earn more ⭐"}</small></b><i class="kx-go">＋</i></button>
-        <button class="kx-row train" data-newchore="${k}"><span>📝</span><b>Suggest a new chore<small>${choreIdeas().filter((r) => r.kid === k).length ? `${choreIdeas().filter((r) => r.kid === k).length} waiting for Mom or Dad` : "Not on the list? Add it and earn ⭐ every time"}</small></b><i class="kx-go">＋</i></button></div>
+        <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell Mom & Dad"}</small></b><i class="kx-go">＋</i></button>
+        <button class="kx-row train" data-newchore="${k}"><span>📝</span><b>Suggest a new chore<small>${choreIdeas().filter((r) => r.kid === k).length ? `${choreIdeas().filter((r) => r.kid === k).length} waiting for Mom or Dad` : "Not on the list? Add it"}</small></b><i class="kx-go">＋</i></button></div>
       <button class="kx-colshop" data-shop="${k}"><span>🎁</span>${k}'s shop${mins ? `<em>📱 ${mins} min</em>` : ""}</button>
     </section>`;
   }  const pendingRows = () => log().filter((r) => r.kind === "spend" && r.status === "owed");
@@ -469,7 +547,7 @@
       <div class="label">What do you think it's worth?</div><div class="chips">${[1, 2, 3, 5, 10].map((p) => `<button class="chip-btn${n.ask === p ? " on" : ""}" data-ask="${p}">⭐ ${p}</button>`).join("")}</div>
       <div class="sheet-row"><button class="btn" data-act="close">Close</button><button class="btn go" data-act="newchore-send">Send to Mom &amp; Dad</button></div>`);
   }
-  const pendingCount = () => pendingRows().length + wishes().length + extraRows().length + choreIdeas().length;
+  const pendingCount = () => bankPending().length + pendingRows().length + wishes().length + extraRows().length + choreIdeas().length;
   function drawExtra(k) {
     sheet(`<h2>🙋 What extra did you do, ${k}?</h2><p class="kx-fine">Went past what was asked? Helped without being told? Tell Mom &amp; Dad and they'll add stars.</p>
       ${Speech ? `<button class="mic" data-act="extra-say"><span class="micdot">🎤</span><b>Tap and say what you did</b></button>` : ""}
@@ -590,6 +668,9 @@
         <h3>To hand out ${owed.length ? `<em class="kx-red">${owed.length}</em>` : ""}</h3>
         ${owed.length ? owed.map((r) => `<div class="kx-prow"><span>${esc((rw(r) || {}).emoji || "🎁")}</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · ⭐ ${-r.stars}</small></b>
           <button class="kx-pbtn go" data-given="${esc(r.id)}">Given ✓</button><button class="kx-pbtn" data-refund="${esc(r.id)}">Refund</button></div>`).join("") : `<p class="kx-none">Nothing owed 👍</p>`}
+        <h3>🏦 Chore Bank to check ${bankPending().length ? `<em class="kx-red">${bankPending().length}</em>` : ""}</h3>
+        ${bankPending().length ? bankPending().map((r) => `<div class="kx-prow"><span>🏦</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · worth ⭐ ${r.stars}</small></b>
+          <button class="kx-pbtn go" data-bankok="${esc(r.id)}">Done ✓</button><button class="kx-pbtn" data-bankno="${esc(r.id)}">Not done</button></div>`).join("") : `<p class="kx-none">Nothing to check</p>`}
         <h3>New chore ideas ${choreIdeas().length ? `<em class="kx-red">${choreIdeas().length}</em>` : ""}</h3>
         ${choreIdeas().length ? choreIdeas().map((r) => `<div class="kx-prow col"><div class="kx-prow-top"><span>📝</span><b>${esc(r.data && r.data.by || r.kid)}: ${esc(r.title)}<small>${(OFTEN().find(([id]) => id === (r.data && r.data.often)) || ["", "Every day"])[1]} · asks ⭐ ${esc(r.data && r.data.ask || "?")}</small></b><button class="kx-pbtn" data-nochore="${esc(r.id)}">No</button></div>
           <div class="chips">${[1, 2, 3, 5, 10, 20].map((p) => `<button class="chip-btn${r.data && r.data.ask === p ? " on" : ""}" data-okchore="${esc(r.id)}" data-p="${p}">⭐ ${p}</button>`).join("")}</div></div>`).join("") : `<p class="kx-none">No new chore ideas</p>`}
@@ -606,6 +687,11 @@
         <h3>Chores</h3>
         ${kidsRows("chore").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "✅")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}${r.data && r.data.days ? (r.data.days.length === 1 ? ` · ${["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][r.data.days[0]]}` : " · school nights") : " · every day"} · ${isExtra(r) ? "💪 extra (optional)" : (WHEN.find(([w]) => w === whenOf(r)) || ["", ""])[1].replace(/^\S+\s/, "")}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-chore">＋ Add a chore</button>
+        <h3>🏦 Chore Bank jobs</h3>
+        ${bank().map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🏦")}</span><b>${esc(r.title)}<small>starts at ⭐ ${r.stars}, now ⭐ ${bankValue(r)} (${bankDays(r)} days waiting)</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
+        <button class="kx-addrow" data-act="add-bank">＋ Add a Chore Bank job</button>
+        <h3>Star numbers on the board</h3>
+        <button class="kx-trip${HIDE_STARS ? "" : " on"}" data-act="hidestars"><span>⭐</span><b>${HIDE_STARS ? "Hidden<small>Kids see their own stars only in their shop. Tap to show numbers on the board.</small>" : "Showing<small>Tap to hide star numbers on the shared board</small>"}</b><i class="kx-switch"></i></button>
         <h3>Rewards</h3>
         ${kidsRows("reward").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🎁")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-reward">＋ Add a reward</button>
@@ -616,11 +702,12 @@
   const NEWITEM = { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, when: "afternoon" };
   function drawAddItem() {
     const n = NEWITEM, isChore = n.kind === "chore";
-    sheet(`<h2>${isChore ? "New chore" : "New reward"}</h2>
+    const isBank = n.kind === "bank";
+    sheet(`<h2>${isBank ? "New Chore Bank job" : isChore ? "New chore" : "New reward"}</h2>
       ${Speech ? `<button class="mic" data-act="item-say"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
       <div class="typed" id="kx-item" contenteditable="true" spellcheck="false" data-ph="${isChore ? "Feed the dog, empty the dishwasher…" : "Movie night, new squishy…"}">${esc(n.title || "")}</div>
-      <div class="label">For</div><div class="chips">${["Both", ...KIDS].map((k) => `<button class="chip-btn${n.kid === k ? " on" : ""}" data-nk="${k}">${k === "Both" ? "Both kids" : k}</button>`).join("")}</div>
-      <div class="label">Stars</div><div class="chips">${(isChore ? CHORE_STARS : PRICES).map((p) => `<button class="chip-btn${n.stars === p ? " on" : ""}" data-ns="${p}">⭐ ${p}</button>`).join("")}</div>
+      ${isBank ? "" : `<div class="label">For</div><div class="chips">${["Both", ...KIDS].map((k) => `<button class="chip-btn${n.kid === k ? " on" : ""}" data-nk="${k}">${k === "Both" ? "Both kids" : k}</button>`).join("")}</div>`}
+      <div class="label">${isBank ? "Starting stars (grows 1 a day while it waits)" : "Stars"}</div><div class="chips">${(isChore ? CHORE_STARS : PRICES).map((p) => `<button class="chip-btn${n.stars === p ? " on" : ""}" data-ns="${p}">⭐ ${p}</button>`).join("")}</div>
       ${isChore ? `<div class="label">Type</div><div class="chips"><button class="chip-btn${!n.extra ? " on" : ""}" data-nx="0">Required (counts for all done)</button><button class="chip-btn${n.extra ? " on" : ""}" data-nx="1">💪 Extra (optional)</button></div>` : ""}
       ${isChore ? `<div class="label">Part of the day</div><div class="chips">${WHEN.map(([w, l]) => `<button class="chip-btn${n.when === w ? " on" : ""}" data-nw="${w}">${l}</button>`).join("")}</div>` : ""}
       ${isChore ? `<div class="label">Which days</div><div class="chips"><button class="chip-btn${!n.school ? " on" : ""}" data-nd="0">Every day</button><button class="chip-btn${n.school ? " on" : ""}" data-nd="1">School nights (Sun–Thu)</button></div>` : ""}
@@ -635,6 +722,10 @@
     if (d.kid) { setKid(d.kid); render(); return; }
     if (d.unchore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.unchore); if (c) undoSession(c, k); return; }
     if (d.chore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.chore); if (c) toggleChore(c, k, b); return; }
+    if (d.bank) { const k = d.k || S.kid, bk = bank().find((x) => x.id === d.bank); if (bk && bankOpen(bk)) claimBank(bk, k, b); return; }
+    if (d.goal) { S.kid = d.goal; drawGoal(d.goal); return; }
+    if (d.road) { drawRoad(d.road); return; }
+    if (d.bankok || d.bankno) { const r = log().find((x) => x.id === (d.bankok || d.bankno)); if (r) { put("stars", { ...r, status: d.bankok ? "ok" : "cancelled" }); if (d.bankok) celebrate(b, `+${r.stars}⭐`); toast(d.bankok ? `${r.kid}: +${r.stars} ⭐ for ${r.title}` : "Back in the bank"); refresh(); } return; }
     if (d.shop) { S.kid = d.shop; sheet(renderShop()); return; }
     if (d.buy) { const r = rewards(S.kid).find((x) => x.id === d.buy); if (r && !capInfo(r, S.kid)) confirmBuy(r); return; }
     if (d.yes) { const r = rewards(S.kid).find((x) => x.id === d.yes); if (r && balance(S.kid) >= r.stars && !capInfo(r, S.kid)) buy(r); return; }
@@ -683,10 +774,19 @@
       case "wish-say": listen((t) => { $("kx-wish").textContent = t.replace(/^(i want|i wish for|i'd like|can i (get|have))\s+/i, ""); }, b); break;
       case "item-say": listen((t) => { $("kx-item").textContent = t; }, b); break;
       case "add-chore": Object.assign(NEWITEM, { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, extra: false, when: "afternoon", title: "" }); drawAddItem(); break;
+      case "add-bank": Object.assign(NEWITEM, { kind: "bank", kid: "Both", emoji: "🧹", stars: 3, school: false, title: "" }); drawAddItem(); break;
+      case "hidestars": { HIDE_STARS = !HIDE_STARS; const r = setup().find((x) => x.id === "meta:rules");
+        put("kid_setup", r ? { ...r, data: { ...(r.data || {}), hideStars: HIDE_STARS } } : { id: "meta:rules", kind: "meta", kid: "Both", title: "Star rules", emoji: null, stars: null, data: { hideStars: HIDE_STARS }, removed: false, sort: 0 });
+        toast(HIDE_STARS ? "Star numbers hidden on the board" : "Star numbers showing"); refresh(); break; }
+      case "goal-say": listen((x) => { $(d.f === "m" ? "kx-goal-m" : "kx-goal-l").textContent = x; }, b); break;
+      case "goal-save": { const k = d.k || S.kid, m = $("kx-goal-m").textContent.trim(), l = $("kx-goal-l").textContent.trim();
+        put("kid_setup", { id: `goal:${k}`, kind: "goal", kid: k, title: `${k}'s goals`, emoji: "🎯", stars: null, data: { month: m, long: l }, removed: false, sort: 0 });
+        closeSheet(); celebrate(null, "🎯", true); toast(`🎯 Goals saved, ${k}!`); refresh(); break; }
       case "add-reward": Object.assign(NEWITEM, { kind: "reward", kid: "Both", emoji: "🎁", stars: 10, school: false, title: "" }); drawAddItem(); break;
       case "save-item": {
         const title = $("kx-item").textContent.trim(); if (!title) return toast("Say or type what it is");
-        const n = NEWITEM; put("kid_setup", { id: `${n.kind}:${Date.now()}`, kind: n.kind, kid: n.kid, title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: n.kind === "chore" ? { ...(n.school ? { days: SCHOOL_NIGHTS } : {}), when: n.when, ...(n.extra ? { extra: true } : {}) } : null, removed: false, sort: 50 });
+        const n = NEWITEM; if (n.kind === "bank") { put("kid_setup", { id: `bank:${Date.now()}`, kind: "bank", kid: "Both", title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: { since: today() }, removed: false, sort: 50 }); closeSheet(); toast(`Added ${title} to the Chore Bank ✓`); refresh(); break; }
+        put("kid_setup", { id: `${n.kind}:${Date.now()}`, kind: n.kind, kid: n.kid, title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: n.kind === "chore" ? { ...(n.school ? { days: SCHOOL_NIGHTS } : {}), when: n.when, ...(n.extra ? { extra: true } : {}) } : null, removed: false, sort: 50 });
         closeSheet(); toast(`Added ${title} ✓`); refresh(); break;
       }
       case "trip": {
