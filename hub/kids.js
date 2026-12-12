@@ -62,17 +62,24 @@
   let HIDE_STARS = true;
   // Chore Bank: optional jobs that help the whole family. Either kid claims one; Mom or Dad checks it, then the stars land.
   // Value = base + 1 per day it has waited (max 3x base); shown only as flames. Starter list = Claude's defaults, change on Mom & Dad.
+  // period: day | week | month. One kid takes a job; it's gone from the bank until the next day/week/month.
   const BANK = [
-    ["bank:vacuum", "Vacuum the living room", "🧹", 5, "A clean floor means picnic dinners and family time in there"],
-    ["bank:laundry", "Fold & put away a laundry basket", "🧺", 5, "Gives Mom time back for other things"],
-    ["bank:dishwasher", "Empty the dishwasher", "🍽️", 3, "Dinner cleanup goes fast for everyone"],
-    ["bank:counters", "Wipe kitchen counters & table", "🧽", 2, "Ready for the next meal"],
-    ["bank:trash", "Take out trash & recycling", "🗑️", 3, "No smell, no overflow"],
-    ["bank:bathroom", "Clean a bathroom", "🚽", 8, "Everyone uses it"],
-    ["bank:shovel", "Shovel the front walk", "❄️", 8, "Safe for everyone coming and going"],
-    ["bank:dinner", "Help make dinner", "🥗", 5, "Family dinner happens sooner, and you learn to cook"],
-    ["bank:car", "Clean out the car", "🚗", 5, "Nicer drives to practice"],
-  ].map(([id, title, emoji, stars, why], i) => ({ id, kind: "bank", kid: "Both", title, emoji, stars, data: { why }, removed: false, sort: i + 1 }));
+    ["bank:dishwasher", "Empty the dishwasher", "🍽️", 3, "day", "Dinner cleanup goes fast for everyone"],
+    ["bank:counters", "Wipe kitchen counters & table", "🧽", 2, "day", "Ready for the next meal"],
+    ["bank:dinner", "Help make dinner", "🥗", 5, "day", "Family dinner happens sooner, and you learn to cook"],
+    ["bank:pickup", "Pick up the living room", "🛋️", 2, "day", "Room to sit together at night"],
+    ["bank:shovel", "Shovel the front walk", "❄️", 8, "day", "Safe for everyone coming and going"],
+    ["bank:laundry", "Fold & put away a laundry basket", "🧺", 5, "day", "Gives Mom time back for other things"],
+    ["bank:vacuum", "Vacuum the living room", "🧹", 5, "week", "A clean floor means picnic dinners and family time in there"],
+    ["bank:trash", "Take out trash & recycling", "🗑️", 3, "week", "No smell, no overflow"],
+    ["bank:bathroom", "Clean a bathroom", "🚽", 8, "week", "Everyone uses it"],
+    ["bank:mop", "Mop the kitchen floor", "🧼", 6, "week", "Sticky floors gone"],
+    ["bank:dust", "Dust the living room", "🪶", 4, "week", "Fresh air for everyone"],
+    ["bank:car", "Clean out the car", "🚗", 6, "month", "Nicer drives to practice"],
+    ["bank:fridge", "Clean out the fridge", "🧊", 10, "month", "Room for groceries, no mystery food"],
+    ["bank:windows", "Wash the inside windows", "🪟", 10, "month", "More sunshine in the house"],
+    ["bank:pantry", "Organize the pantry", "🥫", 8, "month", "Easy to find snacks"],
+  ].map(([id, title, emoji, stars, period, why], i) => ({ id, kind: "bank", kid: "Both", title, emoji, stars, data: { why, period }, removed: false, sort: i + 1 }));
   // Goals the kids said at the meeting (2026-12-12); they change them by voice on their column.
   const GOALS = { Nash: { month: "A 10-day streak of everything done, with time for morning work and a little extra", long: "Be a better basketball and football player next year" },
     Nellie: { month: "Get my knee back to 100% and keep putting in the work", long: "Be a really good basketball player, and put in the work so I'm proud of myself" } };
@@ -154,10 +161,12 @@
       DEFAULTS.filter((r) => !have.has(r.id)).forEach((r) => put("kid_setup", r));
       put("kid_setup", { id: "meta:seeded", kind: "meta", kid: "Both", title: "Starters added", emoji: null, stars: null, data: { on: today() }, removed: false, sort: 0 });
     }
-    if (setup && !setup.some((r) => r.id === "meta:bankseeded")) {
-      const have = new Set(setup.map((r) => r.id).concat(outbox.map((e) => e.r.id)));
-      BANK.filter((r) => !have.has(r.id)).forEach((r) => put("kid_setup", { ...r, data: { ...r.data, since: today() } }));
-      put("kid_setup", { id: "meta:bankseeded", kind: "meta", kid: "Both", title: "Chore Bank added", emoji: null, stars: null, data: { on: today() }, removed: false, sort: 0 });
+    if (setup && !setup.some((r) => r.id === "meta:bank2")) {
+      const live = new Map(setup.map((r) => [r.id, r]));
+      BANK.forEach((r) => { const cur = live.get(r.id);
+        if (!cur) put("kid_setup", { ...r, data: { ...r.data, since: today() } });
+        else if (!(cur.data && cur.data.period)) put("kid_setup", { ...cur, data: { ...(cur.data || {}), period: r.data.period, why: (cur.data && cur.data.why) || r.data.why } }); });
+      put("kid_setup", { id: "meta:bank2", kind: "meta", kid: "Both", title: "Chore Bank daily/weekly/monthly", emoji: null, stars: null, data: { on: today() }, removed: false, sort: 0 });
     }
     S.loaded = true;
     await loadTraining();
@@ -180,10 +189,20 @@
   const extras = (kid, day) => jobs(kid, day).filter(isExtra);              // optional ways to earn more
   const rewards = (kid) => setup().filter((r) => r.kind === "reward" && forKid(r, kid)).sort((a, b) => (a.stars ?? 1e9) - (b.stars ?? 1e9) || a.sort - b.sort);
   const bank = () => setup().filter((r) => r.kind === "bank" && !r.removed && r.stars !== null && r.stars !== undefined).sort((a, b) => a.sort - b.sort);
-  const bankLast = (b) => log().filter((r) => r.kind === "bank" && r.item === b.id && ["ok", "pending"].includes(r.status)).map((r) => r.day).sort().pop() || (b.data && b.data.since) || today();
-  const bankDays = (b) => Math.max(0, Math.round((parse(today()) - parse(bankLast(b))) / 864e5));
-  const bankValue = (b) => Math.min(b.stars * 3, b.stars + bankDays(b));
-  const bankOpen = (b) => !log().some((r) => r.kind === "bank" && r.item === b.id && r.day === today() && ["ok", "pending"].includes(r.status));
+  const PERIODS = [["day", "Daily", 3], ["week", "Weekly", 7], ["month", "Monthly", 30]];   // [id, label, days to double in value]
+  const periodOf = (b) => (b.data && b.data.period) || "day";
+  const pKey = (p, day = today()) => (p === "week" ? monday(day) : p === "month" ? day.slice(0, 7) : day);
+  const pNext = (p, day) => (p === "week" ? add(monday(day), 7) : p === "month" ? ymd(new Date(+day.slice(0, 4), +day.slice(5, 7), 1)) : add(day, 1));
+  const bankRows = (b) => log().filter((r) => r.kind === "bank" && r.item === b.id);
+  const bankNow = (b) => bankRows(b).find((r) => r.note === pKey(periodOf(b)) && ["claimed", "pending", "ok"].includes(r.status));
+  // days it has sat in the bank: since the period after it was last done (or since it was added)
+  const bankDays = (b) => { const done = bankRows(b).filter((r) => ["ok", "pending"].includes(r.status)).map((r) => r.day).sort().pop();
+    const from = [done ? pNext(periodOf(b), done) : null, (b.data && b.data.since) || today()].filter(Boolean).sort().pop();
+    return Math.max(0, Math.round((parse(today()) - parse(from)) / 864e5)); };
+  const bankValue = (b) => { const g = (PERIODS.find((x) => x[0] === periodOf(b)) || [0, 0, 3])[2]; return Math.min(b.stars * 3, b.stars + Math.round(b.stars * bankDays(b) / g)); };
+  const flames = (b) => { const r = bankValue(b) / b.stars; return r >= 2.5 ? 4 : r >= 2 ? 3 : r >= 1.4 ? 2 : 1; };
+  const bankOpen = (b) => !bankNow(b);
+  const myBank = (k) => log().filter((r) => r.kind === "bank" && r.kid === k && ["claimed", "pending"].includes(r.status) && (() => { const b = bank().find((x) => x.id === r.item); return b && r.note === pKey(periodOf(b)); })());
   const bankPending = () => log().filter((r) => r.kind === "bank" && r.status === "pending");
   const goalOf = (k) => { const r = setup().find((x) => x.id === `goal:${k}` && !x.removed); return (r && r.data) || GOALS[k] || {}; };
   const roadSets = (k) => log().filter((r) => r.kid === k && r.kind === "training").reduce((s, r) => s + eff(r), 0);
@@ -468,15 +487,66 @@
   function goalHtml(k) { const g = goalOf(k);
     return `<button class="kx-goal" data-goal="${k}"><i>🎯</i><span><b>${esc(g.month || "Tap to add your goal")}</b>${g.long ? `<small>Someday: ${esc(g.long)}</small>` : ""}</span></button>`; }
   function bankHtml(k) {
-    const open = bank().filter(bankOpen); if (!open.length) return "";
-    return `<h4>🏦 Chore Bank <small class="kx-bankhint">helps the whole family · 🔥 = worth more the longer it waits</small></h4>${open.map((b) => {
-      const fl = Math.min(5, 1 + Math.floor(bankDays(b) / 2));
-      return `<button class="kx-row bank" data-bank="${esc(b.id)}" data-k="${k}"><span>${esc(b.emoji || "🏦")}</span><b>${esc(b.title)}<small>${esc((b.data && b.data.why) || "")}</small></b><i class="kx-fire">${"🔥".repeat(fl)}</i></button>`; }).join("")}`;
+    const mine = myBank(k);
+    return `<h4>🏦 My bank jobs</h4>${mine.map((r) => { const b = bank().find((x) => x.id === r.item) || {}, wait = r.status === "pending";
+      return `<div class="kx-rep"><button class="kx-row bank${wait ? " done" : ""}" data-bankdo="${esc(r.id)}"><span>${esc(b.emoji || "🏦")}</span><b>${esc(r.title)}<small>${wait ? "Done! Waiting for Mom or Dad ✓" : "Tap when it's done"}</small></b><i class="kx-check">${wait ? "✓" : ""}</i></button>${wait ? "" : `<button class="kx-undo" data-bankback="${esc(r.id)}" aria-label="Put it back">↩</button>`}</div>`; }).join("")}
+      <button class="kx-row train" data-act="vault" data-k="${k}"><span>🏦</span><b>Pick from the Chore Bank<small>${bank().filter(bankOpen).length} jobs waiting · 🔥 = worth more</small></b><i class="kx-go">›</i></button>`;
   }
-  function claimBank(b, k, el) {
-    const v = bankValue(b);
-    put("stars", { id: `bank|${k}|${b.id}|${today()}`, kid: k, day: today(), kind: "bank", item: b.id, title: b.title, stars: v, status: "pending" });
-    celebrate(el, "🏦", true); toast(`🏦 Nice, ${k}! Mom or Dad will check it, then your stars land`, 3500); refresh();
+  function claimBank(b, k) {
+    if (!bankOpen(b)) return false;
+    put("stars", { id: `bank|${b.id}|${pKey(periodOf(b))}`, kid: k, day: today(), kind: "bank", item: b.id, title: b.title, stars: bankValue(b), status: "claimed", note: pKey(periodOf(b)) });
+    ding(); return true;
+  }
+  // ---------- the vault: tiles you slide onto a kid ----------
+  const V = { tab: "day", sel: null };
+  function drawVault() {
+    let v = $("kx-vault");
+    if (!v) { v = document.createElement("section"); v.id = "kx-vault"; v.className = "kx-vault"; document.body.appendChild(v);
+      v.addEventListener("click", vaultClick); v.addEventListener("pointerdown", vaultDown); }
+    v.hidden = false;
+    const jobs = bank().filter((b) => periodOf(b) === V.tab && bankOpen(b));
+    const taken = bank().filter((b) => periodOf(b) === V.tab && !bankOpen(b));
+    v.innerHTML = `<div class="kv-in">
+      <header class="kv-head"><b>🏦 Chore Bank</b><small>Jobs the family needs done. Slide one onto your name. 🔥 = it's been waiting, so it's worth more.</small><button class="kv-x" data-v="close">✕</button></header>
+      <nav class="kv-tabs">${PERIODS.map(([id, l]) => { const n = bank().filter((b) => periodOf(b) === id && bankOpen(b)).length; return `<button class="${V.tab === id ? "on" : ""}" data-vtab="${id}">${l}<em>${n}</em></button>`; }).join("")}</nav>
+      <div class="kv-grid">${jobs.map((b) => `<div class="kv-tile${V.sel === b.id ? " sel" : ""}" data-tile="${esc(b.id)}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${esc((b.data && b.data.why) || "")}</small><em>${"🔥".repeat(flames(b))}</em></div>`).join("") || `<p class="kv-empty">All ${(PERIODS.find((x) => x[0] === V.tab) || [, ""])[1].toLowerCase()} jobs are taken 🎉</p>`}
+        ${taken.map((b) => { const r = bankNow(b); return `<div class="kv-tile gone k-${r.kid}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${r.status === "claimed" ? `${r.kid} is on it` : `Done by ${r.kid} ✓`}</small></div>`; }).join("")}</div>
+      <div class="kv-drops">${KIDS.map((k) => `<div class="kv-drop k-${k}" data-drop="${k}"><b>${V.sel ? `Give it to ${k}` : `${k}'s to-do`}</b><ul>${myBank(k).map((r) => `<li>${esc((bank().find((x) => x.id === r.item) || {}).emoji || "🏦")} ${esc(r.title)}</li>`).join("") || "<li class='none'>Slide a job here</li>"}</ul></div>`).join("")}</div>
+    </div>`;
+  }
+  function closeVault() { const v = $("kx-vault"); if (v) v.hidden = true; V.sel = null; refresh(); }
+  function give(id, k, fromRect) {
+    const b = bank().find((x) => x.id === id); if (!b || !claimBank(b, k)) return;
+    const zone = document.querySelector(`.kv-drop.k-${k}`), zr = zone && zone.getBoundingClientRect();
+    if (fromRect && zr) { const fly = document.createElement("div"); fly.className = "kv-fly"; fly.textContent = b.emoji || "🏦";
+      Object.assign(fly.style, { left: fromRect.left + fromRect.width / 2 - 40 + "px", top: fromRect.top + fromRect.height / 2 - 40 + "px" }); document.body.appendChild(fly);
+      requestAnimationFrame(() => { fly.style.transform = `translate(${zr.left + zr.width / 2 - fromRect.left - fromRect.width / 2}px, ${zr.top + 40 - fromRect.top - fromRect.height / 2}px) scale(.4)`; fly.style.opacity = ".2"; });
+      setTimeout(() => fly.remove(), 650); }
+    V.sel = null; setTimeout(() => { drawVault(); const z = document.querySelector(`.kv-drop.k-${k}`); if (z) { z.classList.add("pop"); celebrate(z, "🏦", false); } }, 450);
+    toast(`🏦 ${b.title} is ${k}'s job`, 2500);
+  }
+  function vaultClick(e) {
+    const el = e.target.closest("[data-v],[data-vtab],[data-tile],[data-drop]"); if (!el || DRAG.moved) return;
+    if (el.dataset.v === "close") return closeVault();
+    if (el.dataset.vtab) { V.tab = el.dataset.vtab; V.sel = null; return drawVault(); }
+    if (el.dataset.tile && !el.classList.contains("gone")) { V.sel = V.sel === el.dataset.tile ? null : el.dataset.tile; return drawVault(); }
+    if (el.dataset.drop && V.sel) { const t = document.querySelector(`[data-tile="${CSS.escape(V.sel)}"]`); give(V.sel, el.dataset.drop, t && t.getBoundingClientRect()); }
+  }
+  // drag: the tile lifts and follows the finger; drop it on a kid's zone
+  const DRAG = { moved: false };
+  function vaultDown(e) {
+    const tile = e.target.closest(".kv-tile:not(.gone)"); if (!tile) return;
+    const r0 = tile.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY; let ghost = null; DRAG.moved = false;
+    const move = (ev) => { const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!ghost && Math.hypot(dx, dy) > 12) { DRAG.moved = true; ghost = tile.cloneNode(true); ghost.classList.add("kv-ghost"); Object.assign(ghost.style, { left: r0.left + "px", top: r0.top + "px", width: r0.width + "px", height: r0.height + "px" }); document.body.appendChild(ghost); tile.classList.add("lifted"); }
+      if (ghost) { ghost.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-8, Math.min(8, dx / 20))}deg) scale(1.05)`;
+        document.querySelectorAll(".kv-drop").forEach((z) => { const zr = z.getBoundingClientRect(); z.classList.toggle("over", ev.clientX > zr.left && ev.clientX < zr.right && ev.clientY > zr.top - 40 && ev.clientY < zr.bottom); }); } };
+    const up = (ev) => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+      if (!ghost) return; const hit = [...document.querySelectorAll(".kv-drop")].find((z) => z.classList.contains("over"));
+      const gr = ghost.getBoundingClientRect(); ghost.remove(); tile.classList.remove("lifted");
+      document.querySelectorAll(".kv-drop").forEach((z) => z.classList.remove("over"));
+      if (hit) give(tile.dataset.tile, hit.dataset.drop, gr); setTimeout(() => { DRAG.moved = false; }, 50); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   }
   function drawGoal(k) { const g = goalOf(k);
     sheet(`<h2>🎯 ${k}'s goals</h2>
@@ -497,7 +567,7 @@
     return `<header class="kx-head"><div class="kx-hello"><small>✅ ⭐</small><b>Chores</b><span>${trip ? "✈️ Trip mode: chores paused, streaks are safe" : new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</span></div></header>
       ${tabs()}
       <div class="kx-board${trip ? " paused" : ""}">${KIDS.map(kidCol).join("")}</div>
-      ${Speech ? `<div class="kx-bar one"><button class="kx-say" data-act="say"><span>🎤</span><b>Say “Nash is done with the dishes”</b></button></div>` : ""}`;
+      <div class="kx-bar"><button class="kx-say kx-vaultbtn" data-act="vault"><span>🏦</span><b>Chore Bank<small>${bank().filter(bankOpen).length} jobs waiting</small></b></button>${Speech ? `<button class="kx-say" data-act="say"><span>🎤</span><b>Say “Nash is done with the dishes”</b></button>` : ""}</div>`;
   }
   function kidCol(k) {
     const t = today(), trip = onTrip(t), list = chores(k, t), done = list.filter((c) => isDone(t, k, c)).length, tr = S.train[k] || { pts: 0, n: 0 }, mins = owedMinutes(k);
@@ -688,7 +758,7 @@
         ${kidsRows("chore").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "✅")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}${r.data && r.data.days ? (r.data.days.length === 1 ? ` · ${["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][r.data.days[0]]}` : " · school nights") : " · every day"} · ${isExtra(r) ? "💪 extra (optional)" : (WHEN.find(([w]) => w === whenOf(r)) || ["", ""])[1].replace(/^\S+\s/, "")}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-chore">＋ Add a chore</button>
         <h3>🏦 Chore Bank jobs</h3>
-        ${bank().map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🏦")}</span><b>${esc(r.title)}<small>starts at ⭐ ${r.stars}, now ⭐ ${bankValue(r)} (${bankDays(r)} days waiting)</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
+        ${bank().map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🏦")}</span><b>${esc(r.title)}<small>${(PERIODS.find((x) => x[0] === periodOf(r)) || [, "Daily"])[1]} · starts at ⭐ ${r.stars}, now ⭐ ${bankValue(r)} (${bankDays(r)} days waiting)</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-bank">＋ Add a Chore Bank job</button>
         <h3>Star numbers on the board</h3>
         <button class="kx-trip${HIDE_STARS ? "" : " on"}" data-act="hidestars"><span>⭐</span><b>${HIDE_STARS ? "Hidden<small>Kids see their own stars only in their shop. Tap to show numbers on the board.</small>" : "Showing<small>Tap to hide star numbers on the shared board</small>"}</b><i class="kx-switch"></i></button>
@@ -707,7 +777,7 @@
       ${Speech ? `<button class="mic" data-act="item-say"><span class="micdot">🎤</span><b>Tap and say it</b></button>` : ""}
       <div class="typed" id="kx-item" contenteditable="true" spellcheck="false" data-ph="${isChore ? "Feed the dog, empty the dishwasher…" : "Movie night, new squishy…"}">${esc(n.title || "")}</div>
       ${isBank ? "" : `<div class="label">For</div><div class="chips">${["Both", ...KIDS].map((k) => `<button class="chip-btn${n.kid === k ? " on" : ""}" data-nk="${k}">${k === "Both" ? "Both kids" : k}</button>`).join("")}</div>`}
-      <div class="label">${isBank ? "Starting stars (grows 1 a day while it waits)" : "Stars"}</div><div class="chips">${(isChore ? CHORE_STARS : PRICES).map((p) => `<button class="chip-btn${n.stars === p ? " on" : ""}" data-ns="${p}">⭐ ${p}</button>`).join("")}</div>
+      ${isBank ? `<div class="label">How often does the family need it?</div><div class="chips">${PERIODS.map(([id, l]) => `<button class="chip-btn${(n.period || "day") === id ? " on" : ""}" data-np="${id}">${l}</button>`).join("")}</div>` : ""}<div class="label">${isBank ? "Starting stars (grows while nobody takes it)" : "Stars"}</div><div class="chips">${(isChore ? CHORE_STARS : PRICES).map((p) => `<button class="chip-btn${n.stars === p ? " on" : ""}" data-ns="${p}">⭐ ${p}</button>`).join("")}</div>
       ${isChore ? `<div class="label">Type</div><div class="chips"><button class="chip-btn${!n.extra ? " on" : ""}" data-nx="0">Required (counts for all done)</button><button class="chip-btn${n.extra ? " on" : ""}" data-nx="1">💪 Extra (optional)</button></div>` : ""}
       ${isChore ? `<div class="label">Part of the day</div><div class="chips">${WHEN.map(([w, l]) => `<button class="chip-btn${n.when === w ? " on" : ""}" data-nw="${w}">${l}</button>`).join("")}</div>` : ""}
       ${isChore ? `<div class="label">Which days</div><div class="chips"><button class="chip-btn${!n.school ? " on" : ""}" data-nd="0">Every day</button><button class="chip-btn${n.school ? " on" : ""}" data-nd="1">School nights (Sun–Thu)</button></div>` : ""}
@@ -722,7 +792,8 @@
     if (d.kid) { setKid(d.kid); render(); return; }
     if (d.unchore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.unchore); if (c) undoSession(c, k); return; }
     if (d.chore) { const k = d.k || S.kid, c = jobs(k, today()).find((x) => x.id === d.chore); if (c) toggleChore(c, k, b); return; }
-    if (d.bank) { const k = d.k || S.kid, bk = bank().find((x) => x.id === d.bank); if (bk && bankOpen(bk)) claimBank(bk, k, b); return; }
+    if (d.bankdo) { const r = log().find((x) => x.id === d.bankdo); if (r) { if (r.status === "claimed") { put("stars", { ...r, status: "pending", day: today() }); celebrate(b, "🏦", true); toast(`🏦 Nice work, ${r.kid}! Mom or Dad will check it`, 3000); } else { put("stars", { ...r, status: "claimed" }); toast("Not done yet"); } refresh(); } return; }
+    if (d.bankback) { const r = log().find((x) => x.id === d.bankback); if (r) { put("stars", { ...r, status: "returned" }); toast(`↩ ${r.title} went back to the bank`); refresh(); } return; }
     if (d.goal) { S.kid = d.goal; drawGoal(d.goal); return; }
     if (d.road) { drawRoad(d.road); return; }
     if (d.bankok || d.bankno) { const r = log().find((x) => x.id === (d.bankok || d.bankno)); if (r) { put("stars", { ...r, status: d.bankok ? "ok" : "cancelled" }); if (d.bankok) celebrate(b, `+${r.stars}⭐`); toast(d.bankok ? `${r.kid}: +${r.stars} ⭐ for ${r.title}` : "Back in the bank"); refresh(); } return; }
@@ -750,6 +821,7 @@
     if (d.nd) { NEWITEM.school = d.nd === "1"; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.nx) { NEWITEM.extra = d.nx === "1"; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.nw) { NEWITEM.when = d.nw; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
+    if (d.np) { NEWITEM.period = d.np; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     if (d.ne) { NEWITEM.emoji = d.ne; NEWITEM.title = $("kx-item").textContent; drawAddItem(); return; }
     switch (d.act) {
       case "parents": S.parents = true; render(); break;
@@ -774,6 +846,7 @@
       case "wish-say": listen((t) => { $("kx-wish").textContent = t.replace(/^(i want|i wish for|i'd like|can i (get|have))\s+/i, ""); }, b); break;
       case "item-say": listen((t) => { $("kx-item").textContent = t; }, b); break;
       case "add-chore": Object.assign(NEWITEM, { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, extra: false, when: "afternoon", title: "" }); drawAddItem(); break;
+      case "vault": V.tab = "day"; V.sel = null; drawVault(); break;
       case "add-bank": Object.assign(NEWITEM, { kind: "bank", kid: "Both", emoji: "🧹", stars: 3, school: false, title: "" }); drawAddItem(); break;
       case "hidestars": { HIDE_STARS = !HIDE_STARS; const r = setup().find((x) => x.id === "meta:rules");
         put("kid_setup", r ? { ...r, data: { ...(r.data || {}), hideStars: HIDE_STARS } } : { id: "meta:rules", kind: "meta", kid: "Both", title: "Star rules", emoji: null, stars: null, data: { hideStars: HIDE_STARS }, removed: false, sort: 0 });
@@ -785,7 +858,7 @@
       case "add-reward": Object.assign(NEWITEM, { kind: "reward", kid: "Both", emoji: "🎁", stars: 10, school: false, title: "" }); drawAddItem(); break;
       case "save-item": {
         const title = $("kx-item").textContent.trim(); if (!title) return toast("Say or type what it is");
-        const n = NEWITEM; if (n.kind === "bank") { put("kid_setup", { id: `bank:${Date.now()}`, kind: "bank", kid: "Both", title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: { since: today() }, removed: false, sort: 50 }); closeSheet(); toast(`Added ${title} to the Chore Bank ✓`); refresh(); break; }
+        const n = NEWITEM; if (n.kind === "bank") { put("kid_setup", { id: `bank:${Date.now()}`, kind: "bank", kid: "Both", title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: { since: today(), period: n.period || "day" }, removed: false, sort: 50 }); closeSheet(); toast(`Added ${title} to the Chore Bank ✓`); refresh(); break; }
         put("kid_setup", { id: `${n.kind}:${Date.now()}`, kind: n.kind, kid: n.kid, title: title[0].toUpperCase() + title.slice(1), emoji: n.emoji, stars: n.stars, data: n.kind === "chore" ? { ...(n.school ? { days: SCHOOL_NIGHTS } : {}), when: n.when, ...(n.extra ? { extra: true } : {}) } : null, removed: false, sort: 50 });
         closeSheet(); toast(`Added ${title} ✓`); refresh(); break;
       }
@@ -804,7 +877,7 @@
     S.open = true; $("kx").hidden = false; render();
     if (!S.loaded) load(); else { loadTraining().then(refresh); }
   }
-  function close() { S.open = false; if ($("kx")) $("kx").hidden = true; closeSheet(); if (rec) { try { rec.stop(); } catch (e) {} } }
+  function close() { const vv = $("kx-vault"); if (vv) vv.hidden = true; S.open = false; if ($("kx")) $("kx").hidden = true; closeSheet(); if (rec) { try { rec.stop(); } catch (e) {} } }
   window.HubApps = Object.assign(window.HubApps || {}, {
     stars: { open, close, isOpen: () => S.open },
     // home-screen person chips: chores done today (Skylight-style "2/6") + stars

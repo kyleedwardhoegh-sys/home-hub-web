@@ -206,3 +206,36 @@
 .kx-roadlist div { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: #ffffff10; font-size: 20px; }
 .kx-roadlist div.on { background: #34c75933; } .kx-roadlist b { width: 64px; text-align: center; }
 @media (max-width: 760px) { .kx-road svg { height: 48px; } .kx-road b { font-size: 13px; } .kx-road small { font-size: 11px; } .kx-goal b { font-size: 13px; } .kx-goal small { font-size: 11px; } }
+
+/* Chore Bank vault (2026-12-12): tiles you slide onto a kid */
+.kx-vaultbtn span { background: linear-gradient(180deg, #ffd60a, #f5a623) !important; }
+.kx-vaultbtn b small { display: block; font-size: 15px; color: #ffd60acc; }
+.kx-vault { position: fixed; inset: 0; z-index: 60; background: #0b0e1ae8; backdrop-filter: blur(8px); display: flex; touch-action: none; }
+.kx-vault[hidden] { display: none; }
+.kv-in { flex: 1; display: flex; flex-direction: column; padding: 28px 22px 22px; gap: 14px; min-height: 0; }
+.kv-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+.kv-head b { font-size: 40px; color: #ffd60a; } .kv-head small { grid-column: 1; font-size: 17px; color: #ffffffbb; }
+.kv-x { grid-row: 1 / 3; grid-column: 2; width: 72px; height: 72px; border-radius: 50%; border: none; background: #ffffff1f; color: #fff; font-size: 30px; }
+.kv-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.kv-tabs button { height: 72px; border-radius: 22px; border: 2px solid #ffffff22; background: #ffffff0f; color: #fff; font-size: 22px; font-weight: 800; }
+.kv-tabs button.on { background: #ffd60a; color: #1a1300; border-color: #ffd60a; }
+.kv-tabs em { font-style: normal; margin-left: 8px; font-size: 16px; padding: 2px 9px; border-radius: 12px; background: #00000033; }
+.kv-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: start; touch-action: pan-y; }
+.kv-tile { position: relative; border-radius: 24px; padding: 14px 12px 12px; min-height: 178px; background: linear-gradient(160deg, #3a2f12, #241d0b); border: 2px solid #ffd60a66;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; touch-action: none; transition: transform .15s, opacity .2s; box-shadow: 0 6px 18px #0006; }
+.kv-tile i { font-style: normal; font-size: 50px; line-height: 1.1; } .kv-tile b { font-size: 18px; line-height: 1.15; } .kv-tile small { font-size: 13px; color: #ffffffaa; line-height: 1.2; }
+.kv-tile em { position: absolute; top: 8px; right: 10px; font-style: normal; font-size: 16px; letter-spacing: -4px; }
+.kv-tile.sel { transform: scale(1.04); border-color: #ffd60a; box-shadow: 0 0 0 4px #ffd60a88, 0 10px 24px #0008; }
+.kv-tile.lifted { opacity: .25; }
+.kv-tile.gone { background: #ffffff0a; border: 2px dashed #ffffff22; opacity: .55; filter: grayscale(.7); }
+.kv-tile.gone.k-Nellie small { color: #ff9ccc; } .kv-tile.gone.k-Nash small { color: #7fd1ff; }
+.kv-ghost { position: fixed; z-index: 80; pointer-events: none; margin: 0; box-shadow: 0 24px 50px #000a; border-color: #ffd60a; }
+.kv-empty { grid-column: 1 / -1; text-align: center; font-size: 22px; color: #ffffffbb; padding: 30px 0; }
+.kv-drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kv-drop { min-height: 190px; border-radius: 26px; padding: 14px 16px; border: 3px dashed; transition: transform .15s, background .15s; }
+.kv-drop.k-Nellie { border-color: #e64f8f; background: #e64f8f22; } .kv-drop.k-Nash { border-color: #2f8fdc; background: #2f8fdc22; }
+.kv-drop.over { transform: scale(1.04); border-style: solid; } .kv-drop.k-Nellie.over { background: #e64f8f66; } .kv-drop.k-Nash.over { background: #2f8fdc66; }
+.kv-drop.pop { animation: kvpop .5s; } @keyframes kvpop { 40% { transform: scale(1.07); } }
+.kv-drop b { display: block; font-size: 24px; margin-bottom: 6px; } .kv-drop ul { margin: 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.5; }
+.kv-drop li.none { color: #ffffff88; font-style: italic; }
+.kv-fly { position: fixed; z-index: 90; width: 80px; height: 80px; font-size: 64px; display: grid; place-items: center; pointer-events: none; transition: transform .6s cubic-bezier(.5,-.3,.6,1), opacity .6s; }
