@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family meeting · Home Hub</title>
+<style>
+:root{--bg:#0f1115;--card:#1a1e26;--line:#2a303c;--txt:#eef1f6;--dim:#9aa3b2;--nash:#3b8bff;--nellie:#ff5fa8;--logan:#b58cff;--kyle:#3ccf91;--claude:#e8a33d}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:18px/1.35 system-ui,Segoe UI,sans-serif;-webkit-user-select:none;user-select:none}
+header{position:sticky;top:0;background:var(--bg);padding:14px 18px 8px;z-index:5;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}.top h1{font-size:20px;margin:0;flex:1}.live{font-size:14px;color:var(--dim)}
+.dots{display:flex;gap:6px;margin-top:10px;overflow-x:auto;padding-bottom:4px}
+.dot{flex:0 0 auto;padding:8px 12px;border-radius:20px;background:var(--card);color:var(--dim);font-size:14px;border:none}
+.dot.on{background:var(--txt);color:#000;font-weight:600}.dot.has{box-shadow:inset 0 0 0 2px var(--kyle)}
+main{padding:18px}
+.sec{color:var(--dim);font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.q{font-size:30px;font-weight:700;margin:6px 0 4px}.hint{color:var(--dim);font-size:17px;margin-bottom:14px}
+.claude{background:#2a2213;border:1px solid var(--claude);border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:19px;white-space:pre-wrap}
+.claude b{color:var(--claude)}
+.ppl{display:grid;gap:12px}
+.p{background:var(--card);border-radius:18px;padding:14px 16px;border-left:8px solid var(--c);min-height:86px}
+.p h3{margin:0 0 6px;font-size:22px;color:var(--c);display:flex;align-items:center;gap:10px}
+.p .ans{font-size:19px;white-space:pre-wrap;color:var(--txt)}.p .ans.empty{color:var(--dim);font-style:italic}
+.p .saved{margin-left:auto;font-size:13px;color:var(--dim);font-weight:400}
+.votes{display:flex;gap:10px;margin-top:6px}
+.v{flex:1;height:64px;border-radius:14px;border:2px solid var(--line);background:#12151b;color:var(--txt);font-size:28px}
+.v.on{background:var(--c);border-color:var(--c)}
+.nav{position:sticky;bottom:0;display:flex;gap:12px;padding:12px 18px 18px;background:linear-gradient(transparent,var(--bg) 30%)}
+.nav button{flex:1;height:76px;border-radius:20px;border:none;font-size:24px;font-weight:700;background:var(--card);color:var(--txt)}
+.nav .next{background:var(--txt);color:#000}
+#ed{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;padding-top:60px;z-index:20}
+#ed.on{display:flex}
+.box{width:92%;background:var(--card);border-radius:22px;padding:18px;border-top:10px solid var(--c)}
+.box h2{margin:0 0 4px;color:var(--c)}.box .bq{color:var(--dim);margin-bottom:10px}
+textarea{width:100%;min-height:260px;border-radius:14px;border:1px solid var(--line);background:#0b0d11;color:var(--txt);font:22px/1.4 system-ui;padding:14px;-webkit-user-select:text;user-select:text}
+.row{display:flex;gap:12px;margin-top:12px}.row button{flex:1;height:76px;border-radius:18px;border:none;font-size:22px;font-weight:700}
+.mic{background:#22324d;color:#fff}.mic.rec{background:#c0392b;animation:p 1s infinite}@keyframes p{50%{opacity:.6}}
+.done{background:var(--c);color:#000}.cancel{background:#2a303c;color:#fff;flex:.6!important}
+</style></head><body>
+<header><div class="top"><h1>🏠 Home Hub family meeting</h1><span class="live" id="live">connecting…</span></div><div class="dots" id="dots"></div></header>
+<main id="main"></main>
+<div class="nav"><button id="prev">◀ Back</button><button class="next" id="next">Next ▶</button></div>
+<div id="ed"><div class="box"><h2 id="edWho"></h2><div class="bq" id="edQ"></div><textarea id="ta" placeholder="Talk (🎤) or type…"></textarea>
+<div class="row"><button class="cancel" id="cx">Cancel</button><button class="mic" id="mic">🎤 Talk</button><button class="done" id="ok">Save ✓</button></div></div></div>
+<script>
+// Live meeting page: answers go to Supabase quiz_answers (deck = DECK), so Claude can read them during the meeting
+// and post replies back (person = 'Claude'), which show on the matching card. Poll every 4 s.
+const SB_URL="https://xfnxjkstiwnrshprnzsz.supabase.co",SB_KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg";
+const qs=new URLSearchParams(location.search),DECK="meeting-"+(qs.get("d")||"2026-12-12");
+const PEOPLE=[["Nash","Nash","--nash"],["Nellie","Nellie","--nellie"],["Logan","Mom","--logan"],["Kyle","Dad","--kyle"]];
+const S=(sec,id,q,hint,type)=>({sec,id,q,hint:hint||"",type:type||"text"});
+const STEPS=[
+ S("Start","start","Welcome! What do you hope comes out of today?","Kids answer first. One sentence each."),
+ S("1 · Claude's report","report-surprise","What surprised you in the numbers?","887 stars earned, 0 spent, 0 all-done days. Nellie 60%, Nash 45% of chores."),
+ S("1 · Claude's report","report-fair","Do the numbers feel fair and true?","Anything the hub got wrong about your two weeks?"),
+ S("2 · Likes & dislikes","likes","What do you LIKE about Home Hub?","Favorite part. What would you miss if it went away?"),
+ S("2 · Likes & dislikes","dislikes","What DON'T you like?","Annoying, unfair, too many taps, more work? No defending yet."),
+ S("2 · Likes & dislikes","shop","Why hasn't anyone bought anything yet?","Nellie: what about Read? Nash: what about Shower?"),
+ S("Break","break","☕ Break: 5 minutes","Snacks and stretch. Tap Next when you're back.","none"),
+ S("3 · Flourishing","flourish","Our family is flourishing when…","One sentence each. Write it before anyone shares."),
+ S("3 · Roles","role","My role in helping our family flourish is…","And one role you'd like someone else to play."),
+ S("3 · Goals","goals","My goals: next month · next few years","School, sports, faith, fun, anything."),
+ S("3 · Goals","easy","Easy for me without a reward","These are just who we are. No stars needed."),
+ S("3 · Goals","hard","Hard to keep doing without something extra","Only this list should earn stars."),
+ S("3 · Goals","prizes","Prizes or rewards that would really help","Things, experiences, time with someone, screen time…"),
+ S("4 · Suggestions","suggest","My ideas for the next Home Hub","Add, change, stop doing."),
+ ...[["d-shop","Each kid buys something from the shop today"],["d-price","Keep 10 ⭐ = $1? (balances stay at the old rate)"],
+     ["d-alldone","\"All done\" counts at 80% of chores"],["d-windows","Evening chores open at 5 PM; teeth AM and PM"],
+     ["d-sunday","Sunday 10-minute review with a weekly report"],["d-honest","Try a spot-check bonus + honesty bonus for 2 weeks"],
+     ["d-graduate","Habit graduation: 25 of 30 days = badge, leaves the paid list"],["d-weekend","Shorter, different weekend chore list"],
+     ["d-mom","Mom co-owns the rules and the shop"],["d-pause","Pause new features until the basics work 2 weeks"],
+     ["d-season2","Season 2 after Florida: family goal jar + new prizes"]].map(([id,q],i)=>S("4 · Decide ("+(i+1)+" of 11)",id,q,"Everyone votes. Tap a name to add a note or the final decision.","vote")),
+ S("Wrap-up","wrap","Who does what, and when do we meet next?","Read the decisions back. Name an owner for each."),
+];
+let i=Math.max(0,STEPS.findIndex(s=>s.id===qs.get("step"))),data={},editing=null,lastOk=0;
+const $=id=>document.getElementById(id);
+const key=(card,p)=>DECK+"|"+card+"|"+p;
+async function load(){try{const r=await fetch(`${SB_URL}/rest/v1/quiz_answers?deck=eq.${DECK}&select=card,person,rating,note,updated_at`,{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+ if(!r.ok)throw 0;const rows=await r.json();const nd={};rows.forEach(x=>nd[x.card+"|"+x.person]=x);
+ const changed=JSON.stringify(nd)!==JSON.stringify(data);data=nd;lastOk=Date.now();$("live").textContent="● live";if(changed&&!editing)render()}catch(e){$("live").textContent="offline, retrying"}}
+async function save(card,p,fields){const row={id:key(card,p),deck:DECK,card,person:p,skipped:false,...fields};
+ data[card+"|"+p]={...(data[card+"|"+p]||{}),...row,updated_at:new Date().toISOString()};render();
+ try{await fetch(`${SB_URL}/rest/v1/quiz_answers?on_conflict=id`,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(row)});$("live").textContent="● saved"}
+ catch(e){$("live").textContent="save failed, tap again"}}
+const esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function render(){const s=STEPS[i];
+ $("dots").innerHTML=STEPS.map((x,j)=>`<button class="dot ${j===i?"on":""} ${PEOPLE.some(([p])=>data[x.id+"|"+p])?"has":""}" data-j="${j}">${j+1}</button>`).join("");
+ const cl=data[s.id+"|Claude"],gen=data["live|Claude"];
+ let h=`<div class="sec">${esc(s.sec)}</div><div class="q">${esc(s.q)}</div><div class="hint">${esc(s.hint)}</div>`;
+ if(gen&&gen.note)h+=`<div class="claude"><b>Claude:</b> ${esc(gen.note)}</div>`;
+ if(cl&&cl.note)h+=`<div class="claude"><b>Claude:</b> ${esc(cl.note)}</div>`;
+ if(s.type!=="none"){h+=`<div class="ppl">`+PEOPLE.map(([p,n,c])=>{const a=data[s.id+"|"+p]||{};
+  const votes=s.type==="vote"?`<div class="votes">${[[10,"👍"],[5,"🤷"],[1,"👎"]].map(([v,e])=>`<button class="v ${a.rating===v?"on":""}" data-vote="${p}|${v}">${e}</button>`).join("")}</div>`:"";
+  return `<div class="p" style="--c:var(${c})" data-p="${p}"><h3>${n}${a.updated_at?'<span class="saved">saved ✓</span>':""}</h3>${votes}<div class="ans ${a.note?"":"empty"}">${a.note?esc(a.note):(s.type==="vote"?"Tap here for a note":"Tap to answer")}</div></div>`}).join("")+`</div>`;
+  if(s.type==="vote"){const f=data[s.id+"|Family"]||{};h+=`<div class="p" style="--c:var(--claude);margin-top:12px" data-p="Family"><h3>✅ Family decision</h3><div class="ans ${f.note?"":"empty"}">${f.note?esc(f.note):"Tap to write what we decided"}</div></div>`}}
+ $("main").innerHTML=h;$("prev").style.visibility=i?"visible":"hidden";$("next").textContent=i===STEPS.length-1?"Done ✓":"Next ▶";
+ const d=$("dots").children[i];d&&d.scrollIntoView({inline:"center",block:"nearest"});
+ history.replaceState(null,"","?"+new URLSearchParams({...Object.fromEntries(qs),step:s.id}))}
+$("main").addEventListener("click",e=>{const v=e.target.closest("[data-vote]");const s=STEPS[i];
+ if(v){const [p,r]=v.dataset.vote.split("|");const cur=data[s.id+"|"+p]||{};save(s.id,p,{rating:cur.rating===+r?null:+r,note:cur.note||null});return}
+ const c=e.target.closest("[data-p]");if(!c)return;const p=c.dataset.p,n=(PEOPLE.find(x=>x[0]===p)||[p,p==="Family"?"Family decision":p])[1];
+ editing={card:s.id,p};$("ed").style.setProperty("--c",getComputedStyle(c).getPropertyValue("--c"));$("edWho").textContent=n;$("edQ").textContent=s.q;
+ $("ta").value=(data[s.id+"|"+p]||{}).note||"";$("ed").classList.add("on");$("ta").focus()});
+$("dots").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b){i=+b.dataset.j;render();scrollTo(0,0)}});
+$("prev").onclick=()=>{if(i>0){i--;render();scrollTo(0,0)}};$("next").onclick=()=>{if(i<STEPS.length-1){i++;render();scrollTo(0,0)}};
+function close(){stopMic();editing=null;$("ed").classList.remove("on");render()}
+$("cx").onclick=close;
+$("ok").onclick=()=>{const {card,p}=editing,cur=data[card+"|"+p]||{};const t=$("ta").value.trim();close();save(card,p,{note:t||null,rating:cur.rating??null})};
+// voice: Web Speech (Edge/Chrome); appends to the box
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function stopMic(){if(rec){rec.onend=null;rec.stop();rec=null}$("mic").classList.remove("rec");$("mic").textContent="🎤 Talk"}
+if(!SR)$("mic").style.display="none";
+$("mic").onclick=()=>{if(rec){stopMic();return}rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;
+ const base=$("ta").value?$("ta").value.replace(/\s*$/," "):"";let fin="";
+ rec.onresult=e=>{let tmp="";for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;e.results[k].isFinal?fin+=t+" ":tmp+=t}$("ta").value=base+fin+tmp};
+ rec.onend=()=>stopMic();rec.onerror=()=>stopMic();rec.start();$("mic").classList.add("rec");$("mic").textContent="⏹ Stop"};
+render();load();setInterval(load,4000);
+</script></body></html>
