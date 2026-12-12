@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mom mic · Home Hub</title>
+<style>
+:root{--bg:#120f1c;--card:#1f1a2e;--line:#352d4a;--txt:#f3effa;--dim:#a79fbb;--mom:#b58cff;--dad:#3ccf91;--claude:#e8a33d}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:20px/1.4 system-ui,Segoe UI,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+main{max-width:760px;margin:0 auto;padding:28px 22px 120px}
+h1{font-size:40px;margin:0}.sub{color:var(--dim);margin:6px 0 18px}
+.who{display:flex;gap:12px;margin-bottom:18px}.who button{flex:1;height:68px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--txt);font-size:22px;font-weight:700}
+.who button.on{background:var(--c);border-color:var(--c);color:#100}
+#mic{display:block;width:240px;height:240px;margin:6px auto 14px;border-radius:50%;border:none;background:radial-gradient(circle at 35% 30%,#d4b8ff,var(--c));color:#1a0f2e;font-size:90px;box-shadow:0 0 0 10px #ffffff10,0 20px 50px #0008}
+#mic.rec{background:radial-gradient(circle at 35% 30%,#ff9a8f,#e0392b);animation:p 1.2s infinite}@keyframes p{50%{box-shadow:0 0 0 26px #e0392b33,0 20px 50px #0008}}
+.hint{text-align:center;color:var(--dim);font-size:18px;margin-bottom:12px}
+textarea{width:100%;min-height:170px;border-radius:18px;border:1px solid var(--line);background:#0b0912;color:var(--txt);font:22px/1.45 system-ui;padding:16px;-webkit-user-select:text;user-select:text}
+.row{display:flex;gap:12px;margin-top:12px}.row button{flex:1;height:80px;border-radius:22px;border:none;font-size:24px;font-weight:800}
+.clear{background:#2b2440;color:#fff;flex:.5!important}.send{background:var(--c);color:#100}.send:disabled{opacity:.4}
+h2{font-size:22px;margin:30px 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.req{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:12px;border-left:8px solid var(--c)}
+.req .t{font-size:20px}.req .m{font-size:14px;color:var(--dim);margin-top:4px}
+.st{display:inline-block;font-size:14px;font-weight:700;padding:2px 10px;border-radius:10px;background:#ffffff1a;margin-left:6px}
+.st.working{background:#2f6fdc55}.st.done{background:#34c75955}.st.question{background:#e8a33d66}.st.failed{background:#e0392b66}
+.reply{margin-top:10px;padding:10px 12px;border-radius:14px;background:#2a2213;border:1px solid var(--claude);font-size:18px;white-space:pre-wrap}.reply b{color:var(--claude)}
+.back{position:fixed;left:16px;bottom:16px;height:64px;padding:0 22px;border-radius:22px;border:none;background:#2b2440;color:#fff;font-size:20px;font-weight:700}
+</style></head><body>
+<main>
+<h1>🎙️ <span id="title">Mom mic</span></h1>
+<div class="sub">Tell Claude how the Home Hub should change: chores, the Chore Bank, rewards, anything. Claude makes the change and answers here.</div>
+<div class="who" id="who"></div>
+<button id="mic" aria-label="Talk">🎙️</button>
+<div class="hint" id="hint">Tap the mic and talk. Tap again when you're done.</div>
+<textarea id="ta" placeholder="Example: Put cleaning the basement in the monthly Chore Bank for 15 stars, and take dusting out of the weekly bank."></textarea>
+<div class="row"><button class="clear" id="clr">Clear</button><button class="send" id="send">Send to Claude ➤</button></div>
+<h2>Your requests</h2><div id="list"><div class="m">Loading…</div></div>
+</main>
+<button class="back" onclick="history.length>1?history.back():location.href='../?kiosk=1'">‹ Back</button>
+<script>
+// Mom mic (Kyle 2026-12-12): a request spoken here goes to Supabase quiz_answers (deck 'claude', card = status).
+// hub-v2 mom-mic-worker.pyw on the closet PC picks up card 'new', runs Claude Code in the Home Hub workspace,
+// and Claude posts its answer as row '<id>|reply' (person 'Claude'). This page polls and shows both.
+const SB="https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers",KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg";
+const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
+const q=new URLSearchParams(location.search),PEOPLE=[["Logan","Mom","--mom"],["Kyle","Dad","--dad"]];
+let who=q.get("who")==="Kyle"?"Kyle":"Logan";
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function setWho(w){who=w;const p=PEOPLE.find(x=>x[0]===w);document.documentElement.style.setProperty("--c",`var(${p[2]})`);$("title").textContent=p[1]+" mic";
+ $("who").innerHTML=PEOPLE.map(([id,n,c])=>`<button class="${id===w?"on":""}" style="--c:var(${c})" data-w="${id}">${n}</button>`).join("")}
+$("who").onclick=e=>{const b=e.target.closest("[data-w]");if(b)setWho(b.dataset.w)};setWho(who);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function stop(){if(rec){rec.onend=null;try{rec.stop()}catch(e){}rec=null}$("mic").classList.remove("rec");$("hint").textContent="Tap the mic to add more, or Send."}
+$("mic").onclick=()=>{if(!SR){$("hint").textContent="Voice isn't available here. Type it instead.";$("ta").focus();return}
+ if(rec)return stop();rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;
+ const base=$("ta").value?$("ta").value.replace(/\s*$/," "):"";let fin="";
+ rec.onresult=e=>{let tmp="";for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;e.results[k].isFinal?fin+=t+" ":tmp+=t}$("ta").value=base+fin+tmp};
+ rec.onend=stop;rec.onerror=stop;rec.start();$("mic").classList.add("rec");$("hint").textContent="Listening… tap again when you're done."};
+$("clr").onclick=()=>{stop();$("ta").value=""};
+$("send").onclick=async()=>{stop();const text=$("ta").value.trim();if(!text)return $("hint").textContent="Say or type what you'd like changed first.";
+ $("send").disabled=true;const id="req|"+Date.now();
+ try{const r=await fetch(SB,{method:"POST",headers:{...H,Prefer:"return=minimal"},body:JSON.stringify({id,deck:"claude",card:"new",person:who,skipped:false,note:text})});
+  if(!r.ok)throw 0;$("ta").value="";$("hint").textContent="✓ Sent! Claude is on it. The answer shows below in a few minutes.";load()}
+ catch(e){$("hint").textContent="Couldn't send. Check the internet and try again."}finally{$("send").disabled=false}};
+const LABEL={new:"waiting",working:"Claude is working…",done:"done ✓",question:"Claude has a question",failed:"didn't work"};
+async function load(){try{const rows=await (await fetch(SB+"?deck=eq.claude&select=id,card,person,note,updated_at&order=updated_at.desc&limit=60",{headers:H})).json();
+ const rep=Object.fromEntries(rows.filter(r=>r.card==="reply").map(r=>[r.id.replace(/\|reply$/,""),r]));
+ const reqs=rows.filter(r=>r.card!=="reply").sort((a,b)=>b.id.localeCompare(a.id)).slice(0,12);
+ $("list").innerHTML=reqs.map(r=>{const p=PEOPLE.find(x=>x[0]===r.person)||[r.person,r.person,"--mom"],t=new Date(+r.id.split("|")[1]);
+  return `<div class="req" style="--c:var(${p[2]})"><div class="t">${esc(r.note)}</div><div class="m">${p[1]} · ${t.toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"})}<span class="st ${r.card}">${LABEL[r.card]||r.card}</span></div>${rep[r.id]?`<div class="reply"><b>Claude:</b> ${esc(rep[r.id].note)}</div>`:""}</div>`}).join("")||`<div class="m">Nothing yet. Tap the mic!</div>`}
+ catch(e){}}
+load();setInterval(load,5000);
+</script>
+<script src="/track.js" defer></script>
+</body></html>

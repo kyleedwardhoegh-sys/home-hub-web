@@ -239,3 +239,9 @@
 .kv-drop b { display: block; font-size: 24px; margin-bottom: 6px; } .kv-drop ul { margin: 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.5; }
 .kv-drop li.none { color: #ffffff88; font-style: italic; }
 .kv-fly { position: fixed; z-index: 90; width: 80px; height: 80px; font-size: 64px; display: grid; place-items: center; pointer-events: none; transition: transform .6s cubic-bezier(.5,-.3,.6,1), opacity .6s; }
+/* Mom mic (2026-12-12): spoken requests go to Claude Code, not the hub */
+.kx-mommic { display: flex; align-items: center; gap: 16px; margin: 6px 0 14px; padding: 16px 18px; border-radius: 26px; text-decoration: none; color: #fff;
+  background: linear-gradient(160deg, #7a4fd6, #4b2c93); box-shadow: 0 8px 22px #0006; }
+.kx-mommic span { width: 72px; height: 72px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: #ffffff2a; }
+.kx-mommic b { font-size: 26px; } .kx-mommic small { display: block; font-size: 15px; font-weight: 600; color: #ffffffcc; }
+.kv-mic { grid-column: 1; justify-self: start; margin-top: 8px; padding: 10px 16px; border-radius: 18px; background: #7a4fd6; color: #fff; text-decoration: none; font-size: 17px; font-weight: 700; }

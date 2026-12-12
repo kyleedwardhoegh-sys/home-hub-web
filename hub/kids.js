@@ -507,7 +507,7 @@
     const jobs = bank().filter((b) => periodOf(b) === V.tab && bankOpen(b));
     const taken = bank().filter((b) => periodOf(b) === V.tab && !bankOpen(b));
     v.innerHTML = `<div class="kv-in">
-      <header class="kv-head"><b>🏦 Chore Bank</b><small>Jobs the family needs done. Slide one onto your name. 🔥 = it's been waiting, so it's worth more.</small><button class="kv-x" data-v="close">✕</button></header>
+      <header class="kv-head"><b>🏦 Chore Bank</b><small>Jobs the family needs done. Slide one onto your name. 🔥 = it's been waiting, so it's worth more.</small><button class="kv-x" data-v="close">✕</button><a class="kv-mic" href="mic/?who=Logan${KIOSK ? "&kiosk=1" : ""}">🎙️ Mom mic: change the bank</a></header>
       <nav class="kv-tabs">${PERIODS.map(([id, l]) => { const n = bank().filter((b) => periodOf(b) === id && bankOpen(b)).length; return `<button class="${V.tab === id ? "on" : ""}" data-vtab="${id}">${l}<em>${n}</em></button>`; }).join("")}</nav>
       <div class="kv-grid">${jobs.map((b) => `<div class="kv-tile${V.sel === b.id ? " sel" : ""}" data-tile="${esc(b.id)}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${esc((b.data && b.data.why) || "")}</small><em>${"🔥".repeat(flames(b))}</em></div>`).join("") || `<p class="kv-empty">All ${(PERIODS.find((x) => x[0] === V.tab) || [, ""])[1].toLowerCase()} jobs are taken 🎉</p>`}
         ${taken.map((b) => { const r = bankNow(b); return `<div class="kv-tile gone k-${r.kid}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${r.status === "claimed" ? `${r.kid} is on it` : `Done by ${r.kid} ✓`}</small></div>`; }).join("")}</div>
@@ -735,6 +735,7 @@
         <div class="kx-big sm">${KIDS.map((k) => `<div><b>⭐ ${balance(k)}</b><small>${k} · 🔥${streak(k)}</small></div>`).join("")}</div></header>
       ${tabs()}
       <div class="kx-scroll kx-par">
+        <a class="kx-mommic" href="mic/?who=Logan${KIOSK ? "&kiosk=1" : ""}"><span>🎙️</span><b>Mom mic<small>Tell Claude what to change: chores, the Chore Bank, rewards, anything</small></b></a>
         <h3>To hand out ${owed.length ? `<em class="kx-red">${owed.length}</em>` : ""}</h3>
         ${owed.length ? owed.map((r) => `<div class="kx-prow"><span>${esc((rw(r) || {}).emoji || "🎁")}</span><b>${esc(r.kid)}: ${esc(r.title)}<small>${parse(r.day).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · ⭐ ${-r.stars}</small></b>
           <button class="kx-pbtn go" data-given="${esc(r.id)}">Given ✓</button><button class="kx-pbtn" data-refund="${esc(r.id)}">Refund</button></div>`).join("") : `<p class="kx-none">Nothing owed 👍</p>`}
