@@ -359,7 +359,7 @@ function renderRun(tKey){
   const c=document.createElement('div'); c.className='card'+(doneToday?' done':'');
   c.innerHTML=`<div class="info"><div class="name">Session ${n} <small style="font-weight:600;color:#888">of 24</small></div>
     <div class="dose">${plan}</div>
-    <span class="tag">${doneToday ? (last.pain?'Done today · sore, so next time repeats the session before':'✓ Done today · next run in 2 days') : restDay ? 'Rest day: low-impact cross-training is OK' : 'Run day'}</span>
+    <span class="tag">${doneToday ? (last.pain?'Done today · sore, so next time repeats the session before':'✓ Done today · next run in 2 days') : restDay ? 'Rest day: low-impact cross-training is OK' : 'Run day · worth 20 ⭐'}</span>
     <div class="how" style="display:block">Warm up 5 min first and cool down 5 min after. Pain over 4 out of 10, or it didn't feel OK? Tap the second button: the next run day goes back one session.</div>
     <div class="runbtns" id="runbtns"></div></div>`;
   const box=c.querySelector('#runbtns');

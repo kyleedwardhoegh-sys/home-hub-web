@@ -98,7 +98,8 @@
   // Kyle 2026-11-29: training pays stars directly (each Training Hub set = its points in stars), no daily cap
   let TRAIN_STARS_PER_SET = 1;    // stars per Training Hub point (every set is 1 point today)
   // Nellie's knee PT (Kyle 2026-11-28, launch): every check on her Knee Cup (/knee/, table knee_log) is +1 star, up to 8 a day
-  const PT_KID = "Nellie"; let PT_STARS = 1;   // stars per knee PT set (each set its own check, 2026-12-01), no cap (Kyle 2026-11-29)
+  const PT_KID = "Nellie"; let PT_STARS = 1;
+  let RUN_STARS = 20;   // Kyle 2026-12-13: a return-to-run session (walk/run intervals) is worth 20 stars (meta:rules runStars)   // stars per knee PT set (each set its own check, 2026-12-01), no cap (Kyle 2026-11-29)
   const PRICES = [5, 10, 15, 25, 50, 60, 100, 150, 200, 300];
   const CHORE_STARS = [1, 2, 3, 5, 10, 20, 30];   // Kyle 2026-11-27: wide range, up to ~30 for huge jobs
   const BONUS = [-1, 1, 3, 5, 10, 20, 30];
@@ -161,7 +162,7 @@
     if (setup) S.server.kid_setup = setup;
     const rules = setup && setup.find((r) => r.id === "meta:rules"), rd = (rules && rules.data) || {};
     const num = (v, d) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
-    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); if (typeof rd.hideStars === "boolean") HIDE_STARS = rd.hideStars; if (typeof rd.bankValues === "boolean") BANK_VALUES = rd.bankValues; TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS);
+    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); if (typeof rd.hideStars === "boolean") HIDE_STARS = rd.hideStars; if (typeof rd.bankValues === "boolean") BANK_VALUES = rd.bankValues; TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS); RUN_STARS = num(rd.runStars, RUN_STARS);
     if (log) S.server.stars = log;
     S.totals = totals ? Object.fromEntries(totals.map((t) => [t.kid, t])) : null;
     if (setup && !setup.some((r) => r.id === "meta:seeded")) {
@@ -318,7 +319,8 @@
     const t = today();
     const [sets, pt] = await Promise.all([HubData.rows("set_log", `day=eq.${t}&done=eq.true&set_no=gt.0&select=player,points`), HubData.rows("knee_log", `day=eq.${t}&done=eq.true&select=key`)]);
     if (pt) {
-      const n = new Set(pt.map((x) => x.key).filter((k) => !/\|runpain\|/.test(k))).size, stars = n * PT_STARS, id = `${t}|${PT_KID}|pt`, cur = row(id);
+      const keys = [...new Set(pt.map((x) => x.key).filter((k) => !/\|runpain\|/.test(k)))], runs = keys.filter((k) => /\|run\|/.test(k)).length;
+      const n = keys.length, stars = (n - runs) * PT_STARS + runs * RUN_STARS, id = `${t}|${PT_KID}|pt`, cur = row(id);
       S.pt = { n, stars };
       if ((cur ? cur.stars : 0) !== stars && (stars > 0 || cur)) put("stars", { id, kid: PT_KID, day: t, kind: "training", item: "pt", title: "Knee PT", stars, status: "ok" });
     }
