@@ -17,7 +17,7 @@
   const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
   const today = () => ymd(new Date());
   const monday = (s) => add(s, -((parse(s).getDay() + 6) % 7));
-  const toast = (m, ms) => { if (HIDE_STARS && !S.parents) m = String(m).replace(/\s*[+]\d+\s*⭐/g, "").replace(/[!·]\s*$/, "!"); return window.hub && window.hub.toast ? window.hub.toast(m, ms) : null; };
+  const toast = (m, ms) => { if (HIDE_VALUES && !S.parents) m = String(m).replace(/\s*[+]\d+\s*⭐/g, "").replace(/[!·]\s*$/, "!"); return window.hub && window.hub.toast ? window.hub.toast(m, ms) : null; };
 
   // Starter setup (Kyle/Logan change it on the Mom & Dad tab; the kids add their own wishes).
   const SCHOOL_NIGHTS = [0, 1, 2, 3, 4];
@@ -60,6 +60,9 @@
   // a Chore Bank whose values are hidden and grow the longer a job waits, a Road to Varsity, and each kid's goals.
   // Kids see their own total only inside their own shop. Mom & Dad can turn numbers back on (meta:rules hideStars).
   let HIDE_STARS = true;
+  // Kyle 2026-12-13: totals stay hidden, but kids see what each chore is worth. Bank tiles too (Logan's board said
+  // "not listed"; Mom & Dad can switch bank values off: meta:rules bankValues).
+  let HIDE_VALUES = false, BANK_VALUES = true;
   // Chore Bank: optional jobs that help the whole family. Either kid claims one; Mom or Dad checks it, then the stars land.
   // Value = base + 1 per day it has waited (max 3x base); shown only as flames. Starter list = Claude's defaults, change on Mom & Dad.
   // period: day | week | month. One kid takes a job; it's gone from the bank until the next day/week/month.
@@ -158,7 +161,7 @@
     if (setup) S.server.kid_setup = setup;
     const rules = setup && setup.find((r) => r.id === "meta:rules"), rd = (rules && rules.data) || {};
     const num = (v, d) => (Number.isFinite(+v) && +v >= 0 ? +v : d);
-    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); if (typeof rd.hideStars === "boolean") HIDE_STARS = rd.hideStars; TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS);
+    ALLDONE_BONUS = num(rd.alldone, ALLDONE_BONUS); if (typeof rd.hideStars === "boolean") HIDE_STARS = rd.hideStars; if (typeof rd.bankValues === "boolean") BANK_VALUES = rd.bankValues; TRAIN_STARS_PER_SET = num(rd.trainPerSet, TRAIN_STARS_PER_SET); PT_STARS = num(rd.ptPer, PT_STARS);
     if (log) S.server.stars = log;
     S.totals = totals ? Object.fromEntries(totals.map((t) => [t.kid, t])) : null;
     if (setup && !setup.some((r) => r.id === "meta:seeded")) {
@@ -211,7 +214,7 @@
   const bankPending = () => log().filter((r) => r.kind === "bank" && r.status === "pending");
   const goalOf = (k) => { const r = setup().find((x) => x.id === `goal:${k}` && !x.removed); return { ...(GOALS[k] || {}), ...((r && r.data) || {}) }; };
   const roadSets = (k) => log().filter((r) => r.kid === k && r.kind === "training").reduce((s, r) => s + eff(r), 0);
-  const stx = (n) => (HIDE_STARS ? "" : ` · +${n} ⭐`);
+  const stx = (n) => (HIDE_VALUES ? "" : ` · +${n} ⭐`);
   const trips = () => setup().filter((r) => r.kind === "trip" && !r.removed);
   const onTrip = (day) => trips().some((t) => t.data && t.data.from <= day && (!t.data.to || day <= t.data.to));
   const tripNow = () => trips().find((t) => t.data && !t.data.to);
@@ -397,7 +400,7 @@
     } catch (e) {}
   }
   function celebrate(el, text, big) {
-    if (HIDE_STARS && !S.parents && /\d/.test(text) && /⭐/.test(text)) text = text.replace(/^2× /, "").replace(/[+]?\d+\s*⭐/, "⭐");
+    if (HIDE_VALUES && !S.parents && /\d/.test(text) && /⭐/.test(text)) text = text.replace(/^2× /, "").replace(/[+]?\d+\s*⭐/, "⭐");
     ding(big);
     const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 40, top: innerHeight / 2 - 40, width: 80, height: 80 };
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -494,7 +497,7 @@
   function bankHtml(k) {
     const mine = myBank(k);
     return `<h4>🏦 My bank jobs</h4>${mine.map((r) => { const b = bank().find((x) => x.id === r.item) || {}, wait = r.status === "pending";
-      return `<div class="kx-rep"><button class="kx-row bank${wait ? " done" : ""}" data-bankdo="${esc(r.id)}"><span>${esc(b.emoji || "🏦")}</span><b>${esc(r.title)}<small>${wait ? "Done! Waiting for Mom or Dad ✓" : "Tap when it's done"}</small></b><i class="kx-check">${wait ? "✓" : ""}</i></button>${wait ? "" : `<button class="kx-undo" data-bankback="${esc(r.id)}" aria-label="Put it back">↩</button>`}</div>`; }).join("")}
+      return `<div class="kx-rep"><button class="kx-row bank${wait ? " done" : ""}" data-bankdo="${esc(r.id)}"><span>${esc(b.emoji || "🏦")}</span><b>${esc(r.title)}<small>${wait ? "Done! Waiting for Mom or Dad ✓" : "Tap when it's done"}${BANK_VALUES ? ` · ⭐ ${r.stars}` : ""}</small></b><i class="kx-check">${wait ? "✓" : ""}</i></button>${wait ? "" : `<button class="kx-undo" data-bankback="${esc(r.id)}" aria-label="Put it back">↩</button>`}</div>`; }).join("")}
       <button class="kx-row train" data-act="vault" data-k="${k}"><span>🏦</span><b>Pick from the Chore Bank<small>${bank().filter(bankOpen).length} jobs waiting · 🔥 = worth more</small></b><i class="kx-go">›</i></button>`;
   }
   function claimBank(b, k) {
@@ -514,7 +517,7 @@
     v.innerHTML = `<div class="kv-in">
       <header class="kv-head"><b>🏦 Chore Bank</b><small>Jobs the family needs done. Slide one onto your name. 🔥 = it's been waiting, so it's worth more.</small><button class="kv-x" data-v="close">✕</button><a class="kv-mic" href="mic/?who=Logan${KIOSK ? "&kiosk=1" : ""}">🎙️ Mom mic: change the bank</a></header>
       <nav class="kv-tabs">${PERIODS.map(([id, l]) => { const n = bank().filter((b) => periodOf(b) === id && bankOpen(b)).length; return `<button class="${V.tab === id ? "on" : ""}" data-vtab="${id}">${l}<em>${n}</em></button>`; }).join("")}</nav>
-      <div class="kv-grid">${jobs.map((b) => `<div class="kv-tile${V.sel === b.id ? " sel" : ""}" data-tile="${esc(b.id)}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${esc((b.data && b.data.why) || "")}</small><em>${"🔥".repeat(flames(b))}</em></div>`).join("") || `<p class="kv-empty">All ${(PERIODS.find((x) => x[0] === V.tab) || [, ""])[1].toLowerCase()} jobs are taken 🎉</p>`}
+      <div class="kv-grid">${jobs.map((b) => `<div class="kv-tile${V.sel === b.id ? " sel" : ""}" data-tile="${esc(b.id)}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${esc((b.data && b.data.why) || "")}</small><em>${"🔥".repeat(flames(b))}</em>${BANK_VALUES ? `<u class="kv-val">⭐ ${bankValue(b)}</u>` : ""}</div>`).join("") || `<p class="kv-empty">All ${(PERIODS.find((x) => x[0] === V.tab) || [, ""])[1].toLowerCase()} jobs are taken 🎉</p>`}
         ${taken.map((b) => { const r = bankNow(b); return `<div class="kv-tile gone k-${r.kid}"><i>${esc(b.emoji || "🏦")}</i><b>${esc(b.title)}</b><small>${r.status === "claimed" ? `${r.kid} is on it` : `Done by ${r.kid} ✓`}</small></div>`; }).join("")}</div>
       <div class="kv-drops">${KIDS.map((k) => `<div class="kv-drop k-${k}" data-drop="${k}"><b>${V.sel ? `Give it to ${k}` : `${k}'s to-do`}</b><ul>${myBank(k).map((r) => `<li>${esc((bank().find((x) => x.id === r.item) || {}).emoji || "🏦")} ${esc(r.title)}</li>`).join("") || "<li class='none'>Slide a job here</li>"}</ul></div>`).join("")}</div>
     </div>`;
@@ -583,8 +586,8 @@
     const dbl = boosted(k, t), lv = level(k), ci = checkinRow(k), sc = scratchRow(k);
     const rowHtml = (c) => { const on = isDone(t, k, c), x2 = dbl.has(c.id);
       if (isRepeat(c)) { const n = sessions(t, k, c);
-        return `<div class="kx-rep"><button class="kx-row${n ? " done" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${n ? `${n} today${stx(n * c.stars)}` : HIDE_STARS ? "Tap for each session" : `+${c.stars} ⭐ per session`}</small></b><i class="kx-check">${n > 1 ? `×${n}` : n ? "✓" : "＋"}</i></button>${n ? `<button class="kx-undo" data-unchore="${esc(c.id)}" data-k="${k}" aria-label="Take back one">−</button>` : ""}</div>`; }
-      return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}${x2 ? `<small><em class="kx-2x">2×</em>${HIDE_STARS ? " today" : ` +${c.stars * 2} ⭐`}</small>` : HIDE_STARS ? "" : `<small>+${c.stars} ⭐</small>`}</b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
+        return `<div class="kx-rep"><button class="kx-row${n ? " done" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}<small>${n ? `${n} today${stx(n * c.stars)}` : HIDE_VALUES ? "Tap for each session" : `+${c.stars} ⭐ per session`}</small></b><i class="kx-check">${n > 1 ? `×${n}` : n ? "✓" : "＋"}</i></button>${n ? `<button class="kx-undo" data-unchore="${esc(c.id)}" data-k="${k}" aria-label="Take back one">−</button>` : ""}</div>`; }
+      return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}${x2 ? `<small><em class="kx-2x">2×</em>${HIDE_VALUES ? " today" : ` +${c.stars * 2} ⭐`}</small>` : HIDE_VALUES ? "" : `<small>+${c.stars} ⭐</small>`}</b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
     const ciBtn = trip ? "" : !ci && morningOpen() ? `<button class="kx-ci" data-ci="${k}"><span>☀️</span>Check in &amp; spin</button>`
       : !sc && afterOpen() ? `<button class="kx-ci sc" data-sc="${k}"><span>🎟️</span>After-school scratch-off</button>` : "";
     const secs = WHEN.map(([w, label]) => { if (w === "afternoon" && !schoolDay(new Date())) label = "🌤️ Afternoon"; const cs = list.filter((c) => whenOf(c) === w); return cs.length ? `<h4>${label}</h4>${cs.map(rowHtml).join("")}` : ""; }).join("");
@@ -596,8 +599,8 @@
       ${goalHtml(k)}
       ${ciBtn}
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
-        <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today${stx(tr.n)}` : HIDE_STARS ? "Every set moves you down the road" : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
-        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today${stx(S.pt.stars)}` : HIDE_STARS ? "Every set counts" : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
+        <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today${stx(tr.n)}` : HIDE_VALUES ? "Every set moves you down the road" : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
+        ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today${stx(S.pt.stars)}` : HIDE_VALUES ? "Every set counts" : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
         ${bankHtml(k)}
         <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
         <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell Mom & Dad"}</small></b><i class="kx-go">＋</i></button>
@@ -771,7 +774,8 @@
         ${bank().map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🏦")}</span><b>${esc(r.title)}<small>${(PERIODS.find((x) => x[0] === periodOf(r)) || [, "Daily"])[1]} · starts at ⭐ ${r.stars}, now ⭐ ${bankValue(r)} (${bankDays(r)} days waiting)</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-bank">＋ Add a Chore Bank job</button>
         <h3>Star numbers on the board</h3>
-        <button class="kx-trip${HIDE_STARS ? "" : " on"}" data-act="hidestars"><span>⭐</span><b>${HIDE_STARS ? "Hidden<small>Kids see their own stars only in their shop. Tap to show numbers on the board.</small>" : "Showing<small>Tap to hide star numbers on the shared board</small>"}</b><i class="kx-switch"></i></button>
+        <button class="kx-trip${HIDE_STARS ? "" : " on"}" data-act="hidestars"><span>⭐</span><b>${HIDE_STARS ? "Totals hidden<small>Each chore still shows its stars. Kids see their own total in their shop. Tap to show totals on the board.</small>" : "Showing<small>Tap to hide star numbers on the shared board</small>"}</b><i class="kx-switch"></i></button>
+        <button class="kx-trip${BANK_VALUES ? " on" : ""}" data-act="bankvalues"><span>🏦</span><b>${BANK_VALUES ? "Chore Bank values showing<small>Tap to hide them (only 🔥 shows)</small>" : "Chore Bank values hidden<small>Only 🔥 shows. Tap to show the stars on each tile</small>"}</b><i class="kx-switch"></i></button>
         <h3>Rewards</h3>
         ${kidsRows("reward").map((r) => `<div class="kx-prow"><span>${esc(r.emoji || "🎁")}</span><b>${esc(r.title)}<small>${r.kid === "Both" ? "Both kids" : esc(r.kid)} · ⭐ ${r.stars}</small></b><button class="kx-pbtn" data-rm="${esc(r.id)}">Remove</button></div>`).join("")}
         <button class="kx-addrow" data-act="add-reward">＋ Add a reward</button>
@@ -858,6 +862,9 @@
       case "add-chore": Object.assign(NEWITEM, { kind: "chore", kid: "Both", emoji: "🧹", stars: 1, school: false, extra: false, when: "afternoon", title: "" }); drawAddItem(); break;
       case "vault": V.tab = "day"; V.sel = null; drawVault(); break;
       case "add-bank": Object.assign(NEWITEM, { kind: "bank", kid: "Both", emoji: "🧹", stars: 3, school: false, title: "" }); drawAddItem(); break;
+      case "bankvalues": { BANK_VALUES = !BANK_VALUES; const r = setup().find((x) => x.id === "meta:rules");
+        put("kid_setup", r ? { ...r, data: { ...(r.data || {}), bankValues: BANK_VALUES } } : { id: "meta:rules", kind: "meta", kid: "Both", title: "Star rules", emoji: null, stars: null, data: { bankValues: BANK_VALUES }, removed: false, sort: 0 });
+        toast(BANK_VALUES ? "Chore Bank values showing" : "Chore Bank values hidden"); refresh(); break; }
       case "hidestars": { HIDE_STARS = !HIDE_STARS; const r = setup().find((x) => x.id === "meta:rules");
         put("kid_setup", r ? { ...r, data: { ...(r.data || {}), hideStars: HIDE_STARS } } : { id: "meta:rules", kind: "meta", kid: "Both", title: "Star rules", emoji: null, stars: null, data: { hideStars: HIDE_STARS }, removed: false, sort: 0 });
         toast(HIDE_STARS ? "Star numbers hidden on the board" : "Star numbers showing"); refresh(); break; }
