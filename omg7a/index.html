@@ -69,10 +69,15 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <header class="top"><div class="wrap">
 <h1>🏀 OMG 7A Girls: Scouting Report</h1>
 <p>Results through <span id="asof"></span> · every Minnesota girls 7th grade game on MYAS (preseason Jamboree not counted)</p>
-<nav class="jump"><a href="#gap">MYAS vs Rating</a><a href="#sor">Our Scores</a><a href="#season">Our Season</a><a href="#ahead">Road Ahead</a><a href="#watch">Overrated Watch</a><a href="#all">All Teams</a><a href="#how">How It Works</a></nav>
+<nav class="jump"><a href="#sor">Our Rankings</a><a href="#gap">MYAS vs Ours</a><a href="#season">Our Season</a><a href="#ahead">Road Ahead</a><a href="#watch">Overrated Watch</a><a href="#all">All Teams</a><a href="#how">How It Works</a></nav>
 </div></header>
 <div class="wrap">
 <div class="tiles" id="tiles"></div>
+
+<section class="card" id="sor"><h2>Our rankings: top 25</h2>
+<p class="sub">Our strength-of-schedule rating for every team, best to worst. 50 = an average 7A team; every point above is roughly a point per game better than average, after adjusting for who you played.</p>
+<div class="legend"><span>MYAS column: their MYAS rank, then <b style="color:var(--series-1)">▲</b> MYAS ranks them that many spots higher than we do, <b style="color:var(--series-2)">▼</b> lower, = same, – not in MYAS A ranking</span></div>
+<div id="sorbars"></div></section>
 
 <section class="card" id="gap"><h2>MYAS rank vs our rating: <span id="gapt">MYAS top 25</span></h2>
 <p class="sub">Top 16 in MYAS make the Tier 1 state tournament. A long line means MYAS and our strength-of-schedule rating disagree. Orange far to the right of blue = probably overrated by MYAS; blue far to the right of orange = underrated.</p>
@@ -80,10 +85,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>MYAS 7A rank</span><span><span class="sw" style="background:var(--series-2)"></span>Our rating rank (7th grade games)</span></div>
 <div id="dumb"></div></section>
 
-<section class="card" id="sor"><h2>Our rating scores: top 25</h2>
-<p class="sub">The score behind our ranking (same order as "Our rating rank"). 50 = an average 7A team; every point above is roughly a point per game better than average, after adjusting for who you played.</p>
-<div class="legend"><span>MYAS column: their MYAS rank, then <b style="color:var(--series-1)">▲</b> MYAS ranks them that many spots higher than we do, <b style="color:var(--series-2)">▼</b> lower, = same, – not in MYAS A ranking</span></div>
-<div id="sorbars"></div></section>
+
 
 <section class="card" id="season"><h2>Our season: game-by-game margin</h2>
 <p class="sub">Bars above the line are wins, below are losses. Hover or tap a bar for the score.</p>
