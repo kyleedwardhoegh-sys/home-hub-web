@@ -43,6 +43,9 @@ a.t:hover{text-decoration:underline}
 .chip{display:inline-block;min-width:34px;text-align:center;padding:2px 7px;border-radius:999px;font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums}
 .c1{background:#1757ac;color:#fff}.c2{background:#84b9f3;color:#0e3d7e}.c3{background:var(--surface-2);color:var(--text-secondary)}
 .na{color:var(--text-secondary)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px;margin:4px 0 6px;background:var(--surface-2)}
+.seg button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--text-secondary);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--surface-1);color:var(--text-primary);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .tour{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
 .tour summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--surface-2)}
 .tour summary::-webkit-details-marker{display:none}
@@ -71,8 +74,9 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <div class="wrap">
 <div class="tiles" id="tiles"></div>
 
-<section class="card" id="gap"><h2>MYAS rank vs our rating: MYAS top 25</h2>
-<p class="sub">Top 16 in MYAS make the Tier 1 state tournament. A long line means MYAS and our strength-of-schedule rating disagree. Orange far to the right of blue = probably overrated by MYAS.</p>
+<section class="card" id="gap"><h2>MYAS rank vs our rating: <span id="gapt">MYAS top 25</span></h2>
+<p class="sub">Top 16 in MYAS make the Tier 1 state tournament. A long line means MYAS and our strength-of-schedule rating disagree. Orange far to the right of blue = probably overrated by MYAS; blue far to the right of orange = underrated.</p>
+<div class="seg" id="ord"><button data-o="m" class="on">Order by MYAS</button><button data-o="r">Order by our rating</button></div>
 <div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>MYAS 7A rank</span><span><span class="sw" style="background:var(--series-2)"></span>Our rating rank (7th grade games)</span></div>
 <div id="dumb"></div></section>
 
@@ -134,28 +138,36 @@ $('#tiles').innerHTML=[
 
 // dumbbell
 (function(){
- const rows=T.filter(t=>t.m5a&&t.m5a<=25).sort((a,b)=>a.m5a-b.m5a);
- const box=$('#dumb'), W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(150,W*0.44):190, right=14, H=top+rows.length*rowH+10;
- const maxR=Math.max(...rows.map(r=>Math.max(r.m5a,r.r5||0)))+2;
+ let mode='m';
+ function draw(){
+ const box=$('#dumb'); box.innerHTML='';
+ const byM=mode==='m', key=byM?'m5a':'r5', other=byM?'r5':'m5a';
+ const rows=T.filter(t=>t[key]&&t[key]<=25).sort((a,b)=>a[key]-b[key]);
+ $('#gapt').textContent=byM?'MYAS top 25':'Our top 25';
+ const W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(150,W*0.44):190, right=14, H=top+rows.length*rowH+10;
+ const maxR=Math.max(...rows.map(r=>Math.max(r.m5a||0,r.r5||0)))+2;
  const x=v=>left+(v-1)/(maxR-1)*(W-left-right);
  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Dumbbell chart of MYAS rank versus our rating rank'},box);
- // tier line at 16.5
- [1,10,20,30,40,50,60].filter(v=>v<=maxR).forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:'var(--grid)'},svg);const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent='#'+v});
- const cut=el('line',{x1:x(16.5),x2:x(16.5),y1:top-6,y2:H-6,stroke:'var(--text-secondary)','stroke-dasharray':'4 4'},svg);
+ [1,10,20,30,40,50,60,70,80].filter(v=>v<=maxR).forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:'var(--grid)'},svg);const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent='#'+v});
+ el('line',{x1:x(16.5),x2:x(16.5),y1:top-6,y2:H-6,stroke:'var(--text-secondary)','stroke-dasharray':'4 4'},svg);
  rows.forEach((r,i)=>{
   const y=top+i*rowH+rowH/2;
   if(r.n===ME) el('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'var(--hl)',rx:6},svg);
   const lab=el('text',{x:left-10,y:y+4,'text-anchor':'end',class:'lab','font-weight':r.n===ME?700:400},svg);
-  let nm=W<600?r.n.replace(/ G7AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?17:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r.m5a}. ${nm}`;
-  if(!r.r5&&r.og){const t=el('text',{x:x(r.m5a)+10,y:y+4,'font-size':11},svg);t.textContent=r.og+' grade team';}
-  if(r.r5){el('line',{x1:x(r.m5a),x2:x(r.r5),y1:y,y2:y,stroke:'var(--text-secondary)','stroke-width':2,opacity:.45},svg);
-   el('circle',{cx:x(r.r5),cy:y,r:6,fill:'var(--series-2)',stroke:'var(--surface-1)','stroke-width':2},svg);}
-  el('circle',{cx:x(r.m5a),cy:y,r:6,fill:'var(--series-1)',stroke:'var(--surface-1)','stroke-width':2},svg);
+  let nm=W<600?r.n.replace(/ G7AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?17:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r[key]}. ${nm}`;
+  const pos=r[key];
+  if(!r[other]){const t=el('text',{x:x(pos)+10,y:y+4,'font-size':11},svg);t.textContent=byM?(r.og?r.og+' grade team':'no rating (no games)'):'not in MYAS A ranking';}
+  if(r.r5&&r.m5a) el('line',{x1:x(r.m5a),x2:x(r.r5),y1:y,y2:y,stroke:'var(--text-secondary)','stroke-width':2,opacity:.45},svg);
+  if(r.r5) el('circle',{cx:x(r.r5),cy:y,r:6,fill:'var(--series-2)',stroke:'var(--surface-1)','stroke-width':2},svg);
+  if(r.m5a) el('circle',{cx:x(r.m5a),cy:y,r:6,fill:'var(--series-1)',stroke:'var(--surface-1)','stroke-width':2},svg);
   const hit=el('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'transparent'},svg);
-  const h=`<b>${r.n}</b><br>${r.rec} · MYAS #${r.m5a} · Our rating #${r.r5??'–'}${r.s5?` (${r.s5})`:''}${r.v6?`<br>vs 8th grade: ${r.v6}`:''}`;
+  const h=`<b>${r.n}</b><br>${r.rec||''} · MYAS #${r.m5a??'–'} · Our rating #${r.r5??'–'}${r.s5?` (${r.s5})`:''}${r.v6?`<br>vs 8th grade: ${r.v6}`:''}`;
   hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);hit.addEventListener('click',e=>showTip(e,h));
  });
- const t=el('text',{x:x(16.5)+4,y:H-10},svg);t.textContent='Tier 1 cutoff';
+ const t=el('text',{x:x(16.5)+4,y:H-10},svg);t.textContent=byM?'Tier 1 cutoff':'#16 line';
+ }
+ document.querySelectorAll('#ord button').forEach(b=>b.onclick=()=>{mode=b.dataset.o;document.querySelectorAll('#ord button').forEach(x=>x.classList.toggle('on',x===b));hideTip();draw()});
+ draw();
 })();
 
 // margins chart
