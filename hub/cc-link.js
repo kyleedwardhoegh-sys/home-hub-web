@@ -73,6 +73,7 @@
     el.innerHTML = `<div class="ccx-panel">${TILES.filter((t) => !t[3] || KIOSK).map(([id, ic, lb]) => `<button class="ccx-tile" data-ccx="${id}"><span>${ic}</span>${lb}</button>`).join("")}
       ${KIOSK ? `<button class="ccx-tile" id="ccx-exit"><span class="ring">⏻</span>Hold to close</button>` : ""}</div><p class="ccx-hint">Swipe up or tap outside to close</p>`;
     document.body.appendChild(el);
+    volWire(el, el.querySelector(".ccx-panel"));
     el.addEventListener("click", (e) => {
       if (e.target === el || e.target.classList.contains("ccx-hint")) { el.hidden = true; return; }
       const b = e.target.closest("[data-ccx]"); if (!b) return;
@@ -121,6 +122,39 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", edges); else edges();
 
-  window.HubCC = { mount(fn, can) { if (fn) open = fn; if (can) canOpen = can; }, open: () => open() };
+  // ---------- speaker volume row (Kyle 2026-12-14), kitchen kiosk only: asks hub-v2 server.py /api/volume ----------
+  const VOL_CSS = `.vol-row{grid-column:1/-1;display:grid;grid-template-columns:150px 1fr 150px;gap:16px;height:120px}
+    .vol-btn{border:0;border-radius:32px;background:#ffffff26;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+      touch-action:manipulation;font:800 44px system-ui,-apple-system,"Segoe UI",sans-serif;transition:transform .12s}
+    .vol-btn span{font-size:40px}.vol-btn:active{transform:scale(.92);background:#ffffff44}
+    .vol-meter{position:relative;border-radius:32px;background:#ffffff1a;overflow:hidden;display:grid;place-items:center}
+    .vol-fill{position:absolute;inset:0 auto 0 0;width:var(--v,0%);background:linear-gradient(90deg,#0a84ff,#64d2ff);transition:width .25s cubic-bezier(.2,1.25,.35,1)}
+    .vol-meter b{position:relative;font:700 30px system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 4px #0008}
+    @media (max-width:720px){.vol-row{grid-template-columns:110px 1fr 110px;height:96px}}`;
+  const VOL_HTML = `<div class="vol-row"><button class="vol-btn" data-vol="-1" aria-label="Volume down"><span>🔉</span>−</button>
+    <div class="vol-meter"><div class="vol-fill"></div><b>Volume</b></div>
+    <button class="vol-btn" data-vol="1" aria-label="Volume up"><span>🔊</span>+</button></div>`;
+  function volShow(row, d) {
+    const lb = row.querySelector(".vol-meter b"), f = row.querySelector(".vol-fill");
+    if (!d || d.level == null) { lb.textContent = d ? "Volume" : "Helper off"; return; }
+    f.style.setProperty("--v", d.level + "%"); lb.textContent = d.muted ? "🔇 Muted" : d.level + "%";
+  }
+  function volAsk(row, step) {
+    const r = step ? fetch("http://localhost:8790/api/volume", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step }) })
+                   : fetch("http://localhost:8790/api/volume", { cache: "no-store" });
+    r.then((x) => x.json()).then((d) => volShow(row, d)).catch(() => volShow(row, null));
+  }
+  // Puts the row at the top of a Control Center panel and reads the level each time that Control Center opens.
+  function volWire(cc, panel) {
+    if (!KIOSK || panel.querySelector(".vol-row")) return;
+    if (!document.getElementById("vol-css")) { const st = document.createElement("style"); st.id = "vol-css"; st.textContent = VOL_CSS; document.head.appendChild(st); }
+    panel.insertAdjacentHTML("afterbegin", VOL_HTML);
+    const row = panel.querySelector(".vol-row");
+    row.addEventListener("click", (e) => { e.stopPropagation(); const b = e.target.closest("[data-vol]"); if (b) volAsk(row, +b.dataset.vol); });
+    new MutationObserver(() => { if (!cc.hidden) volAsk(row, 0); }).observe(cc, { attributes: true, attributeFilter: ["hidden"] });
+    if (!cc.hidden) volAsk(row, 0);
+  }
+
+  window.HubCC = { mount(fn, can) { if (fn) open = fn; if (can) canOpen = can; }, open: () => open(), volume: volWire };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", cue); else cue();
 })();

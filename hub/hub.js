@@ -360,6 +360,7 @@
   // Swipe down from the upper right opens the Control Center on every hub screen, over apps and the timer too
   // (cc-link.js does the swipe; it survives scrolling lists). ?cc=1 opens it (the same swipe on other pages links here).
   if (window.HubCC) window.HubCC.mount(() => { S.last = Date.now(); $("cc").hidden = false; }, () => $("cc").hidden && $("sleep").hidden);
+  if (window.HubCC && window.HubCC.volume) window.HubCC.volume($("cc"), document.querySelector("#cc .cc-panel"));   // 🔉 / 🔊 row, kiosk only (2026-12-14)
   if (new URLSearchParams(location.search).has("cc")) $("cc").hidden = false;
   if (new URLSearchParams(location.search).has("add")) setTimeout(() => openAdd(), 0);   // "Add event" from another page's Control Center
   document.addEventListener("pointerup", (e) => {
