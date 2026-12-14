@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Elf mission · Home Hub</title>
+<title>Mom's birthday gifts · Home Hub</title>
 <style>
 :root{--bg:#0d1a14;--card:#16281f;--line:#2a4436;--txt:#f4f1e8;--dim:#a9b8ad;--gold:#ffd60a;--red:#e2453c;--Nellie:#e64f8f;--Nash:#2f8fdc;--Kyle:#3ccf91}
 *{box-sizing:border-box}html,body{margin:0;background:radial-gradient(circle at 50% -10%,#1f3a2b,var(--bg) 60%);color:var(--txt);font:19px/1.35 system-ui,Segoe UI,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100vh}
 button{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;padding:16px 18px 12px;background:#0d1a14ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:10px}.top h1{margin:0;font-size:26px;flex:1}
-.hide{height:54px;padding:0 16px;border-radius:18px;border:none;background:var(--red);color:#fff;font-weight:800;font-size:17px}
+.hide{height:54px;padding:0 16px;border-radius:18px;border:none;background:#2a4436;color:#fff;font-weight:800;font-size:17px}
 .who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .who button{height:70px;border-radius:20px;border:3px solid var(--c);background:#ffffff0a;font-size:22px;font-weight:800;position:relative}
 .who button.on{background:var(--c);color:#fff}.who button small{display:block;font-size:13px;font-weight:600;opacity:.85}
@@ -52,7 +52,7 @@ textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--li
 </style></head><body>
 <div class="snow"></div>
 <header>
-  <div class="top"><h1>🎄 Secret elf mission: Mom's gifts</h1><button class="hide" id="hide">🙈 Mom's coming!</button></div>
+  <div class="top"><h1>🎂 Mom's birthday gift mission</h1><button class="hide" id="hide">⌂ Home</button></div>
   <div class="who" id="who"></div>
   <div class="budget"><div class="bar"><i id="bar"></i></div><div class="left" id="left"></div></div>
 </header>
@@ -64,7 +64,7 @@ textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--li
 <div class="bag" id="bagbar"><div class="items" id="bag"></div><button id="lock">Done shopping ➤</button></div>
 <div class="sheet" id="sheet"><div class="sh" id="sh"></div></div>
 <script>
-// Secret elf mission (Kyle 2026-12-14): Nellie, Nash and Dad each spend $100 from Logan's Amazon list.
+// Mom's birthday gift mission (Kyle 2026-12-14; not secret, Logan made the list): Nellie, Nash and Dad each spend $100 from Logan's Amazon list.
 // One shopper per gift (no duplicates). For each pick, "why does this make you think of Mom?" feeds Claude's poem.
 // Saved in quiz_answers deck 'gift-logan-2026' (row gift|<who>, note = JSON {items:[{id,why}], locked}).
 // Kids get +15 stars when they lock in (stars row 'elfgift|<kid>'). Nothing is bought here; Dad buys from the list.
@@ -97,7 +97,7 @@ function render(){
  $("bag").innerHTML=me&&carts[me].items.length?carts[me].items.map(x=>`<img src="${gift(x.id).img}" alt="">`).join(""):`<span class="none">${me?"Your bag is empty":"Pick a shopper above"}</span>`;
  $("lock").disabled=!me||!carts[me].items.length;$("lock").textContent=me&&carts[me].locked?"Change my picks":"Done shopping ➤";
  const all=PEOPLE.every(([w])=>carts[w].locked);
- $("sum").innerHTML=all?`<h2 style="margin:22px 0 10px">🎁 All three elves are done!</h2>${PEOPLE.map(([w,n])=>`<div class="pp" style="--c:var(--${w})"><b>${n}: ${money(spent(w))}</b><ul>${carts[w].items.map(x=>`<li>${esc(gift(x.id).n)} (${money(gift(x.id).p)})</li>`).join("")}</ul></div>`).join("")}<p class="hint">Dad: ask Claude for the poem. The picks and reasons are saved.</p>`:"";
+ $("sum").innerHTML=all?`<h2 style="margin:22px 0 10px">🎁 All three shoppers are done!</h2>${PEOPLE.map(([w,n])=>`<div class="pp" style="--c:var(--${w})"><b>${n}: ${money(spent(w))}</b><ul>${carts[w].items.map(x=>`<li>${esc(gift(x.id).n)} (${money(gift(x.id).p)})</li>`).join("")}</ul></div>`).join("")}<p class="hint">Dad: ask Claude for the poem. The picks and reasons are saved.</p>`:"";
 }
 $("who").onclick=e=>{const b=e.target.closest("[data-w]");if(!b)return;me=b.dataset.w;history.replaceState(null,"","?who="+me+(qs.has("kiosk")?"&kiosk=1":""));render()};
 $("grid").onclick=e=>{const t=e.target.closest("[data-g]");if(!t)return;if(!me){$("hint").textContent="👆 First tap who's shopping!";return}
@@ -134,8 +134,8 @@ $("lock").onclick=()=>{if(!me)return;const c=carts[me];
  $("sh").querySelectorAll("[data-why]").forEach(el=>el.onclick=()=>askWhy(el.dataset.why));
  $("back").onclick=closeSheet;$("final").onclick=async()=>{c.locked=true;await save(me);
   if(me!=="Kyle")try{await fetch(`${SB}/stars?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},
-   body:JSON.stringify({id:"elfgift|"+me,kid:me,day:new Date().toLocaleDateString("en-CA"),kind:"extra",item:"elfgift",title:"Secret elf mission: Mom's gifts",stars:KID_STARS,status:"ok"})})}catch(e){}
-  closeSheet();toastMsg(`🎉 Locked in! ${me!=="Kyle"?`+${KID_STARS} ⭐ for being a great elf.`:""} Shhh… don't tell Mom!`)}};
+   body:JSON.stringify({id:"elfgift|"+me,kid:me,day:new Date().toLocaleDateString("en-CA"),kind:"extra",item:"elfgift",title:"Mom's birthday gift mission",stars:KID_STARS,status:"ok"})})}catch(e){}
+  closeSheet();toastMsg(`🎉 Locked in! ${me!=="Kyle"?`+${KID_STARS} ⭐ for thinking of Mom.`:""} Mom will love it!`)}};
 $("hide").onclick=()=>{location.href="../?kiosk=1"};
 load();setInterval(()=>{if(!$("sheet").classList.contains("on"))load()},8000);
 </script>
