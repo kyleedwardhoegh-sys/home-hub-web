@@ -115,6 +115,7 @@ const $=s=>document.querySelector(s), T=DATA.teams, byN=Object.fromEntries(T.map
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e};
 const link=n=>{const t=byN[n];return t&&t.id?`<a class="t" href="https://myasrp.com/pages/team/detail/${t.id}" target="_blank" rel="noopener">${n}</a>`:n};
+const clean=n=>n.replace(/\*+[^*]+\*+/g,'').replace(/^Free Entries - \w+ - /,'').replace(/\s+/g,' ').trim();
 const chip=r=>r==null?'<span class="na">–</span>':`<span class="chip ${r<=10?'c1':r<=20?'c2':'c3'}">${r}</span>`;
 const tip=$('#tip');
 function showTip(ev,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(ev.clientX+14,innerWidth-270),y=Math.max(ev.clientY-10,8);tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -125,7 +126,7 @@ $('#asof').textContent=DATA.asof;
 // tiles
 const myGames=DATA.games, w=myGames.filter(g=>g.w).length;
 $('#tiles').innerHTML=[
- ['Record',`${w}-${myGames.length-w}`,'Nov 7 – Dec 13'],
+ ['Record',`${w}-${myGames.length-w}`,(()=>{const f=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});return myGames.length?f(myGames[0].d)+' – '+f(myGames[myGames.length-1].d):''})()],
  ['MYAS 5A rank',`#${me.m5a}`,'Top 16 = Tier 1 state'],
  ['Our rating rank',`#${me.r5}`,`Score ${me.s5} (50 = avg 5A)`],
  ['Avg margin',(me.am>0?'+':'')+me.am,`${me.pf} PF · ${me.pa} PA`]
@@ -145,7 +146,8 @@ $('#tiles').innerHTML=[
   const y=top+i*rowH+rowH/2;
   if(r.n===ME) el('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'var(--hl)',rx:6},svg);
   const lab=el('text',{x:left-10,y:y+4,'text-anchor':'end',class:'lab','font-weight':r.n===ME?700:400},svg);
-  let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; if(nm.length>24)nm=nm.slice(0,23)+'…'; lab.textContent=`${r.m5a}. ${nm}`;
+  let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?17:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r.m5a}. ${nm}`;
+  if(!r.r5&&r.og){const t=el('text',{x:x(r.m5a)+10,y:y+4,'font-size':11},svg);t.textContent=r.og+' grade team';}
   if(r.r5){el('line',{x1:x(r.m5a),x2:x(r.r5),y1:y,y2:y,stroke:'var(--text-secondary)','stroke-width':2,opacity:.45},svg);
    el('circle',{cx:x(r.r5),cy:y,r:6,fill:'var(--series-2)',stroke:'var(--surface-1)','stroke-width':2},svg);}
   el('circle',{cx:x(r.m5a),cy:y,r:6,fill:'var(--series-1)',stroke:'var(--surface-1)','stroke-width':2},svg);
@@ -167,7 +169,7 @@ $('#tiles').innerHTML=[
   const y1=Math.min(y(0),y(m)), hh=Math.abs(y(m)-y(0));
   el('rect',{x:x0,y:y1,width:wd,height:Math.max(hh,2),rx:4,fill:m>0?'var(--win)':'var(--loss)'},svg);
   const lb=el('text',{x:x0+wd/2,y:m>0?y1-4:y1+hh+13,'text-anchor':'middle',class:'lab','font-size':11},svg);lb.textContent=(m>0?'+':'')+m;
-  const prev=i?g[i-1].d:null; if(d.d!==prev){const ab=el('text',{x:x0+wd/2,y:H-bot+16,'text-anchor':'middle','font-size':10},svg);ab.textContent=d.d.slice(5).replace('-','/');}
+  const prev=i?g[i-1].d:null; if(d.d!==prev && (x0+wd/2-(window._lastLab??-99))>34){window._lastLab=x0+wd/2;const ab=el('text',{x:x0+wd/2,y:H-bot+16,'text-anchor':'middle','font-size':10},svg);ab.textContent=d.d.slice(5).replace('-','/');}
   const hit=el('rect',{x:left+i*bw,y:top,width:bw,height:H-top-bot,fill:'transparent'},svg);
   const h=`<b>${d.w?'W':'L'} ${d.s}</b> vs ${d.o}<br>${d.d} · ${d.e}`;
   hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);hit.addEventListener('click',e=>showTip(e,h));
@@ -187,14 +189,14 @@ $('#tiles').innerHTML=[
   const t=el('text',{x:left-8,y:y+15,'text-anchor':'end',class:'lab'},svg);t.textContent=W<600?f.dates.replace(/, 20\d\d/,'').replace(/ - \d+/,''):f.dates.replace(/, 20\d\d/,'')+' · '+(f.city||'');
   c.forEach((v,k)=>{if(!v)return;el('rect',{x:x(acc)+(acc?1:0),y:y+3,width:Math.max(x(acc+v)-x(acc)-2,2),height:rowH-10,rx:4,fill:cols[k]},svg);acc+=v});
   const hit=el('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},svg);
-  const h=`<b>${f.name}</b><br>${f.opps.length} opponents: ${c[0]} elite (1–10), ${c[1]} strong (11–20), ${c[2]} other`;
+  const h=`<b>${clean(f.name)}</b><br>${f.opps.length} opponents: ${c[0]} elite (1–10), ${c[1]} strong (11–20), ${c[2]} other`;
   hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);
  });
  const lg=document.createElement('div');lg.className='legend';lg.innerHTML='<span><span class="sq" style="background:#1757ac"></span>Our top 10</span><span><span class="sq" style="background:#84b9f3"></span>11–20</span><span><span class="sq" style="background:var(--mid)"></span>Everyone else</span>';box.prepend(lg);
  $('#tours').innerHTML=DATA.fut.map((f,i)=>{
   const opps=f.opps.slice().sort((a,b)=>((byN[a]||{}).r5??999)-((byN[b]||{}).r5??999));
   const top=opps.filter(o=>(byN[o]||{}).r5<=20).length;
-  return `<details class="tour" ${i<2?'open':''}><summary><div><div class="nm">${f.state?'🏆 ':''}${f.name}</div><div class="dt">${f.dates} · ${f.city||''}</div></div><span class="pill">${opps.length} opp · ${top} top-20</span></summary>
+  return `<details class="tour" ${i<2?'open':''}><summary><div><div class="nm">${f.state?'🏆 ':''}${clean(f.name)}</div><div class="dt">${f.dates} · ${f.city||''}</div></div><span class="pill">${opps.length} opp · ${top} top-20</span></summary>
   <div class="scroll"><table><tr><th>Opponent</th><th class="num">Our rating</th><th class="num">MYAS 5A</th><th>Record</th><th class="num">Score</th></tr>
   ${opps.map(o=>{const t=byN[o]||{};return `<tr><td>${link(o)}</td><td class="num">${t.r5?chip(t.r5):(t.r6?`<span class="na">#${t.r6} w/6th</span>`:chip(null))}</td><td class="num">${chip(t.m5a)}</td><td>${t.rec||'<span class=na>no games</span>'}</td><td class="num">${t.s5??'–'}</td></tr>`}).join('')}</table></div></details>`}).join('');
 })();
@@ -212,7 +214,7 @@ $('#tiles').innerHTML=[
  });
  const tl=el('text',{x:left,y:H-6,'text-anchor':'start'},svg);
  $('#wtable').innerHTML=ws.map(w=>{const t=byN[w.n]||{};
-   const tests=w.evs.map(e=>`<li><b>${e.dates.replace(/, 20\d\d/,'')}</b> ${e.name.replace(/\*+[^*]+\*+/g,'').replace(/^Free Entries - \w+ - /,'').trim().slice(0,40)}: ${e.top.length?e.top.map(o=>o.replace(/ B5AB? /,' ')+' <b>#'+byN[o].r5+'</b>').join(', '):'<span class=na>no top-20 teams</span>'}</li>`).join('');
+   const tests=w.evs.map(e=>`<li><b>${e.dates.replace(/, 20\d\d/,'')}</b> ${clean(e.name).slice(0,40)}: ${e.top.length?e.top.map(o=>o.replace(/ B5AB? /,' ')+' <b>#'+byN[o].r5+'</b>').join(', '):'<span class=na>no top-20 teams</span>'}</li>`).join('');
    return `<div class="tour" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${link(w.n)} <span class="na">${t.rec}</span></div><div>MYAS ${chip(w.m)} · Ours ${chip(w.r)} · <b>${w.est}</b> likely games vs top 20</div></div><ul class="note" style="margin:8px 0 0;padding-left:18px">${tests}</ul></div>`}).join('');
 })();
 
