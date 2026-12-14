@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elf mission · Home Hub</title>
+<style>
+:root{--bg:#0d1a14;--card:#16281f;--line:#2a4436;--txt:#f4f1e8;--dim:#a9b8ad;--gold:#ffd60a;--red:#e2453c;--Nellie:#e64f8f;--Nash:#2f8fdc;--Kyle:#3ccf91}
+*{box-sizing:border-box}html,body{margin:0;background:radial-gradient(circle at 50% -10%,#1f3a2b,var(--bg) 60%);color:var(--txt);font:19px/1.35 system-ui,Segoe UI,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100vh}
+button{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;padding:16px 18px 12px;background:#0d1a14ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}.top h1{margin:0;font-size:26px;flex:1}
+.hide{height:54px;padding:0 16px;border-radius:18px;border:none;background:var(--red);color:#fff;font-weight:800;font-size:17px}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.who button{height:70px;border-radius:20px;border:3px solid var(--c);background:#ffffff0a;font-size:22px;font-weight:800;position:relative}
+.who button.on{background:var(--c);color:#fff}.who button small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.budget{margin-top:12px;display:flex;align-items:center;gap:12px}
+.bar{flex:1;height:26px;border-radius:13px;background:#ffffff14;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f5a623);transition:width .4s}
+.left{font-size:24px;font-weight:900;color:var(--gold);min-width:150px;text-align:right}
+main{padding:14px 16px 160px}
+.hint{color:var(--dim);margin:2px 0 12px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g{position:relative;border-radius:20px;background:#fff;color:#1b1b1b;overflow:hidden;border:4px solid transparent;transition:transform .15s,opacity .2s;box-shadow:0 6px 16px #0007}
+.g img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff}
+.g .n{padding:6px 9px 2px;font-size:15px;font-weight:700;line-height:1.2;min-height:38px}.g .p{padding:0 9px 9px;font-size:20px;font-weight:900}
+.g.mine{border-color:var(--c)}.g.mine:after{content:"✓ In your bag";position:absolute;top:8px;left:8px;background:var(--c);color:#fff;font-size:13px;font-weight:800;padding:3px 9px;border-radius:10px}
+.g.taken{opacity:.35;filter:grayscale(1)}.g.taken .tk{position:absolute;inset:auto 8px 46%;text-align:center;font-weight:900;font-size:16px;color:#fff;background:var(--tc);border-radius:10px;padding:4px}
+.g.cant{opacity:.45}.g.cant .p:after{content:" · too much";font-size:13px;color:var(--red)}
+.g:active{transform:scale(.96)}
+.bag{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 16px 16px;background:#0d1a14f5;border-top:3px solid var(--c);display:flex;gap:12px;align-items:center}
+.bag .items{flex:1;display:flex;gap:6px;overflow-x:auto;min-height:64px;align-items:center}
+.bag .items img{width:60px;height:60px;border-radius:12px;background:#fff;object-fit:contain;flex:none}
+.bag .items .none{color:var(--dim);font-size:16px}
+.bag button{height:76px;padding:0 20px;border-radius:22px;border:none;background:var(--gold);color:#221a00;font-size:21px;font-weight:900;flex:none}
+.bag button:disabled{opacity:.4}
+.fly{position:fixed;z-index:50;width:110px;height:110px;border-radius:18px;background:#fff center/contain no-repeat;pointer-events:none;transition:transform .65s cubic-bezier(.5,-.3,.6,1),opacity .65s;box-shadow:0 10px 30px #000a}
+.sheet{position:fixed;inset:0;z-index:40;background:#000b;display:none;align-items:flex-end}
+.sheet.on{display:flex}.sh{width:100%;background:#13241b;border-radius:28px 28px 0 0;padding:22px 20px 28px;max-height:92vh;overflow:auto}
+.sh h2{margin:0 0 4px;font-size:28px}.sh .sub{color:var(--dim);margin-bottom:12px}
+.pick{display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;background:#ffffff0c;margin-bottom:10px}
+.pick img{width:84px;height:84px;border-radius:14px;background:#fff;object-fit:contain;flex:none}
+.pick .t{flex:1;min-width:0}.pick b{display:block;font-size:17px}.pick .why{margin-top:6px;font-size:17px;color:#ffe9a8;min-height:22px}
+.pick .why.empty{color:var(--dim);font-style:italic}
+.pick .btns{display:flex;flex-direction:column;gap:6px}
+.pick .btns button{width:96px;height:52px;border-radius:14px;border:none;background:#2a4436;font-size:15px;font-weight:800}
+.pick .btns .mic{background:var(--gold);color:#221a00}.pick .btns .mic.rec{background:var(--red);color:#fff;animation:p 1s infinite}@keyframes p{50%{opacity:.6}}
+.row{display:flex;gap:12px;margin-top:14px}.row button{flex:1;height:80px;border-radius:22px;border:none;font-size:22px;font-weight:900}
+.go{background:var(--gold);color:#221a00}.no{background:#2a4436}
+textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);background:#0a140f;color:var(--txt);font:20px system-ui;padding:12px;-webkit-user-select:text;user-select:text}
+.done{position:absolute;top:-8px;right:-8px;background:var(--gold);color:#221a00;font-size:12px;font-weight:900;border-radius:10px;padding:2px 7px}
+.sum{margin-top:6px}.sum .pp{padding:12px;border-radius:18px;background:#ffffff0c;margin-bottom:10px;border-left:8px solid var(--c)}
+.sum b{font-size:20px}.sum li{font-size:16px;margin:3px 0}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;background-image:radial-gradient(#fff 1px,transparent 1.5px);background-size:46px 46px;animation:sn 18s linear infinite}@keyframes sn{to{background-position:0 460px}}
+</style></head><body>
+<div class="snow"></div>
+<header>
+  <div class="top"><h1>🎄 Secret elf mission: Mom's gifts</h1><button class="hide" id="hide">🙈 Mom's coming!</button></div>
+  <div class="who" id="who"></div>
+  <div class="budget"><div class="bar"><i id="bar"></i></div><div class="left" id="left"></div></div>
+</header>
+<main>
+  <div class="hint" id="hint">Pick who's shopping, then tap the gifts you want to give Mom. Everyone gets $100.</div>
+  <div class="grid" id="grid"></div>
+  <div class="sum" id="sum"></div>
+</main>
+<div class="bag" id="bagbar"><div class="items" id="bag"></div><button id="lock">Done shopping ➤</button></div>
+<div class="sheet" id="sheet"><div class="sh" id="sh"></div></div>
+<script>
+// Secret elf mission (Kyle 2026-12-14): Nellie, Nash and Dad each spend $100 from Logan's Amazon list.
+// One shopper per gift (no duplicates). For each pick, "why does this make you think of Mom?" feeds Claude's poem.
+// Saved in quiz_answers deck 'gift-logan-2026' (row gift|<who>, note = JSON {items:[{id,why}], locked}).
+// Kids get +15 stars when they lock in (stars row 'elfgift|<kid>'). Nothing is bought here; Dad buys from the list.
+const SB="https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1",KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
+const DECK="gift-logan-2026",BUDGET=100,KID_STARS=15;
+const G=[["Evil eye charm necklace (gold)",19.99],["Black quarter-zip sweatshirt",32.99],["Army green puffer vest",29.99],["Custom basketball mom sweatshirt",13.49],
+ ["Army green half-zip hoodie",36.99],["Sherpa fleece quarter-zip (khaki)",44.99],["Green oversized sweatshirt",29.97],["Sherpa fleece jacket (beige/blue)",49.99],
+ ["Pink & green striped sweatshirt",29.98],["The Ultimate Reading Challenge book",27.72],["Mahjong set (green)",65.64],["Mahjong set (white)",54.99],
+ ["Striped half-zip (blue/pink)",29.98],["Funny teacher reading shirt",14.99],["Floating mahjong set (pink)",78.54],["Leopard wide-leg pants",28.97],
+ ["McCallister's Home Security sweatshirt",9.99],["Black workout leggings",19.99],["Cocoa fleece half-zip",44.99],["Ivory chiffon shawl",12.69],
+ ["Black long-sleeve nightgown",19.98],["Ted Lasso 'Be a Goldfish' tee",19.99],["Gold star & moon necklace",12.99],["Family birthstone necklace",21.50],
+ ["Green leaf pajama set",25.19],["Suede clogs (taupe)",34.98]].map(([n,p],i)=>({id:"g"+String(i+1).padStart(2,"0"),n,p,img:`img/g${String(i+1).padStart(2,"0")}.jpg`}));
+const PEOPLE=[["Nellie","Nellie"],["Nash","Nash"],["Kyle","Dad"]];
+const qs=new URLSearchParams(location.search);let me=PEOPLE.some(p=>p[0]===qs.get("who"))?qs.get("who"):null;
+let carts={Nellie:{items:[]},Nash:{items:[]},Kyle:{items:[]}};
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gift=id=>G.find(g=>g.id===id),spent=w=>carts[w].items.reduce((s,x)=>s+(gift(x.id)||{p:0}).p,0),owner=id=>Object.keys(carts).find(w=>carts[w].items.some(x=>x.id===id));
+const money=n=>"$"+n.toFixed(2).replace(/\.00$/,"");
+async function load(){try{const r=await (await fetch(`${SB}/quiz_answers?deck=eq.${DECK}&select=person,note`,{headers:H})).json();
+ r.forEach(x=>{try{if(carts[x.person])carts[x.person]=JSON.parse(x.note)}catch(e){}});}catch(e){} render()}
+async function save(w){try{await fetch(`${SB}/quiz_answers?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},
+ body:JSON.stringify({id:"gift|"+w,deck:DECK,card:"cart",person:w,skipped:false,rating:Math.round(spent(w)),note:JSON.stringify(carts[w])})})}catch(e){}}
+function render(){
+ $("who").innerHTML=PEOPLE.map(([id,n])=>`<button style="--c:var(--${id})" class="${me===id?"on":""}" data-w="${id}">${n}<small>${carts[id].locked?"✓ done":money(BUDGET-spent(id))+" left"}</small></button>`).join("");
+ document.documentElement.style.setProperty("--c",me?`var(--${me})`:"var(--gold)");
+ const s=me?spent(me):0,left=BUDGET-s;$("bar").style.width=(me?100*s/BUDGET:0)+"%";$("left").textContent=me?money(left)+" left":"$100 each";
+ $("hint").textContent=!me?"Pick who's shopping, then tap the gifts you want to give Mom. Everyone gets $100.":carts[me].locked?"Your picks are locked in. Tap Done shopping to change them.":"Tap a gift to put it in your bag. Tap it again to take it out.";
+ $("grid").innerHTML=G.map(g=>{const o=owner(g.id),mine=me&&o===me,taken=o&&!mine,cant=me&&!o&&g.p>left+0.001;
+  return `<div class="g ${mine?"mine":""} ${taken?"taken":""} ${cant?"cant":""}" data-g="${g.id}" style="--tc:var(--${o||"Kyle"})"><img src="${g.img}" alt=""><div class="n">${esc(g.n)}</div><div class="p">${money(g.p)}</div>${taken?`<div class="tk">${PEOPLE.find(p=>p[0]===o)[1]}'s gift</div>`:""}</div>`}).join("");
+ $("bag").innerHTML=me&&carts[me].items.length?carts[me].items.map(x=>`<img src="${gift(x.id).img}" alt="">`).join(""):`<span class="none">${me?"Your bag is empty":"Pick a shopper above"}</span>`;
+ $("lock").disabled=!me||!carts[me].items.length;$("lock").textContent=me&&carts[me].locked?"Change my picks":"Done shopping ➤";
+ const all=PEOPLE.every(([w])=>carts[w].locked);
+ $("sum").innerHTML=all?`<h2 style="margin:22px 0 10px">🎁 All three elves are done!</h2>${PEOPLE.map(([w,n])=>`<div class="pp" style="--c:var(--${w})"><b>${n}: ${money(spent(w))}</b><ul>${carts[w].items.map(x=>`<li>${esc(gift(x.id).n)} (${money(gift(x.id).p)})</li>`).join("")}</ul></div>`).join("")}<p class="hint">Dad: ask Claude for the poem. The picks and reasons are saved.</p>`:"";
+}
+$("who").onclick=e=>{const b=e.target.closest("[data-w]");if(!b)return;me=b.dataset.w;history.replaceState(null,"","?who="+me+(qs.has("kiosk")?"&kiosk=1":""));render()};
+$("grid").onclick=e=>{const t=e.target.closest("[data-g]");if(!t)return;if(!me){$("hint").textContent="👆 First tap who's shopping!";return}
+ const id=t.dataset.g,o=owner(id),c=carts[me];
+ if(o&&o!==me)return toastMsg(`That one is ${PEOPLE.find(p=>p[0]===o)[1]}'s gift`);
+ if(o===me){c.items=c.items.filter(x=>x.id!==id);c.locked=false;save(me);return render()}
+ if(gift(id).p>BUDGET-spent(me)+0.001)return toastMsg(`Not enough left. You have ${money(BUDGET-spent(me))}.`);
+ c.items.push({id,why:""});c.locked=false;fly(t,gift(id).img);save(me);setTimeout(()=>{render();askWhy(id)},450)};
+function fly(el,img){const r=el.getBoundingClientRect(),b=$("bag").getBoundingClientRect(),f=document.createElement("div");f.className="fly";f.style.backgroundImage=`url(${img})`;
+ Object.assign(f.style,{left:r.left+r.width/2-55+"px",top:r.top+r.height/2-55+"px"});document.body.appendChild(f);
+ requestAnimationFrame(()=>{f.style.transform=`translate(${b.left+40-r.left-r.width/2}px,${b.top+10-r.top-r.height/2}px) scale(.45)`;f.style.opacity=".3"});setTimeout(()=>f.remove(),700)}
+let toastT;function toastMsg(m){$("hint").textContent=m;clearTimeout(toastT);toastT=setTimeout(render,2500)}
+// "why does this make you think of Mom?" (one gift right after picking it)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function listen(btn,onText){if(!SR)return toastMsg("Voice isn't available here. Type it.");if(rec){rec.stop();return}
+ rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=true;btn.classList.add("rec");btn.textContent="⏹ Stop";let fin="";
+ rec.onresult=e=>{let tmp="";for(let k=e.resultIndex;k<e.results.length;k++){const x=e.results[k][0].transcript;e.results[k].isFinal?fin+=x+" ":tmp+=x}onText((fin+tmp).trim())};
+ rec.onend=()=>{rec=null;btn.classList.remove("rec");btn.textContent="🎤 Talk"};rec.start()}
+function askWhy(id){const g=gift(id),x=carts[me].items.find(i=>i.id===id);if(!x)return;
+ $("sh").innerHTML=`<div class="pick" style="background:none;padding:0"><img src="${g.img}" alt=""><div class="t"><h2>Why this for Mom?</h2><div class="sub">What does it make you think of? What do you love about her? Claude turns your answers into a poem.</div></div></div>
+  <textarea id="why" placeholder="Mom always reads with us at night…">${esc(x.why)}</textarea>
+  <div class="row"><button class="no" id="skip">Later</button><button class="go" id="talk">🎤 Talk</button><button class="go" id="savewhy">Save ✓</button></div>`;
+ $("sheet").classList.add("on");
+ $("talk").onclick=()=>listen($("talk"),t=>$("why").value=t);
+ $("skip").onclick=closeSheet;$("savewhy").onclick=()=>{x.why=$("why").value.trim();save(me);closeSheet()}}
+function closeSheet(){if(rec)rec.stop();$("sheet").classList.remove("on");render()}
+$("sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
+$("lock").onclick=()=>{if(!me)return;const c=carts[me];
+ if(c.locked){c.locked=false;save(me);return render()}
+ $("sh").innerHTML=`<h2>${PEOPLE.find(p=>p[0]===me)[1]}'s gifts for Mom · ${money(spent(me))}</h2><div class="sub">Tap a gift to add or change why you picked it.</div>
+  ${c.items.map(x=>`<div class="pick" data-why="${x.id}"><img src="${gift(x.id).img}" alt=""><div class="t"><b>${esc(gift(x.id).n)} · ${money(gift(x.id).p)}</b><div class="why ${x.why?"":"empty"}">${x.why?esc(x.why):"Tap to say why"}</div></div></div>`).join("")}
+  <div class="row"><button class="no" id="back">Keep shopping</button><button class="go" id="final">🎁 Lock it in${me!=="Kyle"?` +${KID_STARS} ⭐`:""}</button></div>`;
+ $("sheet").classList.add("on");
+ $("sh").querySelectorAll("[data-why]").forEach(el=>el.onclick=()=>askWhy(el.dataset.why));
+ $("back").onclick=closeSheet;$("final").onclick=async()=>{c.locked=true;await save(me);
+  if(me!=="Kyle")try{await fetch(`${SB}/stars?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},
+   body:JSON.stringify({id:"elfgift|"+me,kid:me,day:new Date().toLocaleDateString("en-CA"),kind:"extra",item:"elfgift",title:"Secret elf mission: Mom's gifts",stars:KID_STARS,status:"ok"})})}catch(e){}
+  closeSheet();toastMsg(`🎉 Locked in! ${me!=="Kyle"?`+${KID_STARS} ⭐ for being a great elf.`:""} Shhh… don't tell Mom!`)}};
+$("hide").onclick=()=>{location.href="../?kiosk=1"};
+load();setInterval(()=>{if(!$("sheet").classList.contains("on"))load()},8000);
+</script>
+<script src="/track.js" defer></script>
+</body></html>

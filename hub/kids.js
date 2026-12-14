@@ -603,6 +603,7 @@
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
         <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today${stx(tr.n)}` : HIDE_VALUES ? "Every set moves you down the road" : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
         ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today${stx(S.pt.stars)}` : HIDE_VALUES ? "Every set counts" : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
+        ${today() <= "2026-12-24" ? `<a class="kx-row train kx-elf" href="gift/?who=${k}${KIOSK ? "&kiosk=1" : ""}"><span>🎄</span><b>Secret elf mission<small>Pick Mom's gifts · +15 ⭐ (shhh!)</small></b><i class="kx-go">›</i></a>` : ""}
         ${bankHtml(k)}
         <h4>💪 Extra ways to earn</h4>${extras(k, t).map(rowHtml).join("")}
         <button class="kx-row train" data-extra="${k}"><span>🙋</span><b>I did something extra<small>${extraWaiting(k) ? `${extraWaiting(k)} waiting for Mom or Dad` : "Did more than asked? Tell Mom & Dad"}</small></b><i class="kx-go">＋</i></button>
