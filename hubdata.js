@@ -142,6 +142,7 @@
     ...(Number(a["Course Week"]) > 0 ? { week: Number(a["Course Week"]) } : {}),
   });
 
+  const SHOOT_CATS = ["Love Course", "Love Shooting", "Dunn Shooting", "Shooting Feel"];
   function planFor(tabs, player) {
     const p = (tabs.Players || []).find((x) => x["Player"] === player && truthy(x["Active"]));
     if (!p) return null;
@@ -155,7 +156,10 @@
       const rows = (tabs["Track Plan"] || []).filter((r) => {
         const who = list(r["Player"]);
         return r["Track"] === t && truthy(r["Active"]) && ((!ownOnly && who.includes("All")) || who.includes(player));
-      }).sort((a, b) => (Number(a["Order"]) || 0) - (Number(b["Order"]) || 0));
+      });
+      // Shooting drills are options in every workout, not just their library track (Kyle 2026-12-14)
+      SHOOT_CATS.forEach((c, i) => { if (!rows.some((r) => String(r["Activity"]).trim() === "Category: " + c)) rows.push({ Activity: "Category: " + c, Type: "Option", Order: 9 + i / 10 }); });
+      rows.sort((a, b) => (Number(a["Order"]) || 0) - (Number(b["Order"]) || 0));
       const listed = {}, groups = [];
       let must = [];
       rows.forEach((r) => { const act = String(r["Activity"]).trim(); if (!act.startsWith("Category:") && byId[act]) listed[act] = true; });
@@ -164,7 +168,7 @@
         let items;
         if (act.startsWith("Category:")) {
           const cat = act.slice(9).trim();
-          items = lib.filter((a) => a["Category"] === cat && list(a["Tracks"]).includes(t) && !listed[String(a["ID"])]);
+          items = lib.filter((a) => a["Category"] === cat && (SHOOT_CATS.includes(cat) || list(a["Tracks"]).includes(t)) && !listed[String(a["ID"])]);
         } else items = byId[act] ? [byId[act]] : [];
         items = items.map(item);
         const so = parseInt(r["Sets"], 10);
