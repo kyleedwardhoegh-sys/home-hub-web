@@ -58,10 +58,10 @@ const Q=[
  ["Pick the best word for Mom",[["💗","Kind",[]],["💪","Strong",[]],["😂","Funny",[]],["🤗","Cozy",[]]]],
  ["What do you love most about Mom?",[["🤝","She always helps me",[]],["🎉","She makes everything fun",[]],["🌟","She believes in me",[]],["🫂","She gives the best hugs",[]]]],
 ];
-const qs=new URLSearchParams(location.search);let who=["Nellie","Nash"].includes(qs.get("who"))?qs.get("who"):"Nellie",step=0,ans=[];
-const COL={Nellie:"#e64f8f",Nash:"#2f8fdc"},$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const qs=new URLSearchParams(location.search);let who=["Nellie","Nash","Kyle"].includes(qs.get("who"))?qs.get("who"):"Nellie",step=0,ans=[];
+const COL={Nellie:"#e64f8f",Nash:"#2f8fdc",Kyle:"#3ccf91"},NAME=k=>k==="Kyle"?"Dad":k,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const money=n=>"$"+n.toFixed(2);
-function whoBar(){$("who").innerHTML=["Nellie","Nash"].map(k=>`<button style="--k:${COL[k]}" class="${k===who?"on":""}" data-k="${k}">${k}</button>`).join("");document.documentElement.style.setProperty("--c",COL[who])}
+function whoBar(){$("who").innerHTML=["Nellie","Nash","Kyle"].map(k=>`<button style="--k:${COL[k]}" class="${k===who?"on":""}" data-k="${k}">${NAME(k)}</button>`).join("");document.documentElement.style.setProperty("--c",COL[who])}
 $("who").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;who=b.dataset.k;step=0;ans=[];whoBar();show()};
 function show(){
  if(step>=Q.length)return reveal();
@@ -78,16 +78,16 @@ function guess(){const sc={};ans.forEach((a,i)=>(Q[i][1][a][2]||[]).forEach((g,j
  for(const g of ranked){if(g.p<=left){out.push(g);left-=g.p}}return out}
 function confetti(){const c=$("conf");for(let i=0;i<60;i++){const s=document.createElement("i");s.style.left=Math.random()*100+"vw";s.style.background=["#ffd60a","#e64f8f","#2f8fdc","#34c759","#fff"][i%5];s.style.animationDelay=Math.random()*.8+"s";c.appendChild(s)}setTimeout(()=>c.innerHTML="",3500)}
 async function reveal(){
- $("app").innerHTML=`<div class="think"><div class="b">🤔</div><p>Claude is guessing ${who}'s list…</p></div>`;
+ $("app").innerHTML=`<div class="think"><div class="b">🤔</div><p>Claude is guessing ${NAME(who)}'s list…</p></div>`;
  const pick=guess(),total=pick.reduce((s,g)=>s+g.p,0);
  const answers=Q.map(([q,o],i)=>({q,a:o[ans[i]][1]}));
  try{await fetch(`${SB}/quiz_answers?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:"quiz|"+who,deck:"gift-logan-2026",card:"quiz",person:who,skipped:false,rating:Math.round(total),note:JSON.stringify({answers,guess:pick.map(g=>g.id)})})});
-  await fetch(`${SB}/stars?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({id:"giftquiz|"+who,kid:who,day:new Date().toLocaleDateString("en-CA"),kind:"extra",item:"giftquiz",title:"How well do you know Mom? quiz",stars:10,status:"ok"})})}catch(e){}
+  if(who!=="Kyle")await fetch(`${SB}/stars?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({id:"giftquiz|"+who,kid:who,day:new Date().toLocaleDateString("en-CA"),kind:"extra",item:"giftquiz",title:"How well do you know Mom? quiz",stars:10,status:"ok"})})}catch(e){}
  setTimeout(()=>{confetti();
-  $("app").innerHTML=`<div class="guess"><h2>🔮 Claude's guess for ${who}'s list</h2><div class="sub">Based on your answers, here's what Claude thinks you'll pick for Mom. Tonight you pick for real. Did Claude get it right?</div>
+  $("app").innerHTML=`<div class="guess"><h2>🔮 Claude's guess for ${NAME(who)}'s list</h2><div class="sub">Based on your answers, here's what Claude thinks you'll pick for Mom. Tonight you pick for real. Did Claude get it right?</div>
    ${pick.map((g,i)=>`<div class="gi" style="animation-delay:${i*.25}s"><img src="${g.img}" alt=""><div><b>${esc(g.n)}</b><small>${money(g.p)}</small></div></div>`).join("")}
    <div class="tot">Total: ${money(total)} of $100</div>
-   <div class="sub">🎉 +10 ⭐ for the quiz! You think Mom is <b>${esc(Q[8][1][ans[8]][1].toLowerCase())}</b>, and you love that <b>${esc(Q[9][1][ans[9]][1].toLowerCase())}</b>. That's going in Mom's poem.</div>
+   <div class="sub">🎉 ${who==="Kyle"?"Nice work, Dad!":"+10 ⭐ for the quiz!"} You think Mom is <b>${esc(Q[8][1][ans[8]][1].toLowerCase())}</b>, and you love that <b>${esc(Q[9][1][ans[9]][1].toLowerCase())}</b>. That's going in Mom's poem.</div>
    <button class="big" onclick="location.href='./?who=${who}${qs.has("kiosk")?"&kiosk=1":""}'">🎁 Pick my real gifts (tonight)</button>
    <button class="big alt" id="again">Take it again</button></div>`;
   $("again").onclick=()=>{step=0;ans=[];show()};},2200)}
