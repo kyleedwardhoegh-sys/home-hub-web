@@ -76,7 +76,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 
 <section class="card" id="sor"><h2>Our rankings: top 25</h2>
 <p class="sub">Our strength-of-schedule rating for every team, best to worst. Counts games vs 6th graders too. 50 = an average 5A team; every point above is roughly a point per game better than average, after adjusting for who you played.</p>
-<div class="legend"><span>MYAS column: their MYAS rank, then <b style="color:var(--series-1)">▲</b> MYAS ranks them that many spots higher than we do, <b style="color:var(--series-2)">▼</b> lower, = same, – not in MYAS A ranking</span></div>
+<div class="legend"><span>MYAS column: their MYAS rank, then <b style="color:var(--series-1)">▲</b> MYAS ranks them that many spots higher than we do, <b style="color:var(--series-2)">▼</b> lower, = same, – not in MYAS A ranking</span><span><b>Games</b>: games our ranking is based on. ⚠ + faded bar = fewer than 6 games, treat as a rough guess.</span></div>
 <div id="sorbars"></div></section>
 
 <section class="card" id="gap"><h2>MYAS rank vs our rating: <span id="gapt">MYAS top 25</span></h2>
@@ -128,6 +128,7 @@ const NS='http://www.w3.org/2000/svg';
 const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e};
 const link=n=>{const t=byN[n];return t&&t.id?`<a class="t" href="https://myasrp.com/pages/team/detail/${t.id}" target="_blank" rel="noopener">${n}</a>`:n};
 const clean=n=>n.replace(/\*+[^*]+\*+/g,'').replace(/^Free Entries - \w+ - /,'').replace(/\s+/g,' ').trim();
+const LOWGP=6, low=r=>(r.gp||0)<LOWGP;
 const chip=r=>r==null?'<span class="na">–</span>':`<span class="chip ${r<=10?'c1':r<=20?'c2':'c3'}">${r}</span>`;
 const tip=$('#tip');
 function showTip(ev,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(ev.clientX+14,innerWidth-270),y=Math.max(ev.clientY-10,8);tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -163,7 +164,7 @@ function dumbbell(boxSel,segSel,titleSel,ok,ourName,scoreKey){
    const y=top+i*rowH+rowH/2;
    if(r.n===ME) el('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'var(--hl)',rx:6},svg);
    const lab=el('text',{x:left-10,y:y+4,'text-anchor':'end',class:'lab','font-weight':r.n===ME?700:400},svg);
-   let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?16:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r[key]}. ${nm}`;
+   let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?16:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${low(r)?'⚠ ':''}${r[key]}. ${nm}`;
    const mv=r.m5a, ov=r[ok];
    if(!r[other]){const t=el('text',{x:x(r[key])+10,y:y+4,'font-size':11},svg);t.textContent=byM?(r.og?r.og+' grade team':'not rated'):'not in MYAS A ranking';}
    if(mv&&ov) el('line',{x1:x(mv),x2:x(ov),y1:y,y2:y,stroke:'var(--text-secondary)','stroke-width':2,opacity:.45},svg);
@@ -171,7 +172,7 @@ function dumbbell(boxSel,segSel,titleSel,ok,ourName,scoreKey){
      el('circle',{cx:x(v),cy:y,r:6,fill:c,stroke:'var(--surface-1)','stroke-width':2},svg);
      if(v>MAXR){const t=el('text',{x:x(OVER)+9,y:y+4,class:'lab','font-size':11,'font-weight':600},svg);t.textContent='#'+v;}});
    const hit=el('rect',{x:0,y:y-rowH/2,width:W,height:rowH,fill:'transparent'},svg);
-   const h=`<b>${r.n}</b><br>${r.rec||''} · MYAS #${mv??'–'} · Our ${ourName} #${ov??'–'}${r[scoreKey]!=null?` (${r[scoreKey]})`:''}`;
+   const h=`<b>${r.n}</b><br>${r.rec||''} · MYAS #${mv??'–'} · Our ${ourName} #${ov??'–'}${r[scoreKey]!=null?` (${r[scoreKey]})`:''}<br>${r.gp??0} games${low(r)?' ⚠ few games':''}`;
    hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);hit.addEventListener('click',e=>showTip(e,h));
   });
   const t=el('text',{x:x(16.5)+4,y:H-10},svg);t.textContent=byM?'Tier 1 cutoff':'#16 line';
@@ -182,24 +183,26 @@ function dumbbell(boxSel,segSel,titleSel,ok,ourName,scoreKey){
 dumbbell('#dumb','#ord','#gapt','r5','rating','s5');
 (function(){
  const rows=T.filter(t=>t.r5&&t.r5<=25).sort((a,b)=>a.r5-b.r5), box=$('#sorbars');
- const W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(140,W*0.42):190, right=W<600?118:200, H=top+rows.length*rowH+10, cx=W-(W<600?52:70);
+ const W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(122,W*0.36):190, right=W<600?120:240, H=top+rows.length*rowH+10, cx=W-(W<600?28:60), gx=W-(W<600?68:140);
  const lo=Math.min(45,Math.floor(Math.min(...rows.map(r=>r.s5))/5)*5), hi=Math.ceil(Math.max(...rows.map(r=>r.s5))/5)*5, x=v=>left+(v-lo)/(hi-lo)*(W-left-right);
  const svg=el('svg',{width:W,height:H,role:'img','aria-label':'Our rating scores top 25'},box);
- const stp=W<600?10:5; for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:v===50?'var(--text-secondary)':'var(--grid)'},svg);const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent=v;}
+ const stp=W<600?10:5; for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:v===50?'var(--text-secondary)':'var(--grid)'},svg);if(W<600&&v!==50)continue;const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent=v;}
  const hd=el('text',{x:cx,y:14,'text-anchor':'middle','font-weight':600},svg);hd.textContent='MYAS';
+ const hg=el('text',{x:gx,y:14,'text-anchor':'middle','font-weight':600},svg);hg.textContent='Games';
  rows.forEach((r,i)=>{const y=top+i*rowH;
   if(r.n===ME) el('rect',{x:0,y:y,width:W,height:rowH,fill:'var(--hl)',rx:6},svg);
   const lab=el('text',{x:left-10,y:y+17,'text-anchor':'end',class:'lab','font-weight':r.n===ME?700:400},svg);
-  let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?16:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r.r5}. ${nm}`;
+  let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?14:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r.r5}. ${nm}`;
   const x0=x(50), x1=x(r.s5);
-  el('rect',{x:Math.min(x0,x1),y:y+5,width:Math.max(Math.abs(x1-x0),3),height:rowH-10,rx:4,fill:r.n===ME?'var(--series-2)':'var(--series-1)'},svg);
+  el('rect',{x:Math.min(x0,x1),y:y+5,width:Math.max(Math.abs(x1-x0),3),height:rowH-10,rx:4,fill:r.n===ME?'var(--series-2)':'var(--series-1)',opacity:low(r)?0.35:1},svg);
+  const gtx=el('text',{x:gx,y:y+17,'text-anchor':'middle',class:'lab','font-size':12,'font-weight':low(r)?700:400},svg); gtx.textContent=(low(r)?'⚠ ':'')+(r.gp??'–');
   const v=el('text',{x:Math.max(x0,x1)+6,y:y+17,class:'lab','font-size':12,'font-weight':600},svg);
   v.textContent=r.s5+(W<600?'':`  (${r.rec})`);
   const m=el('text',{x:cx,y:y+17,'text-anchor':'middle',class:'lab','font-size':12},svg);
   if(r.m5a){const d=r.r5-r.m5a; m.innerHTML=`#${r.m5a} `+(d===0?'<tspan fill="var(--text-secondary)">=</tspan>':`<tspan font-weight="700" fill="${d>0?'var(--series-1)':'var(--series-2)'}">${d>0?'▲':'▼'}${Math.abs(d)}</tspan>`);}
   else m.innerHTML='<tspan fill="var(--text-secondary)">–</tspan>';
   const hit=el('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},svg);
-  const h=`<b>${r.n}</b><br>Our rating ${r.s5} (#${r.r5}) · ${r.rec} · avg margin ${r.am>0?'+':''}${r.am}<br>MYAS #${r.m5a??'–'}`;
+  const h=`<b>${r.n}</b><br>Our rating ${r.s5} (#${r.r5}) · ${r.rec} · avg margin ${r.am>0?'+':''}${r.am}<br>MYAS #${r.m5a??'–'} · ${r.gp} games${low(r)?'<br>⚠ Few games: ranking is a rough guess':''}`;
   hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);hit.addEventListener('click',e=>showTip(e,h));
  });
 })();
@@ -244,7 +247,7 @@ dumbbell('#dumb','#ord','#gapt','r5','rating','s5');
   const top=opps.filter(o=>(byN[o]||{}).r5<=20).length;
   return `<details class="tour" ${i<2?'open':''}><summary><div><div class="nm">${f.state?'🏆 ':''}${clean(f.name)}</div><div class="dt">${f.dates} · ${f.city||''}</div></div><span class="pill">${opps.length} opp · ${top} top-20</span></summary>
   <div class="scroll"><table><tr><th>Opponent</th><th class="num">Our rating</th><th class="num">MYAS 5A</th><th>Record</th><th class="num">Score</th></tr>
-  ${opps.map(o=>{const t=byN[o]||{};return `<tr><td>${link(o)}</td><td class="num">${chip(t.r5)}</td><td class="num">${chip(t.m5a)}</td><td>${t.rec||'<span class=na>no games</span>'}</td><td class="num">${t.s5??'–'}</td></tr>`}).join('')}</table></div></details>`}).join('');
+  ${opps.map(o=>{const t=byN[o]||{};return `<tr><td>${link(o)}${t.gp&&low(t)?' <span class=na title="few games">⚠ '+t.gp+' gms</span>':''}</td><td class="num">${chip(t.r5)}</td><td class="num">${chip(t.m5a)}</td><td>${t.rec||'<span class=na>no games</span>'}</td><td class="num">${t.s5??'–'}</td></tr>`}).join('')}</table></div></details>`}).join('');
 })();
 
 // watch
@@ -266,14 +269,14 @@ dumbbell('#dumb','#ord','#gapt','r5','rating','s5');
 
 // big table
 (function(){
- const cols=[['n','Team'],['m5a','MYAS 5A',1],['r5','Our rank',1],['s5','Rating',1,1],['rec','Record'],['r6','Rank 5th only',1],['ra','Rank A vs A',1],['m5ab','MYAS 5AB',1],['am','Avg margin',1,1],['c','Class'],['v6','vs 6th']];
+ const cols=[['n','Team'],['m5a','MYAS 5A',1],['r5','Our rank',1],['s5','Rating',1,1],['gp','Games',1,1],['rec','Record'],['r6','Rank 5th only',1],['ra','Rank A vs A',1],['m5ab','MYAS 5AB',1],['am','Avg margin',1,1],['c','Class'],['v6','vs 6th']];
  let sk='m5a',dir=1;
  function render(){
   const q=$('#q').value.toLowerCase(), c=$('#cls').value;
   let rows=T.filter(t=>(!c||t.c===c)&&(!q||t.n.toLowerCase().includes(q)));
   rows.sort((a,b)=>{const A=a[sk],B=b[sk];if(A==null&&B==null)return a.n.localeCompare(b.n);if(A==null)return 1;if(B==null)return -1;return (typeof A==='string'?A.localeCompare(B):A-B)*dir});
   $('#big').innerHTML='<thead><tr>'+cols.map(([k,l,n])=>`<th class="sort ${n?'num':''} ${k===sk?(dir>0?'asc':'desc'):''}" data-k="${k}">${l}</th>`).join('')+'</tr></thead><tbody>'+
-   rows.map(t=>`<tr class="${t.n===ME?'me':''}"><td>${link(t.n)}</td><td class="num">${chip(t.m5a)}</td><td class="num">${chip(t.r5)}</td><td class="num">${t.s5??'<span class=na>–</span>'}</td><td>${t.rec||''}</td><td class="num">${t.r6??'<span class=na>–</span>'}</td><td class="num">${t.ra??'<span class=na>–</span>'}</td><td class="num">${t.m5ab??'<span class=na>–</span>'}</td><td class="num">${t.am??''}</td><td>${t.c||''}</td><td>${t.v6||''}</td></tr>`).join('')+'</tbody>';
+   rows.map(t=>`<tr class="${t.n===ME?'me':''}"><td>${link(t.n)}</td><td class="num">${chip(t.m5a)}</td><td class="num">${chip(t.r5)}</td><td class="num">${t.s5??'<span class=na>–</span>'}</td><td class="num">${t.gp?(low(t)?'⚠ ':'')+t.gp:'<span class=na>–</span>'}</td><td>${t.rec||''}</td><td class="num">${t.r6??'<span class=na>–</span>'}</td><td class="num">${t.ra??'<span class=na>–</span>'}</td><td class="num">${t.m5ab??'<span class=na>–</span>'}</td><td class="num">${t.am??''}</td><td>${t.c||''}</td><td>${t.v6||''}</td></tr>`).join('')+'</tbody>';
   document.querySelectorAll('#big th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;const desc=cols.find(c=>c[0]===k)[3];if(sk===k)dir=-dir;else{sk=k;dir=desc?-1:1}render()});
  }
  $('#q').oninput=render;$('#cls').onchange=render;render();
