@@ -400,6 +400,11 @@ Left-edge tabs above the ⏱ tab on every /hub/ screen, timer-tab size (just �
 Tap = hide timer, close sheets/Control Center/apps, `HubApps.training.open(kid)`. Hidden while the timer panel is open. The Knee Cup has
 both tabs too (`#ktTab`, `#ktTabNash`) → `../hub/?app=training&kid=<kid>[&kiosk=1]`.
 
+## Kiosk self-update (2026-12-07)
+`selfUpdate()` in hub.js (kiosk only): every 2 min HEADs the hub files' ETags; if any changed, reloads once the screen has been
+untouched 60 s with no app/sheet/Control Center/timer open. So pushes reach the wall screen on their own (after it has loaded this
+version once). Note: the CDP browser on port 9222 on the home desktop is NOT the kitchen screen.
+
 ## "Optimus" / "Hey Hub" voice `hub/voice.js` (2026-11-30)
 Always-on wake phrase on the closet PC: `hub-v2\hey-hub.pyw` (offline Vosk, Jabra mic, Task Scheduler `HomeHubHeyHub`,
 log `%LOCALAPPDATA%\HomeHubVoice\hey-hub.log`). On "Hey Hub" it chimes, opens the kiosk if it's closed, and calls

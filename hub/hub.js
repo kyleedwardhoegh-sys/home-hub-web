@@ -446,6 +446,22 @@
     });
   })();
 
+  // ---------- self-update on the kiosk (2026-12-07: the wall screen kept showing old code until someone tapped Reload) ----------
+  // Every 2 min, ask for the hub's files' ETags; when any changed and nobody has touched the screen for a minute
+  // (no app open, timer idle), reload so the new version shows by itself.
+  if (KIOSK) (function selfUpdate() {
+    const FILES = ["index.html", "hub.js", "hub.css", "kids.js", "kids.css", "train.js", "train.css", "timer.js", "back.js", "voice.js"];
+    let base = null, pending = false;
+    const sig = async () => (await Promise.all(FILES.map((f) => fetch(f, { method: "HEAD", cache: "no-store" }).then((r) => r.headers.get("etag") || "").catch(() => "")))).join("|");
+    const idle = () => Date.now() - S.last > 60000 && !appOpen() && !(window.HubTimer && (window.HubTimer.running() || window.HubTimer.isOpen()))
+      && $("cc").hidden && !document.querySelector(".sheet:not([hidden])");
+    sig().then((x) => { base = x; });
+    setInterval(async () => {
+      if (!pending) { const x = await sig(); if (base && x && !x.split("|").includes("") && x !== base) pending = true; }
+      if (pending && idle()) location.reload();
+    }, 120000);
+  })();
+
   render();
   loadEvents(); loadCountdowns(); loadWeather();
   setInterval(() => { loadEvents(); loadCountdowns(); }, 5 * 60 * 1000);
