@@ -69,7 +69,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <header class="top"><div class="wrap">
 <h1>🏀 OMG 5A Boys: Scouting Report</h1>
 <p>Results through <span id="asof"></span> · every Minnesota boys 5th grade game on MYAS (preseason Jamboree not counted)</p>
-<nav class="jump"><a href="#gap">MYAS vs Rating</a><a href="#sor">MYAS vs SOR</a><a href="#season">Our Season</a><a href="#ahead">Road Ahead</a><a href="#watch">Overrated Watch</a><a href="#all">All Teams</a><a href="#how">How It Works</a></nav>
+<nav class="jump"><a href="#gap">MYAS vs Rating</a><a href="#sor">Our SOR</a><a href="#season">Our Season</a><a href="#ahead">Road Ahead</a><a href="#watch">Overrated Watch</a><a href="#all">All Teams</a><a href="#how">How It Works</a></nav>
 </div></header>
 <div class="wrap">
 <div class="tiles" id="tiles"></div>
@@ -80,11 +80,9 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>MYAS 5A rank</span><span><span class="sw" style="background:var(--series-2)"></span>Our rating rank (5th grade games)</span></div>
 <div id="dumb"></div></section>
 
-<section class="card" id="sor"><h2>MYAS rank vs our SOR: <span id="sort">MYAS top 25</span></h2>
-<p class="sub">SOR = 50 + average point margin, with no adjustment for who you played. Ranked among MYAS 5A-ranked and 5A-class teams. Compare with the chart above: a team that looks good on SOR but not on our rating is running up scores on weak opponents.</p>
-<div class="seg" id="ord2"><button data-o="m" class="on">Order by MYAS</button><button data-o="r">Order by our SOR</button></div>
-<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>MYAS 5A rank</span><span><span class="sw" style="background:var(--series-2)"></span>Our SOR rank</span></div>
-<div id="dumb2"></div></section>
+<section class="card" id="sor"><h2>Our SOR: top 25</h2>
+<p class="sub">SOR = 50 + average point margin (50 = even). No adjustment for who you played, so compare with our rating above: a team high here but low there is beating weak opponents by a lot. Ranked among MYAS 5A-ranked and 5A-class teams.</p>
+<div id="sorbars"></div></section>
 
 <section class="card" id="season"><h2>Our season: game-by-game margin</h2>
 <p class="sub">Bars above the line are wins, below are losses. Hover or tap a bar for the score.</p>
@@ -178,7 +176,25 @@ function dumbbell(boxSel,segSel,titleSel,ok,ourName,scoreKey){
  draw();
 }
 dumbbell('#dumb','#ord','#gapt','r5','rating','s5');
-dumbbell('#dumb2','#ord2','#sort','rs','SOR','ss');
+(function(){
+ const rows=T.filter(t=>t.rs&&t.rs<=25).sort((a,b)=>a.rs-b.rs), box=$('#sorbars');
+ const W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(140,W*0.42):190, right=W<600?84:150, H=top+rows.length*rowH+10;
+ const lo=Math.min(45,...rows.map(r=>r.ss)), hi=Math.ceil(Math.max(...rows.map(r=>r.ss))/5)*5, x=v=>left+(v-lo)/(hi-lo)*(W-left-right);
+ const svg=el('svg',{width:W,height:H,role:'img','aria-label':'Our SOR top 25'},box);
+ for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:v===50?'var(--text-secondary)':'var(--grid)'},svg);const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent=v;}
+ rows.forEach((r,i)=>{const y=top+i*rowH;
+  if(r.n===ME) el('rect',{x:0,y:y,width:W,height:rowH,fill:'var(--hl)',rx:6},svg);
+  const lab=el('text',{x:left-10,y:y+17,'text-anchor':'end',class:'lab','font-weight':r.n===ME?700:400},svg);
+  let nm=W<600?r.n.replace(/ B5AB? /,' ').replace('Osseo-Maple Grove','OMG'):r.n; const L=W<600?16:26; if(nm.length>L)nm=nm.slice(0,L-1)+'…'; lab.textContent=`${r.rs}. ${nm}`;
+  const x0=x(50), x1=x(r.ss);
+  el('rect',{x:Math.min(x0,x1),y:y+5,width:Math.max(Math.abs(x1-x0),3),height:rowH-10,rx:4,fill:r.n===ME?'var(--series-2)':'var(--series-1)'},svg);
+  const v=el('text',{x:Math.max(x0,x1)+6,y:y+17,class:'lab','font-size':12,'font-weight':600},svg);
+  v.textContent=r.ss+(W<600?'':`  (${r.rec}${r.m5a?', MYAS #'+r.m5a:''})`);
+  const hit=el('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},svg);
+  const h=`<b>${r.n}</b><br>SOR ${r.ss} (avg margin ${r.am>0?'+':''}${r.am}) · ${r.rec}<br>MYAS #${r.m5a??'–'} · Our rating #${r.r5??'–'}`;
+  hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);hit.addEventListener('click',e=>showTip(e,h));
+ });
+})();
 
 // margins chart
 (function(){
