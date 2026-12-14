@@ -82,6 +82,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 
 <section class="card" id="sor"><h2>Our SOR: top 25</h2>
 <p class="sub">SOR = 50 + average point margin (50 = even). No adjustment for who you played, so compare with our rating above: a team high here but low there is beating weak opponents by a lot. Ranked among MYAS 5A-ranked and 5A-class teams.</p>
+<div class="legend"><span>MYAS column: their MYAS rank, then <b style="color:var(--series-1)">▲</b> MYAS ranks them that many spots higher than our SOR, <b style="color:var(--series-2)">▼</b> lower, = same, – not in MYAS A ranking</span></div>
 <div id="sorbars"></div></section>
 
 <section class="card" id="season"><h2>Our season: game-by-game margin</h2>
@@ -178,10 +179,11 @@ function dumbbell(boxSel,segSel,titleSel,ok,ourName,scoreKey){
 dumbbell('#dumb','#ord','#gapt','r5','rating','s5');
 (function(){
  const rows=T.filter(t=>t.rs&&t.rs<=25).sort((a,b)=>a.rs-b.rs), box=$('#sorbars');
- const W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(140,W*0.42):190, right=W<600?84:150, H=top+rows.length*rowH+10;
+ const W=Math.max(box.clientWidth,320), rowH=26, top=24, left=W<600?Math.min(140,W*0.42):190, right=W<600?118:200, H=top+rows.length*rowH+10, cx=W-(W<600?52:70);
  const lo=Math.min(45,...rows.map(r=>r.ss)), hi=Math.ceil(Math.max(...rows.map(r=>r.ss))/5)*5, x=v=>left+(v-lo)/(hi-lo)*(W-left-right);
  const svg=el('svg',{width:W,height:H,role:'img','aria-label':'Our SOR top 25'},box);
- for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:v===50?'var(--text-secondary)':'var(--grid)'},svg);const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent=v;}
+ const stp=W<600?10:5; for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){el('line',{x1:x(v),x2:x(v),y1:top-6,y2:H-6,stroke:v===50?'var(--text-secondary)':'var(--grid)'},svg);const t=el('text',{x:x(v),y:14,'text-anchor':'middle'},svg);t.textContent=v;}
+ const hd=el('text',{x:cx,y:14,'text-anchor':'middle','font-weight':600},svg);hd.textContent='MYAS';
  rows.forEach((r,i)=>{const y=top+i*rowH;
   if(r.n===ME) el('rect',{x:0,y:y,width:W,height:rowH,fill:'var(--hl)',rx:6},svg);
   const lab=el('text',{x:left-10,y:y+17,'text-anchor':'end',class:'lab','font-weight':r.n===ME?700:400},svg);
@@ -189,7 +191,10 @@ dumbbell('#dumb','#ord','#gapt','r5','rating','s5');
   const x0=x(50), x1=x(r.ss);
   el('rect',{x:Math.min(x0,x1),y:y+5,width:Math.max(Math.abs(x1-x0),3),height:rowH-10,rx:4,fill:r.n===ME?'var(--series-2)':'var(--series-1)'},svg);
   const v=el('text',{x:Math.max(x0,x1)+6,y:y+17,class:'lab','font-size':12,'font-weight':600},svg);
-  v.textContent=r.ss+(W<600?'':`  (${r.rec}${r.m5a?', MYAS #'+r.m5a:''})`);
+  v.textContent=r.ss+(W<600?'':`  (${r.rec})`);
+  const m=el('text',{x:cx,y:y+17,'text-anchor':'middle',class:'lab','font-size':12},svg);
+  if(r.m5a){const d=r.rs-r.m5a; m.innerHTML=`#${r.m5a} `+(d===0?'<tspan fill="var(--text-secondary)">=</tspan>':`<tspan font-weight="700" fill="${d>0?'var(--series-1)':'var(--series-2)'}">${d>0?'▲':'▼'}${Math.abs(d)}</tspan>`);}
+  else m.innerHTML='<tspan fill="var(--text-secondary)">–</tspan>';
   const hit=el('rect',{x:0,y:y,width:W,height:rowH,fill:'transparent'},svg);
   const h=`<b>${r.n}</b><br>SOR ${r.ss} (avg margin ${r.am>0?'+':''}${r.am}) · ${r.rec}<br>MYAS #${r.m5a??'–'} · Our rating #${r.r5??'–'}`;
   hit.addEventListener('mousemove',e=>showTip(e,h));hit.addEventListener('mouseleave',hideTip);hit.addEventListener('click',e=>showTip(e,h));
