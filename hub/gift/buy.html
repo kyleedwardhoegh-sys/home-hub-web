@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mom's gifts · buy list</title>
+<style>
+body{margin:0;background:#0d1a14;color:#f4f1e8;font:18px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px 14px 40px}
+h1{font-size:24px;margin:4px 0 4px}.sub{color:#a9b8ad;font-size:15px;margin-bottom:14px}
+h2{font-size:20px;margin:22px 0 8px;border-left:6px solid var(--c);padding-left:10px}
+.it{display:flex;gap:12px;align-items:center;background:#16281f;border-radius:16px;padding:10px;margin-bottom:10px}
+.it img{width:76px;height:76px;border-radius:12px;background:#fff;object-fit:contain;flex:none}
+.it .t{flex:1;min-width:0}.it b{display:block;font-size:16px}.it .why{font-size:13px;color:#ffe9a8;margin-top:3px}
+.it a{flex:none;background:#ffd60a;color:#221a00;font-weight:900;text-decoration:none;border-radius:14px;padding:14px 12px;font-size:15px;text-align:center}
+.it.got{opacity:.4}.it.got a{background:#3ccf91}
+.tot{color:#a9b8ad;font-size:15px}
+</style></head><body>
+<h1>🎁 Mom's birthday gifts: buy list</h1>
+<div class="sub">Tip: the fastest way is Mom's own Amazon list (Lists → her list → Add to cart); buying from her list marks it bought. Or tap <b>Amazon</b> to search each item. Tap the photo to mark it got ✓ (this phone only).</div>
+<div id="out">Loading…</div>
+<script>
+const SB="https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1",KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",H={apikey:KEY,Authorization:"Bearer "+KEY};
+const G=[["Evil eye charm necklace (gold)",19.99],["Black quarter-zip sweatshirt",32.99],["Army green puffer vest",29.99],["Custom basketball mom sweatshirt",13.49],
+ ["Army green half-zip hoodie",36.99],["Sherpa fleece quarter-zip (khaki)",44.99],["Green oversized sweatshirt",29.97],["Sherpa fleece jacket (beige/blue)",49.99],
+ ["Pink & green striped sweatshirt",29.98],["The Ultimate Reading Challenge book",27.72],["Mahjong set (green)",65.64],["Mahjong set (white)",54.99],
+ ["Striped half-zip (blue/pink)",29.98],["Funny teacher reading shirt",14.99],["Floating mahjong set (pink)",78.54],["Leopard wide-leg pants",28.97],
+ ["McCallister's Home Security sweatshirt",9.99],["Black workout leggings",19.99],["Cocoa fleece half-zip",44.99],["Ivory chiffon shawl",12.69],
+ ["Black long-sleeve nightgown",19.98],["Ted Lasso 'Be a Goldfish' tee",19.99],["Gold star & moon necklace",12.99],["Family birthstone necklace",21.50],
+ ["Green leaf pajama set",25.19],["Suede clogs (taupe)",34.98]].map(([n,p],i)=>({id:"g"+String(i+1).padStart(2,"0"),n,p,img:`img/g${String(i+1).padStart(2,"0")}.jpg`}));
+const PEOPLE=[["Nellie","Nellie","#e64f8f"],["Nash","Nash","#2f8fdc"],["Kyle","Dad","#3ccf91"]];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),money=n=>"$"+n.toFixed(2);
+const got=JSON.parse(localStorage.getItem("giftGot")||"{}");
+fetch(`${SB}/quiz_answers?deck=eq.gift-logan-2026&card=eq.cart&select=person,note`,{headers:H}).then(r=>r.json()).then(rows=>{
+ const carts={};rows.forEach(r=>{try{carts[r.person]=JSON.parse(r.note)}catch(e){}});
+ document.getElementById("out").innerHTML=PEOPLE.map(([w,n,c])=>{const k=carts[w];
+  if(!k||!k.items||!k.items.length)return `<h2 style="--c:${c}">${n}</h2><div class="tot">No picks yet.</div>`;
+  const its=k.items.map(x=>({...G.find(g=>g.id===x.id),why:x.why})).filter(g=>g.n);
+  return `<h2 style="--c:${c}">${n} · ${money(its.reduce((s,g)=>s+g.p,0))} ${k.locked?"✓ locked in":"(still shopping)"}</h2>`+its.map(g=>`<div class="it ${got[g.id]?"got":""}" data-id="${g.id}"><img src="${g.img}" alt=""><div class="t"><b>${esc(g.n)} · ${money(g.p)}</b>${g.why?`<div class="why">“${esc(g.why)}”</div>`:""}</div><a href="https://www.amazon.com/s?k=${encodeURIComponent(g.n)}" target="_blank" rel="noopener">${got[g.id]?"Got ✓":"Amazon ›"}</a></div>`).join("")}).join("");
+ document.querySelectorAll(".it img").forEach(im=>im.onclick=()=>{const id=im.parentNode.dataset.id;got[id]=!got[id];localStorage.setItem("giftGot",JSON.stringify(got));im.parentNode.classList.toggle("got",got[id]);im.parentNode.querySelector("a").textContent=got[id]?"Got ✓":"Amazon ›"});
+}).catch(()=>document.getElementById("out").textContent="Couldn't load the picks.");
+</script></body></html>
