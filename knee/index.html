@@ -155,23 +155,23 @@
 <script>
 /* ---------- Nellie's PT program (PT app "Start session", 2026-12-09) ----------
    pri = her PT's priority order (Kyle 2026-12-09: weighted knee extension on the bench is now #1 and the
-   seated knee push moved down). Cards show the number and each list is sorted by it. */
+   seated knee push moved down; 2026-12-14: sciatic nerve slider moved up to #4). Cards show the number and each list is sorted by it. */
 const DAILY = [
 
   {id:'box',    pri:2, name:'Box jump', dose:'3 × 10', sets:3,
    how:'Stand facing the box, feet hip-width. Swing your arms, jump up and land softly on the box with both feet, knees bent. Step down, reset, repeat.'},
   {id:'squat',  pri:3, name:'Goblet squat', dose:'2–3 × 8 · kettlebell or dumbbell', sets:3,
    how:'Hold a kettlebell or dumbbell at your chest. Sit back and down for 3 seconds, stand up for 3 seconds. Knees push out, chest up.'},
-  {id:'clam',   pri:4, name:'Clamshell with band', dose:'2–3 × 10', sets:3,
+  {id:'clam',   pri:5, name:'Clamshell with band', dose:'2–3 × 10', sets:3,
    how:'Lie on your side, knees bent 90°, hips and shoulders stacked, band around your legs. Lift your top knee, then lower slowly.'},
-  {id:'tuck',   pri:5, name:'Squat tuck jumps', dose:'2 × 5', sets:2,
+  {id:'tuck',   pri:6, name:'Squat tuck jumps', dose:'2 × 5', sets:2,
    how:'Feet shoulder-width. Squat, jump straight up and pull your knees toward your chest. Land softly with bent knees.'},
   {id:'kext', pri:1, name:'Weighted knee extension (bench)', dose:'3 sets × 10 reps · 5 s each rep · each leg · every day', slots:['Right','Left'], sets:3,
    timer:{n:5,unit:'s',ready:true}, tlbl:'5 s hold',
    how:'Sit on the bench with the weight on your ankle. Straighten your knee and hold 5 seconds, then lower slowly. That is one rep. 10 reps make a set: 3 sets on the right leg, 3 on the left, the way your PT showed you.'},
-  {id:'plank', pri:6, name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
+  {id:'plank', pri:7, name:'Plank', dose:'2 × 45–60 s hold', sets:2, timer:{n:45,unit:'s',ready:true}, tlbl:'45 s hold',
    how:'Lie on your front propped on your elbows. Squeeze your belly and lift your hips so you are a straight line, elbows under shoulders. Hold.'},
-  {id:'slider', pri:7, name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
+  {id:'slider', pri:4, name:'Sciatic nerve slider', dose:'2 × 10 · three times a day', slots:['AM','Noon','PM'], sets:2,
    how:'Sit on the edge of a bed, hands behind your back, slightly slumped. Straighten one knee while you tip your head back, then lower the foot as you bring your head forward. Leg and head move together, same speed.'},
   {id:'bosu', pri:8, name:'Single-leg balance on BOSU', dose:'3 × 20 s hold', sets:3, timer:{n:20,unit:'s',ready:true}, tlbl:'20 s hold',
    how:'Start standing with both feet on the BOSU. Lift one foot off and hold 20 seconds, hands on hips, knee slightly bent. Stay steady. 3 times.'},
