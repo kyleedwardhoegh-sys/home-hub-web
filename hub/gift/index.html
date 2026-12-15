@@ -25,6 +25,7 @@ main{padding:14px 16px 160px}
 .g.taken{opacity:.35;filter:grayscale(1)}.g.taken .tk{position:absolute;inset:auto 8px 46%;text-align:center;font-weight:900;font-size:16px;color:#fff;background:var(--tc);border-radius:10px;padding:4px}
 .g.cant{opacity:.45}.g.cant .p:after{content:" · too much";font-size:13px;color:var(--red)}
 .g:active{transform:scale(.96)}
+.g .gs{position:absolute;top:8px;right:8px;background:var(--gold);color:#221a00;font-size:12px;font-weight:800;padding:3px 8px;border-radius:10px}
 .bag{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 16px 16px;background:#0d1a14f5;border-top:3px solid var(--c);display:flex;gap:12px;align-items:center}
 .bag .items{flex:1;display:flex;gap:6px;overflow-x:auto;min-height:64px;align-items:center}
 .bag .items img{width:60px;height:60px;border-radius:12px;background:#fff;object-fit:contain;flex:none}
@@ -83,9 +84,12 @@ let carts={Nellie:{items:[]},Nash:{items:[]},Kyle:{items:[]}};
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const gift=id=>G.find(g=>g.id===id),spent=w=>carts[w].items.reduce((s,x)=>s+(gift(x.id)||{p:0}).p,0),owner=id=>Object.keys(carts).find(w=>carts[w].items.some(x=>x.id===id));
 const money=n=>"$"+n.toFixed(2).replace(/\.00$/,"");
-async function load(){try{const r=await (await fetch(`${SB}/quiz_answers?deck=eq.${DECK}&select=person,note`,{headers:H})).json();
- r.forEach(x=>{try{if(carts[x.person])carts[x.person]=JSON.parse(x.note)}catch(e){}});}catch(e){} render()}
-async function save(w){try{await fetch(`${SB}/quiz_answers?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},
+// The morning quiz saves in the same deck (card 'quiz'); only 'cart' rows are shopping bags. The quiz's guess shows as a hint.
+let guesses={},touched=0;
+async function load(){try{const r=await (await fetch(`${SB}/quiz_answers?deck=eq.${DECK}&select=person,card,note`,{headers:H})).json();
+ r.forEach(x=>{try{const d=JSON.parse(x.note);if(x.card==="quiz"){guesses[x.person]=d.guess||[];return}
+  if(x.card==="cart"&&carts[x.person]&&Array.isArray(d.items)&&!(x.person===me&&Date.now()-touched<15000))carts[x.person]=d}catch(e){}});}catch(e){} render()}
+async function save(w){touched=Date.now();try{await fetch(`${SB}/quiz_answers?on_conflict=id`,{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},
  body:JSON.stringify({id:"gift|"+w,deck:DECK,card:"cart",person:w,skipped:false,rating:Math.round(spent(w)),note:JSON.stringify(carts[w])})})}catch(e){}}
 function render(){
  $("who").innerHTML=PEOPLE.map(([id,n])=>`<button style="--c:var(--${id})" class="${me===id?"on":""}" data-w="${id}">${n}<small>${carts[id].locked?"✓ done":money(BUDGET-spent(id))+" left"}</small></button>`).join("");
@@ -93,7 +97,7 @@ function render(){
  const s=me?spent(me):0,left=BUDGET-s;$("bar").style.width=(me?100*s/BUDGET:0)+"%";$("left").textContent=me?money(left)+" left":"$100 each";
  $("hint").textContent=!me?"Pick who's shopping, then tap the gifts you want to give Mom. Everyone gets $100.":carts[me].locked?"Your picks are locked in. Tap Done shopping to change them.":"Tap a gift to put it in your bag. Tap it again to take it out.";
  $("grid").innerHTML=G.map(g=>{const o=owner(g.id),mine=me&&o===me,taken=o&&!mine,cant=me&&!o&&g.p>left+0.001;
-  return `<div class="g ${mine?"mine":""} ${taken?"taken":""} ${cant?"cant":""}" data-g="${g.id}" style="--tc:var(--${o||"Kyle"})"><img src="${g.img}" alt=""><div class="n">${esc(g.n)}</div><div class="p">${money(g.p)}</div>${taken?`<div class="tk">${PEOPLE.find(p=>p[0]===o)[1]}'s gift</div>`:""}</div>`}).join("");
+  return `<div class="g ${mine?"mine":""} ${taken?"taken":""} ${cant?"cant":""}" data-g="${g.id}" style="--tc:var(--${o||"Kyle"})"><img src="${g.img}" alt=""><div class="n">${esc(g.n)}</div><div class="p">${money(g.p)}</div>${me&&!o&&(guesses[me]||[]).includes(g.id)?`<div class="gs">💡 Your quiz pick</div>`:""}${taken?`<div class="tk">${PEOPLE.find(p=>p[0]===o)[1]}'s gift</div>`:""}</div>`}).join("");
  $("bag").innerHTML=me&&carts[me].items.length?carts[me].items.map(x=>`<img src="${gift(x.id).img}" alt="">`).join(""):`<span class="none">${me?"Your bag is empty":"Pick a shopper above"}</span>`;
  $("lock").disabled=!me||!carts[me].items.length;$("lock").textContent=me&&carts[me].locked?"Change my picks":"Done shopping ➤";
  const all=PEOPLE.every(([w])=>carts[w].locked);

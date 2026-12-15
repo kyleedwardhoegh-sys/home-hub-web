@@ -88,7 +88,7 @@ async function reveal(){
    ${pick.map((g,i)=>`<div class="gi" style="animation-delay:${i*.25}s"><img src="${g.img}" alt=""><div><b>${esc(g.n)}</b><small>${money(g.p)}</small></div></div>`).join("")}
    <div class="tot">Total: ${money(total)} of $100</div>
    <div class="sub">🎉 ${who==="Kyle"?"Nice work, Dad!":"+10 ⭐ for the quiz!"} You think Mom is <b>${esc(Q[8][1][ans[8]][1].toLowerCase())}</b>, and you love that <b>${esc(Q[9][1][ans[9]][1].toLowerCase())}</b>. That's going in Mom's poem.</div>
-   <button class="big" onclick="location.href='./?who=${who}${qs.has("kiosk")?"&kiosk=1":""}'">🎁 Pick my real gifts (tonight)</button>
+   <button class="big" onclick="location.href='./?who=${who}${qs.has("kiosk")?"&kiosk=1":""}'">🎁 Pick my real gifts</button>
    <button class="big alt" id="again">Take it again</button></div>`;
   $("again").onclick=()=>{step=0;ans=[];show()};},2200)}
 whoBar();show();
