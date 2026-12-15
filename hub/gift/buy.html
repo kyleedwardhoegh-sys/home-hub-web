@@ -9,11 +9,13 @@ h2{font-size:20px;margin:22px 0 8px;border-left:6px solid var(--c);padding-left:
 .it img{width:76px;height:76px;border-radius:12px;background:#fff;object-fit:contain;flex:none}
 .it .t{flex:1;min-width:0}.it b{display:block;font-size:16px}.it .why{font-size:13px;color:#ffe9a8;margin-top:3px}
 .it a{flex:none;background:#ffd60a;color:#221a00;font-weight:900;text-decoration:none;border-radius:14px;padding:14px 12px;font-size:15px;text-align:center}
+.it .bt{display:flex;flex-direction:column;gap:6px;flex:none}.it button{background:#2a4436;color:#fff;border:none;border-radius:14px;padding:12px 10px;font:800 15px system-ui}
+.it .kw{font-size:13px;color:#a9b8ad;margin-top:3px}.it .kw code{color:#fff;background:#ffffff14;padding:1px 6px;border-radius:6px}
 .it.got{opacity:.4}.it.got a{background:#3ccf91}
 .tot{color:#a9b8ad;font-size:15px}
 </style></head><body>
 <h1>🎁 Mom's birthday gifts: buy list</h1>
-<div class="sub">Tip: the fastest way is Mom's own Amazon list (Lists → her list → Add to cart); buying from her list marks it bought. Or tap <b>Amazon</b> to search each item. Tap the photo to mark it got ✓ (this phone only).</div>
+<div class="sub">In the Amazon app open Mom's list, tap 📋 Copy here, paste into the list's search, match the photo and price, then Add to cart (buying from her list marks it bought). <b>Amazon ›</b> searches all of Amazon instead. Tap the photo to mark it got ✓ (this phone only).</div>
 <div id="out">Loading…</div>
 <script>
 const SB="https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1",KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -24,6 +26,7 @@ const G=[["Evil eye charm necklace (gold)",19.99],["Black quarter-zip sweatshirt
  ["McCallister's Home Security sweatshirt",9.99],["Black workout leggings",19.99],["Cocoa fleece half-zip",44.99],["Ivory chiffon shawl",12.69],
  ["Black long-sleeve nightgown",19.98],["Ted Lasso 'Be a Goldfish' tee",19.99],["Gold star & moon necklace",12.99],["Family birthstone necklace",21.50],
  ["Green leaf pajama set",25.19],["Suede clogs (taupe)",34.98]].map(([n,p],i)=>({id:"g"+String(i+1).padStart(2,"0"),n,p,img:`img/g${String(i+1).padStart(2,"0")}.jpg`}));
+const KW={g01:"evil eye necklace",g02:"quarter zip sweatshirt black",g03:"puffer vest",g04:"basketball mom sweatshirt",g05:"half zip hoodie",g06:"sherpa quarter zip",g07:"oversized sweatshirt",g08:"sherpa fleece jacket",g09:"striped sweatshirt",g10:"ultimate reading challenge",g11:"mahjong",g12:"mahjong",g13:"striped half zip",g14:"teacher reading shirt",g15:"floating mahjong",g16:"leopard wide leg pants",g17:"McCallister",g18:"leggings",g19:"fleece half zip",g20:"chiffon shawl",g21:"nightgown",g22:"be a goldfish",g23:"star moon necklace",g24:"birthstone necklace",g25:"pajama set",g26:"suede clogs"};
 const PEOPLE=[["Nellie","Nellie","#e64f8f"],["Nash","Nash","#2f8fdc"],["Kyle","Dad","#3ccf91"]];
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),money=n=>"$"+n.toFixed(2);
 const got=JSON.parse(localStorage.getItem("giftGot")||"{}");
@@ -32,7 +35,8 @@ fetch(`${SB}/quiz_answers?deck=eq.gift-logan-2026&card=eq.cart&select=person,not
  document.getElementById("out").innerHTML=PEOPLE.map(([w,n,c])=>{const k=carts[w];
   if(!k||!k.items||!k.items.length)return `<h2 style="--c:${c}">${n}</h2><div class="tot">No picks yet.</div>`;
   const its=k.items.map(x=>({...G.find(g=>g.id===x.id),why:x.why})).filter(g=>g.n);
-  return `<h2 style="--c:${c}">${n} · ${money(its.reduce((s,g)=>s+g.p,0))} ${k.locked?"✓ locked in":"(still shopping)"}</h2>`+its.map(g=>`<div class="it ${got[g.id]?"got":""}" data-id="${g.id}"><img src="${g.img}" alt=""><div class="t"><b>${esc(g.n)} · ${money(g.p)}</b>${g.why?`<div class="why">“${esc(g.why)}”</div>`:""}</div><a href="https://www.amazon.com/s?k=${encodeURIComponent(g.n)}" target="_blank" rel="noopener">${got[g.id]?"Got ✓":"Amazon ›"}</a></div>`).join("")}).join("");
- document.querySelectorAll(".it img").forEach(im=>im.onclick=()=>{const id=im.parentNode.dataset.id;got[id]=!got[id];localStorage.setItem("giftGot",JSON.stringify(got));im.parentNode.classList.toggle("got",got[id]);im.parentNode.querySelector("a").textContent=got[id]?"Got ✓":"Amazon ›"});
+  return `<h2 style="--c:${c}">${n} · ${money(its.reduce((s,g)=>s+g.p,0))} ${k.locked?"✓ locked in":"(still shopping)"}</h2>`+its.map(g=>`<div class="it ${got[g.id]?"got":""}" data-id="${g.id}"><img src="${g.img}" alt=""><div class="t"><b>${esc(g.n)} · ${money(g.p)}</b><div class="kw">Search her list: <code>${esc(KW[g.id]||g.n)}</code> · look for ${money(g.p)}</div>${g.why?`<div class="why">“${esc(g.why)}”</div>`:""}</div><div class="bt"><button data-kw="${esc(KW[g.id]||g.n)}">📋 Copy</button><a href="https://www.amazon.com/s?k=${encodeURIComponent(g.n)}" target="_blank" rel="noopener">${got[g.id]?"Got ✓":"Amazon ›"}</a></div></div>`).join("")}).join("");
+ document.querySelectorAll("[data-kw]").forEach(b=>b.onclick=async()=>{const t=b.dataset.kw;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}b.textContent="Copied ✓";setTimeout(()=>b.textContent="📋 Copy",1500)});
+ document.querySelectorAll(".it img").forEach(im=>im.onclick=()=>{const id=im.parentNode.dataset.id;got[id]=!got[id];localStorage.setItem("giftGot",JSON.stringify(got));im.parentNode.classList.toggle("got",got[id]);im.parentNode.querySelector(".bt a").textContent=got[id]?"Got ✓":"Amazon ›"});
 }).catch(()=>document.getElementById("out").textContent="Couldn't load the picks.");
 </script></body></html>
