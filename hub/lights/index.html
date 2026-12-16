@@ -88,7 +88,7 @@ const QUESTS = [
    <p class="lead">Not you. Not Dad. <b>Not even Claude.</b></p>
    <div class="big">Your treasure chest: <b>1,000 feet of lights</b> (four 250 ft strands) where every pod can be any color, <b>2 WiFi light controllers</b> (Gledopto), a <b>Bluetooth controller</b> (LotusLamp X), <b>3 power bricks</b>, a pile of wires and connectors, and a <b>Raspberry Pi</b> that can talk to all of it.<br><br>
    These lights aren't hung up anywhere yet (the <b>Govee lights</b> are the ones on the roof), so <b>where they go is up to you too.</b><br><br>
-   First you'll pass <b>2 quests</b> to prove you can control the lights. Then you hit <b>6 forks in the road</b>. At each one, <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> each vote.
+   First you'll pass <b>2 quests</b> to prove you can control the lights. After that, <b>Claude writes the story live</b>: every chapter depends on what you two choose, and nobody (not even Claude) knows where it ends. At each one, <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> each vote.
    Every choice shows how <b>Fun</b>, <b>Useful</b>, <b>Cheap</b> and <b>Doable</b> it is.<br><br>
    At the end, the vault opens and reveals <b>what you're building.</b></div>`, btn:"Start the quest ⚔️" },
 
@@ -105,42 +105,7 @@ const QUESTS = [
    tip:"🛠 <b>Connection error?</b> The Pi and the lights must be on the same WiFi, and the lights must be at <code>192.168.40.79</code>.",
    btn:"I speak light 🗣️ → first fork" },
 
- { id:"trigger", type:"fork", title:"Fork 1: What wakes up the lights?", sub:"Something happens… and the lights react. What is it?", opts:[
-   { k:"stomp",   e:"🦶", t:"A stomp pad",          d:"Step on a pressure mat and the lights respond. Footwork and jump games.", m:[5,3,4,5], cost:13, part:"Pressure mat switch (2-wire, normally open) ~$13" },
-   { k:"shot",    e:"🏀", t:"A made shot",          d:"A sensor on the garage hoop feels the net/rim when the ball goes in.", m:[5,5,4,3], cost:10, part:"Vibration sensor module (SW-420) + long wires ~$10" },
-   { k:"workout", e:"💪", t:"Finishing a workout",  d:"When Nash checks off his Training Hub workout, the whole house knows.", m:[3,5,5,4], cost:0, part:"Nothing to buy: the Pi reads the Training Hub" },
-   { k:"vikings", e:"🏈", t:"Vikings scoring",      d:"Touchdown? The lights go purple and gold while you're still yelling.", m:[4,2,5,4], cost:0, part:"Nothing to buy: free live-score feed" } ]},
-
- { id:"action", type:"fork", title:"Fork 2: What do the lights DO?", sub:"The lights wake up. Then what?", opts:[
-   { k:"boom",   e:"🎆", t:"Celebration explosion", d:"Fireworks, flashes, a rainbow wave racing down the house.", m:[5,2,5,5] },
-   { k:"score",  e:"📊", t:"Giant scoreboard",       d:"Each point lights more pods. The whole strand is a progress bar.", m:[4,5,5,4] },
-   { k:"clock",  e:"⏱️", t:"Shot clock",             d:"The lights count down like a game clock. Beat it before it runs out.", m:[5,4,5,4] },
-   { k:"colors", e:"🌈", t:"Team colors and moods",  d:"Purple and gold, holiday themes, a color for each family member.", m:[3,3,5,5] } ]},
-
- { id:"players", type:"fork", title:"Fork 3: Who plays?", sub:"Who's in the game?", opts:[
-   { k:"solo",   e:"🧍", t:"Solo: beat your best",  d:"Nash vs his own record. The lights show the record to beat.", m:[3,5,5,5] },
-   { k:"battle", e:"⚔️", t:"Nash vs Nellie",        d:"Two strands, two controllers: Nash's blue vs Nellie's pink. Whoever fills theirs first wins. We have 2 Gledoptos, so this is free!", m:[5,4,5,4] },
-   { k:"crew",   e:"👨‍👩‍👧‍👦", t:"Whole family and friends", d:"Everyone gets a color. Titus and Tatum can come over and challenge.", m:[5,3,5,3] } ]},
-
- { id:"control", type:"fork", title:"Fork 4: Who's at the controls?", sub:"How do you start a game or change the lights?", opts:[
-   { k:"code",  e:"⌨️", t:"Code on the Pi",         d:"Run your Python program. Real programmer style.", m:[3,3,5,5] },
-   { k:"hub",   e:"🖥️", t:"A button on the kitchen screen", d:"Big buttons on the Home Hub. Anyone can start a game.", m:[4,5,5,4] },
-   { k:"phone", e:"📱", t:"From your phone",        d:"A web page on any phone in the house starts the game.", m:[4,4,5,4] },
-   { k:"voice", e:"🗣️", t:"Hey Google",             d:"\"Hey Google, start stomp challenge.\" Hands free.", m:[5,4,5,2] } ]},
-
- { id:"spot", type:"fork", title:"Fork 5: Where do the lights go?", sub:"They're not hung up yet. Where should they live?", opts:[
-   { k:"govee",   e:"🏠", t:"Team up with the Govee roof lights", d:"The Govees are already on the roof! The Pi can talk to them too (turn on LAN Control in the Govee app). Whole-roof colors and scenes, not single pods.", m:[5,4,5,3], cost:0, part:"Nothing to buy: Govee app → LAN Control on" },
-   { k:"eaves",   e:"🏡", t:"Add a second roofline",   d:"Hang the new lights on another part of the house (garage eaves, back of the house). Big wow, but ladder work in the cold.", m:[4,4,3,2], cost:20, part:"Eave mounting clips ~$20" },
-   { k:"court",   e:"🏀", t:"Around the garage hoop",  d:"Outline the backboard and the garage court. The game zone lights up where you play.", m:[5,5,4,4], cost:10, part:"Adhesive cable clips ~$10" },
-   { k:"room",    e:"🛏️", t:"Nash's room",             d:"Ceiling or bed outline. A game room that reacts to Nash.", m:[4,3,5,5], cost:8, part:"Adhesive clips ~$8" },
-   { k:"mobile",  e:"🎒", t:"Portable: anywhere",      d:"Keep them on a spool. Lay them out for a party, a driveway game, or Christmas.", m:[3,3,5,5], cost:0, part:"Nothing to buy" } ]},
-
- { id:"place", type:"fork", title:"Fork 6: Where does the Pi live?", sub:"Last fork. Where's mission control?", opts:[
-   { k:"garage",  e:"🏠", t:"The garage",          d:"Next to the hoop and the Marcy bench. Training HQ.", m:[4,5,4,4], cost:12, part:"Pi case mount + extension cord ~$12" },
-   { k:"driveway",e:"🌙", t:"Outside",             d:"Weatherproofed, near the action outdoors.", m:[4,3,4,3], cost:20, part:"Weatherproof box for the Pi ~$20" },
-   { k:"kitchen", e:"🍳", t:"Inside, by the hub",   d:"Warm and easy to reach. The Pi talks to the lights over WiFi from anywhere.", m:[3,4,5,5], cost:0, part:"Nothing to buy" } ]},
-
- { id:"reveal", type:"reveal", title:"🔓 The vault opens" } ];
+ { id:"live", type:"live", title:"" } ];
 
 const LABEL = ["Fun","Useful","Cheap","Doable"];
 const S = JSON.parse(localStorage.roofQuest || "null") || { run: Date.now().toString(36), i: 0, picks:{}, votes:{}, steps:{}, det:{ r:"Blue" } };
@@ -148,6 +113,7 @@ const save = () => { localStorage.roofQuest = JSON.stringify(S); };
 const stage = document.getElementById("stage");
 
 function render() {
+  if (S.i > QUESTS.length - 1) S.i = QUESTS.length - 1;
   const q = QUESTS[S.i];
   document.getElementById("map").innerHTML = QUESTS.map((_, i) => `<i class="${i < S.i ? "done" : i === S.i ? "now" : ""}"></i>`).join("");
   let h = `<div class="scr"><h2>${q.title}</h2>`;
@@ -156,6 +122,7 @@ function render() {
   if (q.type === "detective") h += detectiveHtml();
   if (q.type === "fork") h += forkHtml(q);
   if (q.type === "reveal") h += revealHtml();
+  if (q.type === "live") return liveRender();
   stage.innerHTML = h + "</div>";
   wire(q); scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -235,20 +202,60 @@ async function saveCloud(summary) {
 }
 function solveOrder() { const t = solve().match(/Color Order = (\w+)/); return t ? t[1] : null; }
 
+
+// ---------- LIVE chapters: Claude writes each one in the background (deck lightlab, rows lq|step|N by Claude, lq|ans|N by us) ----------
+const SB = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1", KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",
+  HDR = { apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":"application/json" };
+S.live = S.live || { n: 1 };
+let poll = null, cur = null;
+async function getRow(id) { try { const r = await (await fetch(`${SB}/quiz_answers?id=eq.${encodeURIComponent(id)}&select=note`, { headers:HDR, cache:"no-store" })).json(); return r[0] ? JSON.parse(r[0].note) : null; } catch (e) { return null; } }
+async function putRow(id, card, note) { try { await fetch(`${SB}/quiz_answers?on_conflict=id`, { method:"POST", headers:{ ...HDR, Prefer:"resolution=merge-duplicates,return=minimal" },
+  body: JSON.stringify({ id, deck:"lightlab", card, person:"Nash+Dad", skipped:false, note: JSON.stringify(note) }) }); } catch (e) {} }
+async function liveRender() {
+  clearTimeout(poll);
+  const n = S.live.n;
+  document.getElementById("map").innerHTML = QUESTS.slice(0, -1).map(() => `<i class="done"></i>`).join("") + Array.from({ length: n }, (_, i) => `<i class="${i < n - 1 ? "done" : "now"}"></i>`).join("");
+  const step = await getRow(`lq|step|${n}`);
+  if (!step) {
+    stage.innerHTML = `<div class="scr" style="text-align:center"><div class="vault">🔮</div><h2>Claude is writing chapter ${n}…</h2>
+      <p class="lead">It's reading your choices and deciding what happens next. This screen updates by itself.</p></div>`;
+    poll = setTimeout(liveRender, 4000); return;
+  }
+  if (cur && cur.n === n && JSON.stringify(cur.step) === JSON.stringify(step) && stage.querySelector(".scr")) return;
+  cur = { n, step };
+  const q = { id: "L" + n, ...step, opts: step.opts || [] };
+  let h = `<div class="scr"><div class="kicker" style="color:var(--nash)">Chapter ${n}</div><h2>${step.title || ""}</h2>${step.sub ? `<p class="lead">${step.sub}</p>` : ""}${step.html || ""}`;
+  if (step.kind === "fork") h += forkHtml(q).replace(/^<p class="lead">.*?<\/p>/, "");
+  if (step.kind === "task") h += stepsHtml(q) + `<button class="go" data-livedone ${allDone(q) ? "" : "disabled"}>${step.btn || "Done → next chapter"}</button>`;
+  if (step.kind === "story") h += `<button class="go" data-livedone>${step.btn || "Next chapter →"}</button>`;
+  if (step.kind === "end") { h += ""; boom(); }
+  stage.innerHTML = h + "</div>"; scrollTo({ top: 0, behavior: "smooth" });
+  wire(q);
+  const lock = stage.querySelector("[data-pick]");
+  if (lock) lock.onclick = async () => { if (!S.picks[q.id]) return; const o = pickOf(q);
+    await putRow(`lq|ans|${n}`, "answer", { chapter:n, pick:o.k, pickTitle:o.t, votes:S.votes[q.id], at:new Date().toISOString() });
+    S.live.n++; save(); cur = null; liveRender(); };
+  const done = stage.querySelector("[data-livedone]");
+  if (done) done.onclick = async () => { await putRow(`lq|ans|${n}`, "answer", { chapter:n, done:true, steps:S.steps[q.id] || [], at:new Date().toISOString() });
+    S.live.n++; save(); cur = null; liveRender(); };
+  // keep watching in case Claude revises this chapter
+  poll = setTimeout(liveRender, 8000);
+}
+
 // ---------- wiring ----------
 function wire(q) {
   stage.querySelectorAll("[data-next]").forEach(b => b.onclick = () => { S.i++; save(); render(); });
   stage.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
     const id = q.id, n = +b.dataset.step, arr = S.steps[id] || (S.steps[id] = []);
-    arr.includes(n) ? arr.splice(arr.indexOf(n), 1) : arr.push(n); save(); render(); });
+    arr.includes(n) ? arr.splice(arr.indexOf(n), 1) : arr.push(n); save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
   stage.querySelectorAll(".pick").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => { S.det[row.dataset.row] = b.textContent; save(); render(); }));
   stage.querySelectorAll(".vote").forEach(b => b.onclick = () => {
     const v = S.votes[q.id] || (S.votes[q.id] = {}); v[b.dataset.who] = b.dataset.k; delete S.picks[q.id];
-    if (v.nash && v.nash === v.dad) S.picks[q.id] = v.nash; save(); render(); });
+    if (v.nash && v.nash === v.dad) S.picks[q.id] = v.nash; save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
   const tie = stage.querySelector("[data-tie]");
   if (tie) tie.onclick = () => { const v = S.votes[q.id]; const c = [v.nash, v.dad]; let n = 0;
     const spin = setInterval(() => { tie.textContent = "🎲 " + pickOf(q, c[n++ % 2]).t; if (n > 12) { clearInterval(spin);
-      S.picks[q.id] = c[Math.random() < .5 ? 0 : 1]; save(); render(); } }, 120); };
+      S.picks[q.id] = c[Math.random() < .5 ? 0 : 1]; save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); } }, 120); };
   const lock = stage.querySelector("[data-pick]");
   if (lock) lock.onclick = () => { if (!S.picks[q.id]) return; S.i++; save(); render(); };
   const vault = document.getElementById("vault");
