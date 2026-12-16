@@ -8,7 +8,7 @@
 /* The Roof Quest (2026-12-16, Kyle + Nash): choose-your-own-adventure. Lights not installed yet (Kyle): 1000 ft (4x250), 2 Gledoptos, 1 LotusLamp X, 3 bricks. Two required quests (fix the colors, code the lights),
    then 5 forks where Nash and Dad each vote. The build is a mystery until the end (to Claude too).
    Choices save to Supabase quiz_answers deck 'lightlab' (row lightlab|<runId>) so Claude can build what they picked. */
-:root { --nash:#3aa0ff; --dad:#30d158; --gold:#ffd60a; --purple:#9b4dff; --red:#ff453a; --bg:#070b14; --card:#121a2a; --line:#ffffff1c;
+:root { --nash:#3aa0ff; --dad:#30d158; --nellie:#ff4fa3; --mom:#bf7bff; --gold:#ffd60a; --purple:#9b4dff; --red:#ff453a; --bg:#070b14; --card:#121a2a; --line:#ffffff1c;
   --dim:rgba(225,235,255,.74); --spring:cubic-bezier(.2,1.25,.35,1);
   font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -86,6 +86,17 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 .thread { margin:0 0 10px; display:flex; flex-direction:column; gap:8px; }
 .thread .me { align-self:flex-end; background:#3aa0ff33; border-radius:16px 16px 4px 16px; padding:10px 14px; font-size:clamp(17px,2.8vw,21px); max-width:90%; }
 .thread .ai { align-self:flex-start; background:#30d15822; border:2px solid #30d15855; border-radius:16px 16px 16px 4px; padding:12px 14px; font-size:clamp(17px,2.8vw,21px); line-height:1.45; max-width:96%; user-select:text; }
+.votes { flex-wrap:wrap; } .vote { flex:1 1 22%; }
+.vote.nellie.on { background:#ff4fa333; border-color:var(--nellie); transform:translateY(-3px); }
+.vote.mom.on { background:#bf7bff33; border-color:var(--mom); transform:translateY(-3px); }
+.later { font-size:clamp(14px,2.2vw,17px); color:var(--dim); margin-top:6px; }
+.catch { margin-top:5vh; } .catch h3 { font-size:clamp(22px,3.8vw,30px); margin:0 0 6px; }
+.cc { background:var(--card); border:2px solid var(--line); border-radius:22px; padding:14px; margin:10px 0; }
+.cc b { font-size:clamp(18px,3vw,22px); } .cc .who { display:flex; gap:8px; margin:10px 0; }
+.cc .who button { flex:1; min-height:54px; border-radius:14px; background:#ffffff10; font-weight:900; font-size:18px; border:3px solid transparent; }
+.cc .who button.on.nellie { border-color:var(--nellie); background:#ff4fa333; } .cc .who button.on.mom { border-color:var(--mom); background:#bf7bff33; }
+.cc .chips { display:flex; flex-wrap:wrap; gap:8px; } .cc .chips button { min-height:52px; padding:0 14px; border-radius:14px; background:#ffffff14; font-weight:800; font-size:17px; border:3px solid transparent; }
+.cc .chips button.nellie { border-color:var(--nellie); } .cc .chips button.mom { box-shadow:0 0 0 3px var(--mom) inset; }
 .back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
 .restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
 </style>
@@ -192,7 +203,7 @@ function forkHtml(q) {
   const opts = q.opts.map((o, oi) => `<div class="opt ${v.nash === o.k && v.dad === o.k ? "both" : ""}"><span class="smic" data-smic="${oi}" role="button" style="top:16px;transform:none">🎤</span>
     <div class="t" style="padding-right:70px"><span>${o.e}</span>${o.t}</div><div class="d">${o.d}</div>
     <div class="meters">${o.m.map((n, j) => `<div>${LABEL[j]}<b>${"●".repeat(n)}${"○".repeat(5 - n)}</b></div>`).join("")}</div>
-    <div class="votes"><button class="vote nash ${v.nash === o.k ? "on" : ""}" data-who="nash" data-k="${o.k}">🔵 Nash</button><button class="vote dad ${v.dad === o.k ? "on" : ""}" data-who="dad" data-k="${o.k}">🟢 Dad</button></div></div>`).join("");
+    <div class="votes"><button class="vote nash ${v.nash === o.k ? "on" : ""}" data-who="nash" data-k="${o.k}">🔵 Nash</button><button class="vote dad ${v.dad === o.k ? "on" : ""}" data-who="dad" data-k="${o.k}">🟢 Dad</button>${q.id[0] === "L" ? `<button class="vote nellie ${v.nellie === o.k ? "on" : ""}" data-who="nellie" data-k="${o.k}">🩷 Nellie</button><button class="vote mom ${v.mom === o.k ? "on" : ""}" data-who="mom" data-k="${o.k}">💜 Mom</button>` : ""}</div></div>`).join("") + (q.id[0] === "L" ? `<div class="later">🩷 Nellie and 💜 Mom can vote now or later (scroll down to "Catch-up votes"). Their votes shape future chapters. Nash + Dad lock it in.</div>` : "");
   let tie = "";
   if (v.nash && v.dad && v.nash !== v.dad) tie = `<div class="tie">Split vote! ${q.id[0] === "L" ? `<button class="go" data-hybrid style="min-height:64px;margin-top:10px;background:linear-gradient(135deg,var(--nash),var(--dad))">🤝 Mix both into a hybrid</button>` : ""}<button class="go" data-tie style="min-height:64px;margin-top:10px">🎲 Let the dice decide</button></div>`;
   const agreed = v.nash && v.dad && v.nash === v.dad;
@@ -260,6 +271,7 @@ async function liveRender() {
   if (step.kind === "story") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Next chapter →"}</button>`;
   if (step.kind === "ask") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Send answers → next chapter"}</button>`;
   if (step.kind === "end") { h += ""; boom(); }
+  h += await catchupHtml(n);
   const y = scrollY; stage.innerHTML = h + "</div>";
   if (lastScreen !== "L" + n) { scrollTo({ top: 0, behavior: "smooth" }); lastScreen = "L" + n; } else scrollTo(0, y);
   wire(q); wireMics(stage);
@@ -335,6 +347,27 @@ async function askClaude(box, where) {
   })();
 }
 
+
+// ---------- catch-up votes for Nellie and Mom on earlier chapters (Kyle 2026-12-16) ----------
+let catchWho = "nellie";
+async function catchupHtml(n) {
+  if (n < 2) return "";
+  const past = []; for (let i = 1; i < n; i++) { const st = await getRow(`lq|step|${i}`); if (st && st.kind === "fork") past.push([i, st]); }
+  if (!past.length) return "";
+  let votes = []; try { votes = await (await fetch(`${SB}/quiz_answers?id=like.${encodeURIComponent("lq|vote|")}*&select=note`, { headers:HDR, cache:"no-store" })).json(); } catch (e) {}
+  const got = {}; votes.forEach(r => { try { const x = JSON.parse(r.note); got[x.chapter + "|" + x.who] = x.pick; } catch (e) {} });
+  return `<div class="catch"><h3>🗳️ Catch-up votes</h3><p class="later" style="font-size:18px">For Nellie and Mom: vote on earlier chapters anytime. Claude reads these before writing what's next.</p>` +
+    past.map(([i, st]) => `<div class="cc" data-ch="L${i}"><b>Chapter ${i}: ${st.title}</b>
+      <div class="who"><button class="nellie ${catchWho === "nellie" ? "on" : ""}" data-cw="nellie">🩷 Nellie</button><button class="mom ${catchWho === "mom" ? "on" : ""}" data-cw="mom">💜 Mom</button></div>
+      <div class="chips">${st.opts.map(o => `<button data-ck="${o.k}" class="${got["L" + i + "|nellie"] === o.k ? "nellie" : ""} ${got["L" + i + "|mom"] === o.k ? "mom" : ""}">${o.e} ${o.t}</button>`).join("")}</div></div>`).join("") + `</div>`;
+}
+stage.addEventListener("click", async ev => {
+  const w = ev.target.closest("[data-cw]"); if (w) { catchWho = w.dataset.cw; cur = null; liveRender(); return; }
+  const c = ev.target.closest("[data-ck]"); if (!c) return; const ch = c.closest(".cc").dataset.ch;
+  c.classList.add(catchWho); await putRow(`lq|vote|${ch}|${catchWho}`, "vote", { chapter:ch, who:catchWho, pick:c.dataset.ck, at:new Date().toISOString() });
+  cur = null; liveRender();
+});
+
 // ---------- wiring ----------
 function wire(q) {
   stage.querySelectorAll("[data-next]").forEach(b => b.onclick = () => { S.i++; save(); render(); });
@@ -343,7 +376,9 @@ function wire(q) {
     arr.includes(n) ? arr.splice(arr.indexOf(n), 1) : arr.push(n); save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
   stage.querySelectorAll(".pick").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => { S.det[row.dataset.row] = b.textContent; save(); render(); }));
   stage.querySelectorAll(".vote").forEach(b => b.onclick = () => {
-    const v = S.votes[q.id] || (S.votes[q.id] = {}); v[b.dataset.who] = b.dataset.k; delete S.picks[q.id];
+    const v = S.votes[q.id] || (S.votes[q.id] = {}); v[b.dataset.who] = b.dataset.k;
+    if (b.dataset.who === "nellie" || b.dataset.who === "mom") { putRow(`lq|vote|${q.id}|${b.dataset.who}`, "vote", { chapter:q.id, who:b.dataset.who, pick:b.dataset.k, at:new Date().toISOString() }); save(); cur = null; liveRender(); return; }
+    delete S.picks[q.id];
     if (v.nash && v.nash === v.dad) S.picks[q.id] = v.nash; save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
   const tie = stage.querySelector("[data-tie]");
   if (tie) tie.onclick = () => { const v = S.votes[q.id]; const c = [v.nash, v.dad]; let n = 0;
