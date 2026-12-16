@@ -79,6 +79,10 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 .sent { color:var(--dad); font-weight:800; text-align:center; margin-top:8px; min-height:24px; }
 .ctl { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; height:64px; padding:0 26px; border-radius:20px; z-index:9; font-weight:900; font-size:21px;
   background:linear-gradient(135deg,var(--nash),var(--purple)); box-shadow:0 8px 28px #3aa0ff66; }
+.step { position:relative; padding-right:86px !important; }
+.smic { position:absolute; right:12px; top:50%; transform:translateY(-50%); width:62px; height:62px; border-radius:18px; background:#ffffff14; font-size:28px; display:flex; align-items:center; justify-content:center; }
+.smic:active { transform:translateY(-50%) scale(.92); }
+.sfb { margin:-4px 0 14px; }
 .back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
 .restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
 </style>
@@ -119,7 +123,7 @@ const QUESTS = [
     ["<b>If a Welcome / setup wizard appears</b> (first time): Country <b>United States</b>, Timezone <b>Chicago</b> → create a username and password (Nash picks; Dad writes it down) → on the WiFi screen pick <b>HoeghFiber</b> and type the WiFi password → <b>Skip</b> software updates tonight (they're slow).", "No wizard? You set it up on build night. Go to the next step."],
     ["<b>Check WiFi:</b> look at the <b>top-right corner</b> of the Pi's screen. WiFi bars = connected. Red X or arrows? Click the icon → pick <b>HoeghFiber</b> → type the password.", "Not HoeghFiber? Click the icon and switch to it."],
     ["<b>Prove the Pi can see the lights:</b> open the web browser (globe icon, top left) and type <code>192.168.40.79</code> → Enter. The <b>WLED page</b> loads? The Pi and the lights are talking. 🎉", "Doesn't load? Make sure the light brick is plugged in, and the Pi is on HoeghFiber (not a guest network)."],
-    ["Open <b>Terminal</b> (black box icon) and type:<span class='code'>wget https://home-hub-web-hoegh-home.vercel.app/hub/lights/lights_play.py</span>", "That downloads our program onto the Pi."],
+    ["Open <b>Terminal</b> (black box icon) and type:<span class='code'>wget -O lights_play.py https://home-hub-web-hoegh-home.vercel.app/hub/lights/lights_play.py</span>", "That downloads our program onto the Pi. Run it again anytime Claude fixes something, to get the newest version."],
     ["Open <b>Thonny</b> (Menu → Programming → Thonny) → <b>Load</b> → <code>lights_play.py</code> → <b>Run ▶</b>."],
     ["Try all 4 choices: Vikings chase, countdown, type a color, rainbow."],
     ["<b>Nash hacks it:</b> change one number and run it again.", "Faster chase: <code>time.sleep(0.15)</code> → <code>0.05</code>. New color in <code>COLORS</code>. 24-second countdown."]],
@@ -150,7 +154,7 @@ function render() {
 }
 let lastScreen = null;
 function stepsHtml(q) { return q.steps.map((s, n) => { const ok = (S.steps[q.id] || []).includes(n);
-  return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span></button>`; }).join(""); }
+  return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span><span class="smic" data-smic="${n}" role="button">🎤</span></button>`; }).join(""); }
 function allDone(q) { return (S.steps[q.id] || []).length >= q.steps.length; }
 
 // ---------- Quest 1: color order detective ----------
@@ -171,7 +175,7 @@ function detectiveHtml() {
     <button class="go" data-next ${allDone(DET_STEPS) ? "" : "disabled"}>Case closed 🔒 → Quest 2</button>`;
 }
 function stepsPart(a, b) { return DET_STEPS.steps.slice(a, b).map((s, j) => { const n = a + j, ok = (S.steps.q1 || []).includes(n);
-  return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span></button>`; }).join(""); }
+  return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span><span class="smic" data-smic="${n}" role="button">🎤</span></button>`; }).join(""); }
 function solve() {
   const d = S.det; if (!d.g || !d.b) return "🤔 Fill in green and blue, and the order that fixes it appears here.";
   const slot = { Red:"R", Green:"G", Blue:"B" }, pod = ["G","R","B"].map(ch => slot[d[{ G:"g", R:"r", B:"b" }[ch]]]);
@@ -292,10 +296,26 @@ wireMics(document);
 // WLED's own control page, opened right on the kiosk (Kyle 2026-12-16). The blue ⌂ Hub tab on the right edge brings you back here.
 document.getElementById("ctl").onclick = () => { location.href = "http://192.168.40.79/"; };
 
+
+// ---------- per-step 🎤 feedback (Kyle 2026-12-16: tell Claude exactly which step is going wrong) ----------
+stage.addEventListener("click", ev => {
+  const m = ev.target.closest(".smic"); if (!m) return; ev.stopPropagation(); ev.preventDefault();
+  const stepEl = m.closest(".step"); const nx = stepEl.nextElementSibling;
+  if (nx && nx.classList.contains("sfb")) { nx.remove(); return; }
+  const q = QUESTS[S.i]; const where = (q.type === "live" ? "chapter " + S.live.n : q.id) + " · step " + (+m.dataset.smic + 1) + ": " + stepEl.innerText.replace("🎤", "").trim().slice(0, 140);
+  const box = document.createElement("div"); box.className = "ask sfb";
+  box.innerHTML = `<label>🎤 What's happening on this step?</label><div class="row"><textarea placeholder="Talk or type: what worked, what didn't…"></textarea><button class="mic">🎤</button></div><button class="send">Send to Claude 📨</button><div class="sent"></div>`;
+  stepEl.after(box); wireMics(box);
+  const ta = box.querySelector("textarea"); box.querySelector(".mic").click();   // start listening right away
+  box.querySelector(".send").onclick = async () => { const t = ta.value.trim(); if (!t) return;
+    await putRow(`lq|fb|${Date.now()}`, "feedback", { where, text: t, at: new Date().toISOString() });
+    box.querySelector(".sent").textContent = "✓ Sent. Claude is on it."; setTimeout(() => box.remove(), 2500); };
+}, true);
+
 // ---------- wiring ----------
 function wire(q) {
   stage.querySelectorAll("[data-next]").forEach(b => b.onclick = () => { S.i++; save(); render(); });
-  stage.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  stage.querySelectorAll("[data-step]").forEach(b => b.onclick = (ev) => { if (ev.target.closest(".smic")) return;
     const id = q.id, n = +b.dataset.step, arr = S.steps[id] || (S.steps[id] = []);
     arr.includes(n) ? arr.splice(arr.indexOf(n), 1) : arr.push(n); save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
   stage.querySelectorAll(".pick").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => { S.det[row.dataset.row] = b.textContent; save(); render(); }));

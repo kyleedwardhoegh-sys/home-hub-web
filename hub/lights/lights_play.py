@@ -13,7 +13,9 @@ def send(state):
 
 def all_color(r, g, b):
     """Make every pod one color."""
-    send({"on": True, "bri": 200, "seg": [{"fx": 0, "col": [[r, g, b]]}]})
+    # "frz": False un-freezes the lights. Setting single pods (options 1 and 2) freezes them,
+    # which is why color and rainbow didn't work after the chase. Nash + Dad found that bug!
+    send({"on": True, "bri": 200, "seg": [{"frz": False, "fx": 0, "col": [[r, g, b]]}]})
 
 def set_pods(colors):
     """colors = a list like ["FF0000", "00FF00", ...], one per pod."""
@@ -57,7 +59,7 @@ def pick_color():
         print("I don't know that one. Add it to COLORS in the code!")
 
 def rainbow():
-    send({"on": True, "bri": 200, "seg": [{"fx": 9}]})   # 9 = WLED's Rainbow effect
+    send({"on": True, "bri": 200, "seg": [{"frz": False, "fx": 9, "sx": 128}]})   # 9 = WLED's Rainbow effect
 
 while True:
     print("\n1 Team colors   2 Countdown   3 Pick a color   4 Rainbow   q Quit")

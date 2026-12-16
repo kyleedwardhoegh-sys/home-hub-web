@@ -31,17 +31,17 @@ def stomp_counter(seconds=30):
             fill(min(PODS, count * 3))
             pad.wait_for_release()
     print("Stomps:", count)
-    send({"on": True, "seg": [{"fx": 9}]})       # rainbow celebration
+    send({"on": True, "seg": [{"frz": False, "fx": 9}]})       # rainbow celebration
 
 def reaction_stomp():
     """Wait for GREEN, then stomp as fast as you can."""
-    send({"on": True, "bri": 200, "seg": [{"fx": 0, "col": [[255, 0, 0]]}]})
+    send({"on": True, "bri": 200, "seg": [{"frz": False, "fx": 0, "col": [[255, 0, 0]]}]})
     print("Get ready... stomp when the roof turns GREEN")
     time.sleep(random.uniform(2, 6))
     if pad.is_pressed:
         print("Too early! Try again.")
         return
-    send({"seg": [{"col": [[0, 255, 0]]}]})
+    send({"seg": [{"frz": False, "col": [[0, 255, 0]]}]})
     start = time.time()
     pad.wait_for_press()
     ms = int((time.time() - start) * 1000)
