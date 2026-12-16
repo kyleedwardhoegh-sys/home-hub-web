@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pi Light Lab</title>
+<style>
+/* Pi Light Lab (2026-12-16, Kyle + Nash): debug the eave lights → code them from the Pi → pressure-pad stomp games.
+   Guide mirror: Drive 00Home Hub/Ideas & Specs/Pi Light Lab/. Scripts served from this folder so the Pi can wget them. */
+:root { --nash:#3aa0ff; --gold:#ffd60a; --purple:#9b4dff; --mint:#30d158; --red:#ff453a; --bg:#070b14; --card:#121a2a; --line:#ffffff1c;
+  --dim:rgba(225,235,255,.74); --spring:cubic-bezier(.2,1.25,.35,1);
+  font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; height:100%; background:var(--bg); color:#fff; user-select:none; overscroll-behavior:none; touch-action:manipulation; }
+body { overflow-y:auto; touch-action:pan-y; background:radial-gradient(circle at 50% -10%,#0b2a55 0,var(--bg) 60%); }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+.wrap { max-width:900px; margin:0 auto; padding:3.5vh 5vw 8vh; }
+.kicker { font-size:clamp(14px,2.3vw,19px); letter-spacing:.18em; text-transform:uppercase; font-weight:800; color:var(--nash); }
+h1 { font-size:clamp(34px,7vw,62px); line-height:1.03; margin:8px 0 10px; font-weight:900; letter-spacing:-.02em; }
+h1 em { font-style:normal; background:linear-gradient(90deg,var(--purple),var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.lead { font-size:clamp(18px,3.1vw,25px); line-height:1.38; color:var(--dim); margin:0 0 2vh; }
+.roof { display:flex; gap:1.4%; margin:2vh 0 3vh; height:34px; align-items:center; }
+.roof i { flex:1; height:22px; border-radius:50%; background:var(--c,#333); box-shadow:0 0 16px var(--c,#0000); transition:background .25s, box-shadow .25s; }
+.tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:2.5vh; position:sticky; top:0; z-index:5; padding:10px 0; background:linear-gradient(var(--bg) 70%,#0000); }
+.tab { min-height:84px; border-radius:22px; background:#ffffff10; border:3px solid transparent; font-weight:900; font-size:clamp(17px,2.8vw,23px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; transition:all .2s var(--spring); }
+.tab span { font-size:30px; }
+.tab.on { border-color:var(--nash); background:#3aa0ff26; transform:translateY(-3px); }
+.tab.done { border-color:var(--mint); }
+.part[hidden] { display:none; }
+h2 { font-size:clamp(26px,5vw,42px); margin:0 0 6px; font-weight:900; }
+.time { color:var(--gold); font-weight:800; font-size:clamp(15px,2.4vw,19px); margin-bottom:1.6vh; }
+.step { display:flex; gap:16px; align-items:flex-start; background:var(--card); border:2px solid var(--line); border-radius:24px; padding:18px 18px; margin:12px 0;
+  font-size:clamp(18px,3vw,24px); line-height:1.4; text-align:left; width:100%; transition:transform .15s, border-color .3s, background .3s; }
+.step:active { transform:scale(.98); }
+.step .box { flex:0 0 46px; height:46px; border-radius:14px; border:3px solid #ffffff44; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; }
+.step.ok { border-color:var(--mint); background:#30d15814; }
+.step.ok .box { background:var(--mint); border-color:var(--mint); color:#000; }
+.step small { display:block; color:var(--dim); font-size:.82em; margin-top:4px; }
+b { color:#fff; } .g { color:var(--gold); } .bl { color:var(--nash); }
+.note { background:#ffd60a14; border:2px solid #ffd60a55; border-radius:22px; padding:16px 18px; font-size:clamp(17px,2.8vw,22px); line-height:1.42; margin:16px 0; }
+.big { background:linear-gradient(135deg,#1d2b4a,#2a1650); border-radius:26px; padding:20px; margin:16px 0; font-size:clamp(18px,3vw,24px); line-height:1.45; }
+code, .code { font-family:"Cascadia Code",Consolas,monospace; background:#000a; border:1px solid var(--line); border-radius:12px; padding:2px 8px; color:#9fe7ff; font-size:.92em; user-select:text; }
+.code { display:block; padding:14px 16px; margin:10px 0; white-space:pre-wrap; word-break:break-all; }
+table { width:100%; border-collapse:separate; border-spacing:0 8px; font-size:clamp(18px,3vw,24px); }
+td, th { padding:12px 14px; background:var(--card); text-align:left; }
+td:first-child, th:first-child { border-radius:16px 0 0 16px; } td:last-child, th:last-child { border-radius:0 16px 16px 0; }
+.sw { display:inline-block; width:22px; height:22px; border-radius:50%; vertical-align:-4px; margin-right:8px; }
+.pick { display:flex; gap:10px; flex-wrap:wrap; }
+.pick button { min-height:56px; padding:0 18px; border-radius:16px; background:#ffffff14; font-weight:800; font-size:20px; }
+.pick button.on { background:var(--nash); color:#000; }
+.win { text-align:center; font-size:clamp(22px,4vw,34px); font-weight:900; margin:3vh 0; }
+.win[hidden] { display:none; }
+.back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Nash + Dad · Pi Light Lab</div>
+  <h1>Make the roof <em>do what we say.</em></h1>
+  <p class="lead">Three missions: <b>debug</b> the eave lights, <b>code</b> them from the Raspberry Pi, then <b>stomp</b> on a pressure pad to light up the house.</p>
+  <div class="roof" id="roof"></div>
+
+  <div class="tabs">
+    <button class="tab on" data-p="1"><span>🕵️</span>1 · Detective</button>
+    <button class="tab" data-p="2"><span>🐍</span>2 · Code it</button>
+    <button class="tab" data-p="3"><span>🦶</span>3 · Pressure pad</button>
+  </div>
+
+  <!-- PART 1 -->
+  <section class="part" data-p="1">
+    <h2>🕵️ The Case of the Blue Red</h2>
+    <div class="time">About 20 minutes · no code yet</div>
+    <div class="big">We tell the lights <b style="color:var(--red)">RED</b>… and they turn <b class="bl">BLUE</b>. Why?<br><br>
+      <b>Clue:</b> every pod hears a color as <b class="g">3 numbers</b>, from 0 to 255. Red = <code>255, 0, 0</code>.
+      But the pod might expect the numbers in a different <b>order</b>. Send them in the wrong order and our red lands in the pod's blue slot.</div>
+    <button class="step"><span class="box"></span><span>Plug in the brick. Open the <b>WLED app</b> → <b>New lights</b>.<small>The whole strand should light up.</small></span></button>
+    <button class="step"><span class="box"></span><span>Tap the <b>red</b>, <b>green</b> and <b>blue</b> swatches (the dots, not the wheel). Fill in the table below.</span></button>
+    <table>
+      <tr><th>We picked</th><th>Lights showed</th></tr>
+      <tr><td><span class="sw" style="background:var(--red)"></span>Red</td><td><div class="pick" data-row="r"><button>Red</button><button class="on">Blue</button><button>Green</button></div></td></tr>
+      <tr><td><span class="sw" style="background:var(--mint)"></span>Green</td><td><div class="pick" data-row="g"><button>Red</button><button>Blue</button><button>Green</button></div></td></tr>
+      <tr><td><span class="sw" style="background:var(--nash)"></span>Blue</td><td><div class="pick" data-row="b"><button>Red</button><button>Blue</button><button>Green</button></div></td></tr>
+    </table>
+    <div class="note" id="guess">🤔 Nash's guess: fill in green and blue, and I'll show the color order that solves it.</div>
+    <button class="step"><span class="box"></span><span><b>Config</b> (gear) → <b>LED Preferences</b> → <b>Color Order</b> → pick the order above → <b>Save</b>. Wait 10 seconds.</span></button>
+    <button class="step"><span class="box"></span><span>Tap red, green and blue again. <b>All three match? Case closed! 🎉</b><small>Wrong? Try the other order: RBG ↔ GBR.</small></span></button>
+    <button class="step"><span class="box"></span><span><b>Dad:</b> on the same page set <b>Maximum PSU Current = 1800</b> and pick the lowest <b>mA/LED</b>. Save.<small>Now the lights can go full brightness without overloading the brick.</small></span></button>
+    <div class="note">🧠 <b>What we learned:</b> computers send colors as numbers, and both sides have to agree on the order. That agreement is called a <b>protocol</b>.</div>
+  </section>
+
+  <!-- PART 2 -->
+  <section class="part" data-p="2" hidden>
+    <h2>🐍 Code the roof from the Pi</h2>
+    <div class="time">30–45 minutes · no new parts</div>
+    <div class="big">The light controller runs a tiny <b>web server</b>. The Pi can send it messages over WiFi, the same way the app does. Tonight, <b>we write the remote.</b></div>
+    <button class="step"><span class="box"></span><span>Boot the Pi and join <b>HoeghFiber</b> WiFi.</span></button>
+    <button class="step"><span class="box"></span><span>Open <b>Terminal</b> (black box icon at the top) and type:
+      <span class="code">wget https://home-hub-web-hoegh-home.vercel.app/hub/lights/lights_play.py</span><small>That downloads our program onto the Pi.</small></span></button>
+    <button class="step"><span class="box"></span><span>Open <b>Thonny</b> (Menu → Programming → Thonny) → <b>Load</b> → <code>lights_play.py</code> → click <b>Run ▶</b>.</span></button>
+    <button class="step"><span class="box"></span><span>Try every choice:<small>1 = Vikings purple &amp; gold chase · 2 = shot-clock countdown · 3 = type a color · 4 = rainbow</small></span></button>
+    <button class="step"><span class="box"></span><span><b>Nash's challenge:</b> change a number and run it again.<small>Make the chase faster (<code>time.sleep(0.15)</code> → <code>0.05</code>), add a new color to <code>COLORS</code>, or make the countdown 24 seconds. Break it, then fix it.</small></span></button>
+    <div class="note">🧠 <b>What we learned:</b> an app is just a remote that sends messages. If you know the message, <b>you</b> can be the remote.</div>
+    <div class="note">🛠 <b>If it says "connection error":</b> the Pi and the lights must be on the same WiFi, and the lights' address must be <code>192.168.40.79</code> (WLED app shows it under the name).</div>
+  </section>
+
+  <!-- PART 3 -->
+  <section class="part" data-p="3" hidden>
+    <h2>🦶 The Pressure Pad</h2>
+    <div class="time">Next session · about $15 of parts</div>
+    <div class="big">Step on a pad and the roof <b>explodes in color</b>. It turns into a <b>footwork game</b>:<br>
+      ⚡ <b>Stomp counter:</b> every stomp lights more pods. How far up the roof in 30 seconds?<br>
+      🟢 <b>Reaction stomp:</b> the roof turns green at a random moment. Stomp as fast as you can, and the Pi shows your time in milliseconds.<br>
+      ↔️ <b>Defense slides</b> (later, 2 pads): touch left, touch right, count reps.</div>
+    <h2 style="font-size:clamp(22px,4vw,32px);margin-top:3vh">🛒 Parts</h2>
+    <button class="step"><span class="box"></span><span><b>Pressure mat switch</b> (search "floor mat switch" or "alarm pressure mat", 2 wires, normally open) · about $10–15<small>Works like a giant button. No electronics needed.</small></span></button>
+    <button class="step"><span class="box"></span><span><b>Female-to-female jumper wires</b> · about $6</span></button>
+    <h2 style="font-size:clamp(22px,4vw,32px);margin-top:3vh">🔌 Wire it (Dad checks first)</h2>
+    <button class="step"><span class="box"></span><span>Mat wire 1 → <b>GPIO17</b> (pin 11). Mat wire 2 → <b>GND</b> (pin 9).<small>No resistor needed; the code turns on the Pi's built-in one.</small></span></button>
+    <button class="step"><span class="box"></span><span>In Terminal:
+      <span class="code">wget https://home-hub-web-hoegh-home.vercel.app/hub/lights/stomp_lights.py</span>
+      Open it in Thonny → Run ▶ → STOMP!</span></button>
+    <div class="note">🔭 <b>Next ideas:</b> a shot counter on the garage hoop that lights the roof and earns Training Hub stars · roof turns green when Nash finishes his workout · Nellie's turn with her own colors.</div>
+  </section>
+
+  <div class="win" id="win" hidden>🏆 Mission complete!</div>
+</div>
+<button class="back" onclick="history.length > 1 ? history.back() : (location.href='../')">‹ Hub</button>
+
+<script>
+// roof animation: purple & gold chase (what Part 2 will make the real roof do)
+const roof = document.getElementById("roof"); const N = 18; const pods = [];
+for (let i = 0; i < N; i++) { const p = document.createElement("i"); roof.appendChild(p); pods.push(p); }
+let step = 0; setInterval(() => { pods.forEach((p, i) => p.style.setProperty("--c", (i + step) % 6 < 3 ? "#9b4dff" : "#ffd60a")); step++; }, 220);
+
+// tabs
+const tabs = [...document.querySelectorAll(".tab")], parts = [...document.querySelectorAll(".part")];
+function show(n) { tabs.forEach(t => t.classList.toggle("on", t.dataset.p == n)); parts.forEach(p => p.hidden = p.dataset.p != n); localStorage.lightlabTab = n; scrollTo({ top: 0, behavior: "smooth" }); }
+tabs.forEach(t => t.onclick = () => show(t.dataset.p));
+
+// checkable steps (saved on this screen)
+const steps = [...document.querySelectorAll(".step")]; const saved = JSON.parse(localStorage.lightlabSteps || "[]");
+steps.forEach((s, i) => { if (saved.includes(i)) mark(s, true); s.onclick = () => { mark(s, !s.classList.contains("ok")); save(); }; });
+function mark(s, on) { s.classList.toggle("ok", on); s.querySelector(".box").textContent = on ? "✓" : ""; }
+function save() {
+  localStorage.lightlabSteps = JSON.stringify(steps.map((s, i) => s.classList.contains("ok") ? i : -1).filter(i => i >= 0));
+  parts.forEach(p => { const all = [...p.querySelectorAll(".step")]; const tab = tabs.find(t => t.dataset.p == p.dataset.p); tab.classList.toggle("done", all.length && all.every(x => x.classList.contains("ok"))); });
+  const vis = parts.find(p => !p.hidden); const all = [...vis.querySelectorAll(".step")];
+  document.getElementById("win").hidden = !(all.length && all.every(x => x.classList.contains("ok")));
+}
+
+// color-order detective: we send G,R,B (WLED default GRB). Work out the pod's order from what it showed.
+const picks = { r: "Blue", g: null, b: null };
+document.querySelectorAll(".pick").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => {
+  row.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); picks[row.dataset.row] = b.textContent; solve();
+}));
+function solve() {
+  const el = document.getElementById("guess");
+  if (!picks.g || !picks.b) return;
+  // pod order = for each sent channel, which color it displayed; WLED default sends G first, R second, B third
+  const slot = { Red: "R", Green: "G", Blue: "B" };
+  const order = { R: picks.r, G: picks.g, B: picks.b };   // our colour → what pod showed
+  // the correct WLED setting is the order in which the pod reads: position of each shown colour in GRB stream
+  const stream = ["G", "R", "B"]; const pod = stream.map(ch => slot[order[ch]]); const set = new Set(pod);
+  if (set.size < 3) { el.innerHTML = "🤔 Two colors showed the same thing. Tap the swatches again and double-check."; return; }
+  const fix = pod.join("");
+  el.innerHTML = fix === "GRB" ? "✅ Colors already match! Nothing to change." :
+    `🔎 <b>Solved!</b> The pods read colors in the order <b class="g">${fix}</b>. Set <b>Color Order = ${fix}</b> in LED Preferences.`;
+}
+solve();
+show(localStorage.lightlabTab || 1); save();
+</script>
+<script src="../cc-link.js"></script>
+<script src="/track.js" defer></script>
+</body>
+</html>

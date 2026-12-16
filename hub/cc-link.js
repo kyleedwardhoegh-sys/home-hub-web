@@ -30,7 +30,7 @@
     ["timer", "⏱", "Timer"], ["voice", "🎙️", "Voice training"], ["ideas", "💡", "Idea board", 1],
     ["chorequiz", "🧹", "Chore quiz", 1], ["starsquiz", "🎟️", "Stars quiz", 1], ["checkinquiz", "🎡", "Check-in quiz", 1],
     ["trainingquiz", "🏅", "Training quiz", 1], ["kitchenquiz", "🛒", "Kitchen quiz", 1],
-    ["react", "⚡", "Reaction Wall"], ["pi", "🍓", "Pi build night"], ["tour", "🎬", "How it works"], ["reload", "🔄", "Refresh"],
+    ["react", "⚡", "Reaction Wall"], ["lights", "💡", "Pi Light Lab"], ["pi", "🍓", "Pi build night"], ["tour", "🎬", "How it works"], ["reload", "🔄", "Refresh"],
   ];
   const kidHere = /\/knee\//.test(location.pathname) ? "Nellie" : (new URLSearchParams(location.search).get("p") || new URLSearchParams(location.search).get("open") || "");
   function go(id) {
@@ -45,6 +45,7 @@
       case "voice": location.href = HUB + "tour/voice.html" + k(""); break;
       case "ideas": location.href = "http://localhost:8790/"; break;
       case "react": location.href = HUB + "react/" + k(""); break;
+      case "lights": location.href = HUB + "lights/" + k(""); break;
       case "pi": location.href = HUB + "pi/" + k(""); break;
       case "tour": location.href = HUB + "tour/" + k(""); break;
       case "reload": location.reload(); break;
