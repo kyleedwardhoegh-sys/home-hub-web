@@ -140,9 +140,11 @@ function render() {
   if (q.type === "fork") h += forkHtml(q);
   if (q.type === "reveal") h += revealHtml();
   if (q.type === "live") return liveRender();
-  stage.innerHTML = h + "</div>";
-  wire(q); scrollTo({ top: 0, behavior: "smooth" });
+  const y0 = scrollY; stage.innerHTML = h + "</div>"; scrollTo(0, y0);
+  wire(q); wireMics(stage);
+  if (lastScreen !== "s" + S.i) { scrollTo({ top: 0, behavior: "smooth" }); lastScreen = "s" + S.i; }   // only jump up on a NEW screen, not when checking a box
 }
+let lastScreen = null;
 function stepsHtml(q) { return q.steps.map((s, n) => { const ok = (S.steps[q.id] || []).includes(n);
   return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span></button>`; }).join(""); }
 function allDone(q) { return (S.steps[q.id] || []).length >= q.steps.length; }
@@ -247,7 +249,8 @@ async function liveRender() {
   if (step.kind === "story") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Next chapter →"}</button>`;
   if (step.kind === "ask") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Send answers → next chapter"}</button>`;
   if (step.kind === "end") { h += ""; boom(); }
-  stage.innerHTML = h + "</div>"; scrollTo({ top: 0, behavior: "smooth" });
+  const y = scrollY; stage.innerHTML = h + "</div>";
+  if (lastScreen !== "L" + n) { scrollTo({ top: 0, behavior: "smooth" }); lastScreen = "L" + n; } else scrollTo(0, y);
   wire(q); wireMics(stage);
   stage.querySelectorAll("[data-ask]").forEach(t => t.oninput = () => keepAsks(q));
   const lock = stage.querySelector("[data-pick]");
