@@ -87,7 +87,7 @@ const QUESTS = [
  { id:"intro", type:"story", title:"🔮 Nobody knows how this ends", html:`
    <p class="lead">Not you. Not Dad. <b>Not even Claude.</b></p>
    <div class="big">Your treasure chest: <b>1,000 feet of lights</b> (four 250 ft strands) where every pod can be any color, <b>2 WiFi light controllers</b> (Gledopto), a <b>Bluetooth controller</b> (LotusLamp X), <b>3 power bricks</b>, a pile of wires and connectors, and a <b>Raspberry Pi</b> that can talk to all of it.<br><br>
-   The lights aren't hung up anywhere yet, so <b>where they go is up to you too.</b><br><br>
+   These lights aren't hung up anywhere yet (the <b>Govee lights</b> are the ones on the roof), so <b>where they go is up to you too.</b><br><br>
    First you'll pass <b>2 quests</b> to prove you can control the lights. Then you hit <b>6 forks in the road</b>. At each one, <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> each vote.
    Every choice shows how <b>Fun</b>, <b>Useful</b>, <b>Cheap</b> and <b>Doable</b> it is.<br><br>
    At the end, the vault opens and reveals <b>what you're building.</b></div>`, btn:"Start the quest ⚔️" },
@@ -129,7 +129,8 @@ const QUESTS = [
    { k:"voice", e:"🗣️", t:"Hey Google",             d:"\"Hey Google, start stomp challenge.\" Hands free.", m:[5,4,5,2] } ]},
 
  { id:"spot", type:"fork", title:"Fork 5: Where do the lights go?", sub:"They're not hung up yet. Where should they live?", opts:[
-   { k:"eaves",   e:"🏡", t:"On the house eaves",      d:"The original plan: permanent lights along the roofline. Big wow, but ladder work in the cold.", m:[4,4,3,2], cost:20, part:"Eave mounting clips ~$20" },
+   { k:"govee",   e:"🏠", t:"Team up with the Govee roof lights", d:"The Govees are already on the roof! The Pi can talk to them too (turn on LAN Control in the Govee app). Whole-roof colors and scenes, not single pods.", m:[5,4,5,3], cost:0, part:"Nothing to buy: Govee app → LAN Control on" },
+   { k:"eaves",   e:"🏡", t:"Add a second roofline",   d:"Hang the new lights on another part of the house (garage eaves, back of the house). Big wow, but ladder work in the cold.", m:[4,4,3,2], cost:20, part:"Eave mounting clips ~$20" },
    { k:"court",   e:"🏀", t:"Around the garage hoop",  d:"Outline the backboard and the garage court. The game zone lights up where you play.", m:[5,5,4,4], cost:10, part:"Adhesive cable clips ~$10" },
    { k:"room",    e:"🛏️", t:"Nash's room",             d:"Ceiling or bed outline. A game room that reacts to Nash.", m:[4,3,5,5], cost:8, part:"Adhesive clips ~$8" },
    { k:"mobile",  e:"🎒", t:"Portable: anywhere",      d:"Keep them on a spool. Lay them out for a party, a driveway game, or Christmas.", m:[3,3,5,5], cost:0, part:"Nothing to buy" } ]},
@@ -221,7 +222,7 @@ function revealHtml() {
    <div class="reveal" id="rev" hidden>
      <div class="kicker">You're building…</div>
      <h2><em>The ${name}</em></h2>
-     <p class="lead" style="color:#fff"><b>${what}</b>: ${does}. Played by <b>${who}</b>, started from <b>${ctl}</b>, with the lights <b>${ {eaves:"on the house eaves", court:"around the garage hoop", room:"in Nash's room", mobile:"portable, ready for anywhere"}[X.k] }</b> and mission control in <b>${L.t.toLowerCase()}</b>.</p>
+     <p class="lead" style="color:#fff"><b>${what}</b>: ${does}. Played by <b>${who}</b>, started from <b>${ctl}</b>, with the lights <b>${ {govee:"teamed up with the Govee roof lights", eaves:"on a second roofline", court:"around the garage hoop", room:"in Nash's room", mobile:"portable, ready for anywhere"}[X.k] }</b> and mission control in <b>${L.t.toLowerCase()}</b>.</p>
      <div class="score"><div><b>${avg(0)}</b><small>Fun</small></div><div><b>${avg(1)}</b><small>Useful</small></div><div><b>$${cost}</b><small>New parts</small></div><div><b>${avg(3)}</b><small>Doable</small></div></div>
      <b style="font-size:22px">🛒 Parts list</b><ul>${parts.map(p => `<li>${p}</li>`).join("")}</ul>
      <b style="font-size:22px">🗺️ Next</b><ul><li>Dad orders the parts (if any).</li><li>Claude writes the code for <b>The ${name}</b> and puts it on this page.</li><li>Build night 2: wire it, run it, play it. Nash names the high-score board.</li></ul>
