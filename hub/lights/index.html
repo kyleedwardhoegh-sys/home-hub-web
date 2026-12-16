@@ -66,6 +66,17 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 .reveal ul { padding-left:1.2em; font-size:clamp(18px,3vw,23px); line-height:1.5; margin:8px 0; }
 .score { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
 .score div { background:#0008; border-radius:18px; padding:12px 6px; text-align:center; } .score b { display:block; font-size:clamp(24px,4.6vw,36px); color:var(--gold); } .score small { color:var(--dim); }
+.ask { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:16px; margin:14px 0; }
+.ask label { display:block; font-weight:900; font-size:clamp(18px,3vw,23px); margin-bottom:8px; }
+.ask label small { color:var(--dim); font-weight:600; }
+.ask .row { display:flex; gap:10px; align-items:stretch; }
+.ask textarea { flex:1; min-height:76px; border-radius:16px; border:2px solid #ffffff26; background:#0008; color:#fff; font:inherit; font-size:clamp(18px,3vw,22px); padding:12px; user-select:text; -webkit-user-select:text; resize:vertical; }
+.ask textarea:focus { outline:none; border-color:var(--nash); }
+.mic { flex:0 0 76px; border-radius:16px; background:#ffffff14; font-size:34px; }
+.mic.on { background:var(--red); animation:pulse 1s infinite; } @keyframes pulse { 50% { transform:scale(1.06); } }
+.fb { margin-top:5vh; border-top:2px dashed #ffffff22; padding-top:2vh; }
+.fb .send { width:100%; min-height:64px; margin-top:10px; border-radius:18px; background:#ffffff18; font-weight:900; font-size:20px; }
+.sent { color:var(--dad); font-weight:800; text-align:center; margin-top:8px; min-height:24px; }
 .back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
 .restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
 </style>
@@ -77,6 +88,9 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
   <div class="roof" id="roof"></div>
   <div class="map" id="map"></div>
   <div id="stage"></div>
+  <div class="fb ask"><label>💬 Anything to tell Claude? <small>Ideas, what's fun, what's not, what's confusing. Anytime.</small></label>
+    <div class="row"><textarea id="fbText" placeholder="Type or tap the mic…"></textarea><button class="mic" data-mic="fbText">🎤</button></div>
+    <button class="send" id="fbSend">Send to Claude 📨</button><div class="sent" id="fbSent"></div></div>
 </div>
 <button class="back" onclick="history.length > 1 ? history.back() : (location.href='../')">‹ Hub</button>
 <button class="restart" id="restart">↺ New quest</button>
@@ -225,22 +239,46 @@ async function liveRender() {
   cur = { n, step };
   const q = { id: "L" + n, ...step, opts: step.opts || [] };
   let h = `<div class="scr"><div class="kicker" style="color:var(--nash)">Chapter ${n}</div><h2>${step.title || ""}</h2>${step.sub ? `<p class="lead">${step.sub}</p>` : ""}${step.html || ""}`;
-  if (step.kind === "fork") h += forkHtml(q).replace(/^<p class="lead">.*?<\/p>/, "");
-  if (step.kind === "task") h += stepsHtml(q) + `<button class="go" data-livedone ${allDone(q) ? "" : "disabled"}>${step.btn || "Done → next chapter"}</button>`;
-  if (step.kind === "story") h += `<button class="go" data-livedone>${step.btn || "Next chapter →"}</button>`;
+  if (step.kind === "fork") { const f = forkHtml(q).replace(/^<p class="lead">.*?<\/p>/, ""); const cut = f.lastIndexOf('<button class="go" data-pick'); h += f.slice(0, cut) + asksHtml(q) + f.slice(cut); }
+  if (step.kind === "task") h += stepsHtml(q) + asksHtml(q) + `<button class="go" data-livedone ${allDone(q) ? "" : "disabled"}>${step.btn || "Done → next chapter"}</button>`;
+  if (step.kind === "story") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Next chapter →"}</button>`;
+  if (step.kind === "ask") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Send answers → next chapter"}</button>`;
   if (step.kind === "end") { h += ""; boom(); }
   stage.innerHTML = h + "</div>"; scrollTo({ top: 0, behavior: "smooth" });
-  wire(q);
+  wire(q); wireMics(stage);
+  stage.querySelectorAll("[data-ask]").forEach(t => t.oninput = () => keepAsks(q));
   const lock = stage.querySelector("[data-pick]");
   if (lock) lock.onclick = async () => { if (!S.picks[q.id]) return; const o = pickOf(q);
-    await putRow(`lq|ans|${n}`, "answer", { chapter:n, pick:o.k, pickTitle:o.t, votes:S.votes[q.id], at:new Date().toISOString() });
+    await putRow(`lq|ans|${n}`, "answer", { chapter:n, pick:o.k, pickTitle:o.t, votes:S.votes[q.id], answers:collectAsks(q), at:new Date().toISOString() });
     S.live.n++; save(); cur = null; liveRender(); };
   const done = stage.querySelector("[data-livedone]");
-  if (done) done.onclick = async () => { await putRow(`lq|ans|${n}`, "answer", { chapter:n, done:true, steps:S.steps[q.id] || [], at:new Date().toISOString() });
+  if (done) done.onclick = async () => { await putRow(`lq|ans|${n}`, "answer", { chapter:n, done:true, steps:S.steps[q.id] || [], answers:collectAsks(q), at:new Date().toISOString() });
     S.live.n++; save(); cur = null; liveRender(); };
   // keep watching in case Claude revises this chapter
-  poll = setTimeout(liveRender, 8000);
+  poll = setTimeout(function again() { if (document.activeElement && document.activeElement.tagName === "TEXTAREA") { poll = setTimeout(again, 8000); return; } liveRender(); }, 8000);
 }
+
+
+// ---------- open-ended answers + general feedback (Kyle 2026-12-16: mix votes and open questions; always a feedback spot) ----------
+function asksHtml(q) { return (q.ask || []).map(a => `<div class="ask"><label>${a.q}${a.who ? ` <small>(${a.who})</small>` : ""}</label>
+  <div class="row"><textarea data-ask="${a.k}" placeholder="Type or tap the mic…">${(S.ans && S.ans[q.id] && S.ans[q.id][a.k]) || ""}</textarea><button class="mic" data-mic>🎤</button></div></div>`).join(""); }
+function collectAsks(q) { const o = {}; stage.querySelectorAll("[data-ask]").forEach(t => { if (t.value.trim()) o[t.dataset.ask] = t.value.trim(); }); return o; }
+function keepAsks(q) { S.ans = S.ans || {}; S.ans[q.id] = collectAsks(q); save(); }
+function wireMics(root) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  root.querySelectorAll(".mic").forEach(m => { if (m.dataset.wired) return; m.dataset.wired = 1;
+    if (!SR) { m.style.display = "none"; return; }
+    m.onclick = () => { const ta = m.dataset.mic ? document.getElementById(m.dataset.mic) : m.parentElement.querySelector("textarea");
+      const r = new SR(); r.lang = "en-US"; r.interimResults = false; m.classList.add("on");
+      r.onresult = e => { ta.value = (ta.value ? ta.value + " " : "") + e.results[0][0].transcript; ta.dispatchEvent(new Event("input")); };
+      r.onend = () => m.classList.remove("on"); r.onerror = () => m.classList.remove("on"); r.start(); }; }); }
+document.getElementById("fbSend").onclick = async () => {
+  const t = document.getElementById("fbText"), msg = t.value.trim(); if (!msg) return;
+  const where = QUESTS[S.i] && QUESTS[S.i].type === "live" ? "chapter " + S.live.n : (QUESTS[S.i] || {}).id;
+  await putRow(`lq|fb|${Date.now()}`, "feedback", { where, text: msg, at: new Date().toISOString() });
+  t.value = ""; document.getElementById("fbSent").textContent = "✓ Sent. Claude will read it before the next chapter.";
+  setTimeout(() => document.getElementById("fbSent").textContent = "", 5000); };
+wireMics(document);
 
 // ---------- wiring ----------
 function wire(q) {
