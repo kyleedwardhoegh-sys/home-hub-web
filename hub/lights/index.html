@@ -189,12 +189,12 @@ function solve() {
 // ---------- forks ----------
 function forkHtml(q) {
   const v = S.votes[q.id] || {};
-  const opts = q.opts.map(o => `<div class="opt ${v.nash === o.k && v.dad === o.k ? "both" : ""}">
-    <div class="t"><span>${o.e}</span>${o.t}</div><div class="d">${o.d}</div>
+  const opts = q.opts.map((o, oi) => `<div class="opt ${v.nash === o.k && v.dad === o.k ? "both" : ""}"><span class="smic" data-smic="${oi}" role="button" style="top:16px;transform:none">🎤</span>
+    <div class="t" style="padding-right:70px"><span>${o.e}</span>${o.t}</div><div class="d">${o.d}</div>
     <div class="meters">${o.m.map((n, j) => `<div>${LABEL[j]}<b>${"●".repeat(n)}${"○".repeat(5 - n)}</b></div>`).join("")}</div>
     <div class="votes"><button class="vote nash ${v.nash === o.k ? "on" : ""}" data-who="nash" data-k="${o.k}">🔵 Nash</button><button class="vote dad ${v.dad === o.k ? "on" : ""}" data-who="dad" data-k="${o.k}">🟢 Dad</button></div></div>`).join("");
   let tie = "";
-  if (v.nash && v.dad && v.nash !== v.dad) tie = `<div class="tie">Split vote! <button class="go" data-tie style="min-height:64px;margin-top:10px">🎲 Let the dice decide</button></div>`;
+  if (v.nash && v.dad && v.nash !== v.dad) tie = `<div class="tie">Split vote! ${q.id[0] === "L" ? `<button class="go" data-hybrid style="min-height:64px;margin-top:10px;background:linear-gradient(135deg,var(--nash),var(--dad))">🤝 Mix both into a hybrid</button>` : ""}<button class="go" data-tie style="min-height:64px;margin-top:10px">🎲 Let the dice decide</button></div>`;
   const agreed = v.nash && v.dad && v.nash === v.dad;
   return `<p class="lead">${q.sub}</p><div class="opts">${opts}</div>${tie}<button class="go" data-pick ${agreed || S.picks[q.id] ? "" : "disabled"}>${S.picks[q.id] && !agreed ? "Dice picked: " + pickOf(q).t + " → next" : "Lock it in 🔒"}</button>`;
 }
@@ -268,6 +268,10 @@ async function liveRender() {
   if (lock) lock.onclick = async () => { if (!S.picks[q.id]) return; const o = pickOf(q);
     await putRow(`lq|ans|${n}`, "answer", { chapter:n, pick:o.k, pickTitle:o.t, votes:S.votes[q.id], answers:collectAsks(q), at:new Date().toISOString() });
     S.live.n++; save(); cur = null; liveRender(); };
+  const hyb = stage.querySelector("[data-hybrid]");
+  if (hyb) hyb.onclick = async () => { const v = S.votes[q.id]; const a = pickOf(q, v.nash), b = pickOf(q, v.dad);
+    await putRow(`lq|ans|${n}`, "answer", { chapter:n, pick:"hybrid", hybrid:[a.k, b.k], pickTitle:`Hybrid: ${a.t} + ${b.t}`, votes:v, answers:collectAsks(q), at:new Date().toISOString() });
+    S.live.n++; save(); cur = null; liveRender(); };
   const done = stage.querySelector("[data-livedone]");
   if (done) done.onclick = async () => { await putRow(`lq|ans|${n}`, "answer", { chapter:n, done:true, steps:S.steps[q.id] || [], answers:collectAsks(q), at:new Date().toISOString() });
     S.live.n++; save(); cur = null; liveRender(); };
@@ -304,11 +308,11 @@ document.getElementById("ctl").onclick = () => { location.href = "http://192.168
 // ---------- per-step 🎤 feedback (Kyle 2026-12-16: tell Claude exactly which step is going wrong) ----------
 stage.addEventListener("click", ev => {
   const m = ev.target.closest(".smic"); if (!m) return; ev.stopPropagation(); ev.preventDefault();
-  const stepEl = m.closest(".step"); const nx = stepEl.nextElementSibling;
+  const stepEl = m.closest(".step, .opt"); const nx = stepEl.nextElementSibling;
   if (nx && nx.classList.contains("sfb")) { nx.remove(); return; }
-  const q = QUESTS[S.i]; const where = (q.type === "live" ? "chapter " + S.live.n : q.id) + " · step " + (+m.dataset.smic + 1) + ": " + stepEl.innerText.replace("🎤", "").trim().slice(0, 140);
+  const q = QUESTS[S.i]; const where = (q.type === "live" ? "chapter " + S.live.n : q.id) + (stepEl.classList.contains("opt") ? " · option: " : " · step " + (+m.dataset.smic + 1) + ": ") + stepEl.innerText.replace("🎤", "").trim().slice(0, 140);
   const box = document.createElement("div"); box.className = "ask sfb";
-  box.innerHTML = `<label>🎤 What's happening on this step? Claude answers right here.</label><div class="row"><textarea placeholder="Talk or type: what worked, what didn't…"></textarea><button class="mic">🎤</button></div><button class="send">Send to Claude 📨</button><div class="sent"></div>`;
+  box.innerHTML = `<label>${stepEl.classList.contains("opt") ? "🎤 What do you think of this one? Ideas, questions, tweaks… Claude answers right here." : "🎤 What's happening on this step? Claude answers right here."}</label><div class="row"><textarea placeholder="Talk or type: what worked, what didn't…"></textarea><button class="mic">🎤</button></div><button class="send">Send to Claude 📨</button><div class="sent"></div>`;
   stepEl.after(box); wireMics(box);
   const ta = box.querySelector("textarea"); box.querySelector(".mic").click();   // start listening right away
   box.querySelector(".send").onclick = () => askClaude(box, where);
