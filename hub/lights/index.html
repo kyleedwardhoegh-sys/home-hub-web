@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>The Roof Quest</title>
+<title>The Light Quest</title>
 <style>
-/* The Roof Quest (2026-12-16, Kyle + Nash): choose-your-own-adventure. Two required quests (fix the colors, code the roof),
+/* The Roof Quest (2026-12-16, Kyle + Nash): choose-your-own-adventure. Lights not installed yet (Kyle): 1000 ft (4x250), 2 Gledoptos, 1 LotusLamp X, 3 bricks. Two required quests (fix the colors, code the lights),
    then 5 forks where Nash and Dad each vote. The build is a mystery until the end (to Claude too).
    Choices save to Supabase quiz_answers deck 'lightlab' (row lightlab|<runId>) so Claude can build what they picked. */
 :root { --nash:#3aa0ff; --dad:#30d158; --gold:#ffd60a; --purple:#9b4dff; --red:#ff453a; --bg:#070b14; --card:#121a2a; --line:#ffffff1c;
@@ -73,7 +73,7 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 <body>
 <div class="wrap">
   <div class="kicker">Nash + Dad · Choose your own adventure</div>
-  <h1>The <em>Roof Quest</em></h1>
+  <h1>The <em>Light Quest</em></h1>
   <div class="roof" id="roof"></div>
   <div class="map" id="map"></div>
   <div id="stage"></div>
@@ -86,15 +86,16 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 const QUESTS = [
  { id:"intro", type:"story", title:"🔮 Nobody knows how this ends", html:`
    <p class="lead">Not you. Not Dad. <b>Not even Claude.</b></p>
-   <div class="big">You have <b>500 feet of lights</b> on the roof that can be any color, one pod at a time, and a <b>Raspberry Pi</b> that can talk to them.<br><br>
-   First you'll pass <b>2 quests</b> to prove you can control the roof. Then you hit <b>5 forks in the road</b>. At each one, <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> each vote.
+   <div class="big">Your treasure chest: <b>1,000 feet of lights</b> (four 250 ft strands) where every pod can be any color, <b>2 WiFi light controllers</b> (Gledopto), a <b>Bluetooth controller</b> (LotusLamp X), <b>3 power bricks</b>, a pile of wires and connectors, and a <b>Raspberry Pi</b> that can talk to all of it.<br><br>
+   The lights aren't hung up anywhere yet, so <b>where they go is up to you too.</b><br><br>
+   First you'll pass <b>2 quests</b> to prove you can control the lights. Then you hit <b>6 forks in the road</b>. At each one, <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> each vote.
    Every choice shows how <b>Fun</b>, <b>Useful</b>, <b>Cheap</b> and <b>Doable</b> it is.<br><br>
    At the end, the vault opens and reveals <b>what you're building.</b></div>`, btn:"Start the quest ⚔️" },
 
  { id:"q1", type:"detective", title:"🕵️ Quest 1: The Case of the Blue Red" },
 
- { id:"q2", type:"steps", title:"🐍 Quest 2: Learn the roof's language", html:`
-   <div class="big">The light controller runs a tiny <b>web server</b>. Whoever sends it the right message controls the roof. Tonight, <b>you write the remote.</b></div>`,
+ { id:"q2", type:"steps", title:"🐍 Quest 2: Learn the lights' language", html:`
+   <div class="big">The light controller runs a tiny <b>web server</b>. Whoever sends it the right message controls the lights. Tonight, <b>you write the remote.</b></div>`,
    steps:[
     ["Boot the Pi and join <b>HoeghFiber</b> WiFi."],
     ["Open <b>Terminal</b> (black box icon) and type:<span class='code'>wget https://home-hub-web-hoegh-home.vercel.app/hub/lights/lights_play.py</span>", "That downloads our program onto the Pi."],
@@ -102,35 +103,41 @@ const QUESTS = [
     ["Try all 4 choices: Vikings chase, countdown, type a color, rainbow."],
     ["<b>Nash hacks it:</b> change one number and run it again.", "Faster chase: <code>time.sleep(0.15)</code> → <code>0.05</code>. New color in <code>COLORS</code>. 24-second countdown."]],
    tip:"🛠 <b>Connection error?</b> The Pi and the lights must be on the same WiFi, and the lights must be at <code>192.168.40.79</code>.",
-   btn:"I speak roof 🗣️ → first fork" },
+   btn:"I speak light 🗣️ → first fork" },
 
- { id:"trigger", type:"fork", title:"Fork 1: What wakes up the roof?", sub:"Something happens… and the roof reacts. What is it?", opts:[
-   { k:"stomp",   e:"🦶", t:"A stomp pad",          d:"Step on a pressure mat and the roof responds. Footwork and jump games.", m:[5,3,4,5], cost:13, part:"Pressure mat switch (2-wire, normally open) ~$13" },
+ { id:"trigger", type:"fork", title:"Fork 1: What wakes up the lights?", sub:"Something happens… and the lights react. What is it?", opts:[
+   { k:"stomp",   e:"🦶", t:"A stomp pad",          d:"Step on a pressure mat and the lights respond. Footwork and jump games.", m:[5,3,4,5], cost:13, part:"Pressure mat switch (2-wire, normally open) ~$13" },
    { k:"shot",    e:"🏀", t:"A made shot",          d:"A sensor on the garage hoop feels the net/rim when the ball goes in.", m:[5,5,4,3], cost:10, part:"Vibration sensor module (SW-420) + long wires ~$10" },
    { k:"workout", e:"💪", t:"Finishing a workout",  d:"When Nash checks off his Training Hub workout, the whole house knows.", m:[3,5,5,4], cost:0, part:"Nothing to buy: the Pi reads the Training Hub" },
-   { k:"vikings", e:"🏈", t:"Vikings scoring",      d:"Touchdown? The roof goes purple and gold while you're still yelling.", m:[4,2,5,4], cost:0, part:"Nothing to buy: free live-score feed" } ]},
+   { k:"vikings", e:"🏈", t:"Vikings scoring",      d:"Touchdown? The lights go purple and gold while you're still yelling.", m:[4,2,5,4], cost:0, part:"Nothing to buy: free live-score feed" } ]},
 
- { id:"action", type:"fork", title:"Fork 2: What does the roof DO?", sub:"The roof wakes up. Then what?", opts:[
+ { id:"action", type:"fork", title:"Fork 2: What do the lights DO?", sub:"The lights wake up. Then what?", opts:[
    { k:"boom",   e:"🎆", t:"Celebration explosion", d:"Fireworks, flashes, a rainbow wave racing down the house.", m:[5,2,5,5] },
-   { k:"score",  e:"📊", t:"Giant scoreboard",       d:"Each point lights more pods. The whole roof is a progress bar.", m:[4,5,5,4] },
-   { k:"clock",  e:"⏱️", t:"Shot clock",             d:"The roof counts down like a game clock. Beat it before it runs out.", m:[5,4,5,4] },
+   { k:"score",  e:"📊", t:"Giant scoreboard",       d:"Each point lights more pods. The whole strand is a progress bar.", m:[4,5,5,4] },
+   { k:"clock",  e:"⏱️", t:"Shot clock",             d:"The lights count down like a game clock. Beat it before it runs out.", m:[5,4,5,4] },
    { k:"colors", e:"🌈", t:"Team colors and moods",  d:"Purple and gold, holiday themes, a color for each family member.", m:[3,3,5,5] } ]},
 
  { id:"players", type:"fork", title:"Fork 3: Who plays?", sub:"Who's in the game?", opts:[
-   { k:"solo",   e:"🧍", t:"Solo: beat your best",  d:"Nash vs his own record. The roof shows the record to beat.", m:[3,5,5,5] },
-   { k:"battle", e:"⚔️", t:"Nash vs Nellie",        d:"Half the roof blue, half pink. Whoever fills their side first wins.", m:[5,4,5,4] },
+   { k:"solo",   e:"🧍", t:"Solo: beat your best",  d:"Nash vs his own record. The lights show the record to beat.", m:[3,5,5,5] },
+   { k:"battle", e:"⚔️", t:"Nash vs Nellie",        d:"Two strands, two controllers: Nash's blue vs Nellie's pink. Whoever fills theirs first wins. We have 2 Gledoptos, so this is free!", m:[5,4,5,4] },
    { k:"crew",   e:"👨‍👩‍👧‍👦", t:"Whole family and friends", d:"Everyone gets a color. Titus and Tatum can come over and challenge.", m:[5,3,5,3] } ]},
 
- { id:"control", type:"fork", title:"Fork 4: Who's at the controls?", sub:"How do you start a game or change the roof?", opts:[
+ { id:"control", type:"fork", title:"Fork 4: Who's at the controls?", sub:"How do you start a game or change the lights?", opts:[
    { k:"code",  e:"⌨️", t:"Code on the Pi",         d:"Run your Python program. Real programmer style.", m:[3,3,5,5] },
    { k:"hub",   e:"🖥️", t:"A button on the kitchen screen", d:"Big buttons on the Home Hub. Anyone can start a game.", m:[4,5,5,4] },
    { k:"phone", e:"📱", t:"From your phone",        d:"A web page on any phone in the house starts the game.", m:[4,4,5,4] },
    { k:"voice", e:"🗣️", t:"Hey Google",             d:"\"Hey Google, start stomp challenge.\" Hands free.", m:[5,4,5,2] } ]},
 
- { id:"place", type:"fork", title:"Fork 5: Where does it live?", sub:"Last fork. Where does the action happen?", opts:[
+ { id:"spot", type:"fork", title:"Fork 5: Where do the lights go?", sub:"They're not hung up yet. Where should they live?", opts:[
+   { k:"eaves",   e:"🏡", t:"On the house eaves",      d:"The original plan: permanent lights along the roofline. Big wow, but ladder work in the cold.", m:[4,4,3,2], cost:20, part:"Eave mounting clips ~$20" },
+   { k:"court",   e:"🏀", t:"Around the garage hoop",  d:"Outline the backboard and the garage court. The game zone lights up where you play.", m:[5,5,4,4], cost:10, part:"Adhesive cable clips ~$10" },
+   { k:"room",    e:"🛏️", t:"Nash's room",             d:"Ceiling or bed outline. A game room that reacts to Nash.", m:[4,3,5,5], cost:8, part:"Adhesive clips ~$8" },
+   { k:"mobile",  e:"🎒", t:"Portable: anywhere",      d:"Keep them on a spool. Lay them out for a party, a driveway game, or Christmas.", m:[3,3,5,5], cost:0, part:"Nothing to buy" } ]},
+
+ { id:"place", type:"fork", title:"Fork 6: Where does the Pi live?", sub:"Last fork. Where's mission control?", opts:[
    { k:"garage",  e:"🏠", t:"The garage",          d:"Next to the hoop and the Marcy bench. Training HQ.", m:[4,5,4,4], cost:12, part:"Pi case mount + extension cord ~$12" },
-   { k:"driveway",e:"🌙", t:"Driveway light show",  d:"Outside at night where the whole neighborhood can see.", m:[5,3,4,3], cost:20, part:"Weatherproof box for the Pi ~$20" },
-   { k:"kitchen", e:"🍳", t:"Inside, by the hub",   d:"Play in the kitchen and watch the roof through the window.", m:[3,4,5,5], cost:0, part:"Nothing to buy" } ]},
+   { k:"driveway",e:"🌙", t:"Outside",             d:"Weatherproofed, near the action outdoors.", m:[4,3,4,3], cost:20, part:"Weatherproof box for the Pi ~$20" },
+   { k:"kitchen", e:"🍳", t:"Inside, by the hub",   d:"Warm and easy to reach. The Pi talks to the lights over WiFi from anywhere.", m:[3,4,5,5], cost:0, part:"Nothing to buy" } ]},
 
  { id:"reveal", type:"reveal", title:"🔓 The vault opens" } ];
 
@@ -164,10 +171,10 @@ const DET_STEPS = { id:"q1", steps:[
   ["<b>Dad:</b> same page, <b>Maximum PSU Current = 1800</b> and the lowest <b>mA/LED</b>. Save.", "Full brightness without overloading the brick."]] };
 function detectiveHtml() {
   const row = (k, name, c) => `<tr><td><span class="sw" style="background:${c}"></span>${name}</td><td><div class="pick" data-row="${k}">${["Red","Blue","Green"].map(x => `<button class="${S.det[k] === x ? "on" : ""}">${x}</button>`).join("")}</div></td></tr>`;
-  return `<div class="big">We tell the roof <b style="color:var(--red)">RED</b>… it turns <b style="color:var(--nash)">BLUE</b>. Why?<br><br>
+  return `<div class="big">We tell the lights <b style="color:var(--red)">RED</b>… it turns <b style="color:var(--nash)">BLUE</b>. Why?<br><br>
     <b>Clue:</b> every pod hears a color as <b style="color:var(--gold)">3 numbers</b> (0–255). Red = <code>255, 0, 0</code>. If the pod expects them in a different <b>order</b>, our red lands in its blue slot.</div>`
     + stepsPart(0, 2)
-    + `<table><tr><th>We picked</th><th>Roof showed</th></tr>${row("r","Red","var(--red)")}${row("g","Green","var(--dad)")}${row("b","Blue","var(--nash)")}</table>
+    + `<table><tr><th>We picked</th><th>Lights showed</th></tr>${row("r","Red","var(--red)")}${row("g","Green","var(--dad)")}${row("b","Blue","var(--nash)")}</table>
     <div class="note" id="guess">${solve()}</div>` + stepsPart(2, 5)
     + `<div class="note">🧠 Computers send colors as numbers, and both sides must agree on the order. That agreement is a <b>protocol</b>.</div>
     <button class="go" data-next ${allDone(DET_STEPS) ? "" : "disabled"}>Case closed 🔒 → Quest 2</button>`;
@@ -199,22 +206,22 @@ const pickOf = (q, k = S.picks[q.id]) => q.opts.find(o => o.k === k);
 function revealHtml() {
   const P = {}; QUESTS.filter(q => q.type === "fork").forEach(q => P[q.id] = pickOf(q));
   if (Object.values(P).some(x => !x)) return `<p class="lead">Some forks are missing a choice.</p>`;
-  const T = P.trigger, A = P.action, W = P.players, C = P.control, L = P.place;
+  const T = P.trigger, A = P.action, W = P.players, C = P.control, L = P.place, X = P.spot;
   const name = { stomp:"Stomp", shot:"Swish", workout:"Grind", vikings:"Skol" }[T.k] + " " + { boom:"Fireworks", score:"Scoreboard", clock:"Shot Clock", colors:"Light Show" }[A.k];
-  const who = { solo:"Nash vs his own record", battle:"Nash (blue) vs Nellie (pink), half the roof each", crew:"the whole family and friends, everyone with their own color" }[W.k];
+  const who = { solo:"Nash vs his own record", battle:"Nash (blue) vs Nellie (pink), one strand each", crew:"the whole family and friends, everyone with their own color" }[W.k];
   const what = { stomp:"Every stomp on the pressure pad", shot:"Every made shot on the garage hoop", workout:"Every Training Hub workout Nash finishes", vikings:"Every Vikings score" }[T.k];
-  const does = { boom:"the roof erupts in a fireworks celebration", score:"the roof fills up like a giant scoreboard", clock:"the roof runs a shot clock you have to beat", colors:"the roof switches to that player's colors and themes" }[A.k];
+  const does = { boom:"the lights erupt in a fireworks celebration", score:"the lights fill up like a giant scoreboard", clock:"the lights run a shot clock you have to beat", colors:"the lights switch to that player's colors and themes" }[A.k];
   const ctl = { code:"Nash's own Python program on the Pi", hub:"a big button on the kitchen Home Hub", phone:"a web page on any family phone", voice:"\"Hey Google\"" }[C.k];
-  const parts = [T.part, L.part, "Raspberry Pi 5 (have it ✓)", "Gledopto WLED controller + 500 ft lights (have it ✓)"].filter(Boolean);
-  const cost = (T.cost || 0) + (L.cost || 0);
+  const parts = [T.part, X.part, L.part, "Raspberry Pi 5 (have it ✓)", "Gledopto WiFi controller + lights + power brick (have it ✓)"].filter(Boolean);
+  const cost = (T.cost || 0) + (X.cost || 0) + (L.cost || 0);
   const all = Object.values(P); const avg = j => Math.round(all.reduce((s, o) => s + o.m[j], 0) / all.length * 10) / 10;
-  const summary = { name, trigger:T.k, action:A.k, players:W.k, control:C.k, place:L.k, cost };
+  const summary = { name, trigger:T.k, action:A.k, players:W.k, control:C.k, place:L.k, spot:X.k, cost };
   saveCloud(summary);
   return `<div class="vault" id="vault">🔐</div>
    <div class="reveal" id="rev" hidden>
      <div class="kicker">You're building…</div>
      <h2><em>The ${name}</em></h2>
-     <p class="lead" style="color:#fff"><b>${what}</b>: ${does}. Played by <b>${who}</b>, started from <b>${ctl}</b>, living in <b>${L.t.toLowerCase()}</b>.</p>
+     <p class="lead" style="color:#fff"><b>${what}</b>: ${does}. Played by <b>${who}</b>, started from <b>${ctl}</b>, with the lights <b>${ {eaves:"on the house eaves", court:"around the garage hoop", room:"in Nash's room", mobile:"portable, ready for anywhere"}[X.k] }</b> and mission control in <b>${L.t.toLowerCase()}</b>.</p>
      <div class="score"><div><b>${avg(0)}</b><small>Fun</small></div><div><b>${avg(1)}</b><small>Useful</small></div><div><b>$${cost}</b><small>New parts</small></div><div><b>${avg(3)}</b><small>Doable</small></div></div>
      <b style="font-size:22px">🛒 Parts list</b><ul>${parts.map(p => `<li>${p}</li>`).join("")}</ul>
      <b style="font-size:22px">🗺️ Next</b><ul><li>Dad orders the parts (if any).</li><li>Claude writes the code for <b>The ${name}</b> and puts it on this page.</li><li>Build night 2: wire it, run it, play it. Nash names the high-score board.</li></ul>
