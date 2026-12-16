@@ -114,7 +114,11 @@ const QUESTS = [
  { id:"q2", type:"steps", title:"🐍 Quest 2: Learn the lights' language", html:`
    <div class="big">The light controller runs a tiny <b>web server</b>. Whoever sends it the right message controls the lights. Tonight, <b>you write the remote.</b></div>`,
    steps:[
-    ["Boot the Pi and join <b>HoeghFiber</b> WiFi."],
+    ["<b>Plug in, in this order:</b> microSD card in the slot underneath (it's probably still in from build night) → <b>micro-HDMI</b> cable into the port <b>next to the USB-C power port</b> (HDMI 0) → a TV or monitor → USB <b>keyboard and mouse</b>.", "Power goes in LAST."],
+    ["<b>Power on:</b> plug the CanaKit <b>USB-C power</b> into the Pi. A red light, then a flickering green light = it's booting. Nothing after 10 seconds? Press the Pi's little <b>power button</b> on the side.", "First boot can take 1–2 minutes. Switch the TV to the right HDMI input."],
+    ["<b>If a Welcome / setup wizard appears</b> (first time): Country <b>United States</b>, Timezone <b>Chicago</b> → create a username and password (Nash picks; Dad writes it down) → on the WiFi screen pick <b>HoeghFiber</b> and type the WiFi password → <b>Skip</b> software updates tonight (they're slow).", "No wizard? You set it up on build night. Go to the next step."],
+    ["<b>Check WiFi:</b> look at the <b>top-right corner</b> of the Pi's screen. WiFi bars = connected. Red X or arrows? Click the icon → pick <b>HoeghFiber</b> → type the password.", "Not HoeghFiber? Click the icon and switch to it."],
+    ["<b>Prove the Pi can see the lights:</b> open the web browser (globe icon, top left) and type <code>192.168.40.79</code> → Enter. The <b>WLED page</b> loads? The Pi and the lights are talking. 🎉", "Doesn't load? Make sure the light brick is plugged in, and the Pi is on HoeghFiber (not a guest network)."],
     ["Open <b>Terminal</b> (black box icon) and type:<span class='code'>wget https://home-hub-web-hoegh-home.vercel.app/hub/lights/lights_play.py</span>", "That downloads our program onto the Pi."],
     ["Open <b>Thonny</b> (Menu → Programming → Thonny) → <b>Load</b> → <code>lights_play.py</code> → <b>Run ▶</b>."],
     ["Try all 4 choices: Vikings chase, countdown, type a color, rainbow."],
