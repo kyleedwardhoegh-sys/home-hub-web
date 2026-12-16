@@ -83,6 +83,9 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 .smic { position:absolute; right:12px; top:50%; transform:translateY(-50%); width:62px; height:62px; border-radius:18px; background:#ffffff14; font-size:28px; display:flex; align-items:center; justify-content:center; }
 .smic:active { transform:translateY(-50%) scale(.92); }
 .sfb { margin:-4px 0 14px; }
+.thread { margin:0 0 10px; display:flex; flex-direction:column; gap:8px; }
+.thread .me { align-self:flex-end; background:#3aa0ff33; border-radius:16px 16px 4px 16px; padding:10px 14px; font-size:clamp(17px,2.8vw,21px); max-width:90%; }
+.thread .ai { align-self:flex-start; background:#30d15822; border:2px solid #30d15855; border-radius:16px 16px 16px 4px; padding:12px 14px; font-size:clamp(17px,2.8vw,21px); line-height:1.45; max-width:96%; user-select:text; }
 .back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
 .restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
 </style>
@@ -286,7 +289,8 @@ function wireMics(root) {
       const r = new SR(); r.lang = "en-US"; r.interimResults = false; m.classList.add("on");
       r.onresult = e => { ta.value = (ta.value ? ta.value + " " : "") + e.results[0][0].transcript; ta.dispatchEvent(new Event("input")); };
       r.onend = () => m.classList.remove("on"); r.onerror = () => m.classList.remove("on"); r.start(); }; }); }
-document.getElementById("fbSend").onclick = async () => {
+document.getElementById("fbSend").onclick = () => askClaude(document.querySelector(".fb"), QUESTS[S.i] && QUESTS[S.i].type === "live" ? "chapter " + S.live.n : (QUESTS[S.i] || {}).id);
+const _oldFb = async () => {
   const t = document.getElementById("fbText"), msg = t.value.trim(); if (!msg) return;
   const where = QUESTS[S.i] && QUESTS[S.i].type === "live" ? "chapter " + S.live.n : (QUESTS[S.i] || {}).id;
   await putRow(`lq|fb|${Date.now()}`, "feedback", { where, text: msg, at: new Date().toISOString() });
@@ -304,13 +308,28 @@ stage.addEventListener("click", ev => {
   if (nx && nx.classList.contains("sfb")) { nx.remove(); return; }
   const q = QUESTS[S.i]; const where = (q.type === "live" ? "chapter " + S.live.n : q.id) + " · step " + (+m.dataset.smic + 1) + ": " + stepEl.innerText.replace("🎤", "").trim().slice(0, 140);
   const box = document.createElement("div"); box.className = "ask sfb";
-  box.innerHTML = `<label>🎤 What's happening on this step?</label><div class="row"><textarea placeholder="Talk or type: what worked, what didn't…"></textarea><button class="mic">🎤</button></div><button class="send">Send to Claude 📨</button><div class="sent"></div>`;
+  box.innerHTML = `<label>🎤 What's happening on this step? Claude answers right here.</label><div class="row"><textarea placeholder="Talk or type: what worked, what didn't…"></textarea><button class="mic">🎤</button></div><button class="send">Send to Claude 📨</button><div class="sent"></div>`;
   stepEl.after(box); wireMics(box);
   const ta = box.querySelector("textarea"); box.querySelector(".mic").click();   // start listening right away
-  box.querySelector(".send").onclick = async () => { const t = ta.value.trim(); if (!t) return;
-    await putRow(`lq|fb|${Date.now()}`, "feedback", { where, text: t, at: new Date().toISOString() });
-    box.querySelector(".sent").textContent = "✓ Sent. Claude is on it."; setTimeout(() => box.remove(), 2500); };
+  box.querySelector(".send").onclick = () => askClaude(box, where);
 }, true);
+
+
+// Immediate help: send a step question, then wait right here for Claude's answer (row lq|fbr|<ts>, person Claude, note {html}).
+async function askClaude(box, where) {
+  const ta = box.querySelector("textarea"), t = ta.value.trim(); if (!t) return;
+  const ts = Date.now(); const thread = box.querySelector(".thread") || (() => { const d = document.createElement("div"); d.className = "thread"; box.insertBefore(d, box.querySelector(".row")); return d; })();
+  thread.insertAdjacentHTML("beforeend", `<div class="me">🗣️ ${t.replace(/</g, "&lt;")}</div><div class="ai" id="r${ts}">🤖 <i>Claude is looking at this…</i></div>`);
+  ta.value = ""; box.querySelector(".sent").textContent = "";
+  await putRow(`lq|fb|${ts}`, "feedback", { where, text: t, step: true, at: new Date().toISOString() });
+  const started = Date.now();
+  (async function wait() {
+    const r = await getRow(`lq|fbr|${ts}`); const el = document.getElementById("r" + ts); if (!el) return;
+    if (r && r.html) { el.innerHTML = "🤖 " + r.html; box.querySelector("label").textContent = "🎤 Still stuck? Tell Claude what happened:"; return; }
+    if (Date.now() - started > 180000) el.innerHTML = "🤖 <i>Claude hasn't answered yet. It may be busy; your message is saved.</i>";
+    setTimeout(wait, 3000);
+  })();
+}
 
 // ---------- wiring ----------
 function wire(q) {
