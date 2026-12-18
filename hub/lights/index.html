@@ -148,7 +148,15 @@ const QUESTS = [
 
 const LABEL = ["Fun","Useful","Cheap","Doable"];
 const S = JSON.parse(localStorage.roofQuest || "null") || { run: Date.now().toString(36), i: 0, picks:{}, votes:{}, steps:{}, det:{ r:"Blue" } };
-const save = () => { localStorage.roofQuest = JSON.stringify(S); };
+// Kyle 2026-12-18: the kiosk runs InPrivate, so a browser restart wiped this. Every save is also backed up to
+// quiz_answers row 'lq|state'; a fresh browser with no local copy restores from it (see restoreState below).
+let stateT = null;
+const save = () => { localStorage.roofQuest = JSON.stringify(S); clearTimeout(stateT); stateT = setTimeout(() => {
+  fetch("https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?on_conflict=id", { method:"POST", headers:{ apikey:"sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", Authorization:"Bearer sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", "Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ id:"lq|state", deck:"lightlab", card:"state", person:"Nash+Dad", skipped:false, note: JSON.stringify(S) }) }).catch(() => {}); }, 800); };
+(async function restoreState() { if (localStorage.roofQuest) return; try {
+  const r = await (await fetch("https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?id=eq.lq%7Cstate&select=note", { headers:{ apikey:"sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", Authorization:"Bearer sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg" }, cache:"no-store" })).json();
+  if (r[0] && r[0].note) { localStorage.roofQuest = r[0].note; location.reload(); } } catch (e) {} })();
 const stage = document.getElementById("stage");
 
 function render() {
@@ -390,7 +398,7 @@ function wire(q) {
   if (vault) { setTimeout(() => { vault.textContent = "🔓"; vault.style.animation = "none"; }, 1400);
     setTimeout(() => { document.getElementById("rev").hidden = false; vault.style.display = "none"; boom(); }, 2200); }
 }
-document.getElementById("restart").onclick = () => { if (confirm("Start a brand-new quest? Your choices will be cleared.")) { localStorage.removeItem("roofQuest"); location.reload(); } };
+document.getElementById("restart").onclick = () => { if (confirm("Start a brand-new quest? Your choices will be cleared.")) { Object.keys(S).forEach(k => delete S[k]); Object.assign(S, { run: Date.now().toString(36), i: 0, picks:{}, votes:{}, steps:{}, det:{ r:"Blue" } }); save(); setTimeout(() => location.reload(), 1500); } };
 
 // ---------- roof animation ----------
 const roof = document.getElementById("roof"); const N = 18; const pods = [];
