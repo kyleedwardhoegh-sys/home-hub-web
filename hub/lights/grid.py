@@ -9,6 +9,8 @@ LIGHTS = "http://192.168.40.79"
 WIDTH = 5          # pods across each row   (change if your grid is bigger)
 HEIGHT = 5         # number of rows
 ZIGZAG = True      # True = row 2 goes back right-to-left (the cable snakes back and forth)
+MIRROR = True      # True = flip left <-> right (Nash + Dad 2026-12-19: the picture was backwards)
+FLIP = False       # True = flip top <-> bottom (if pictures show upside-down)
 
 COLORS = {
     ".": "000000",   # off
@@ -39,7 +41,11 @@ def send(state):
     requests.post(LIGHTS + "/json/state", json=state, timeout=3)
 
 def pod_number(x, y):
-    """Which pod on the cable is at column x, row y? (0,0) = first pod, top-left."""
+    """Which pod on the cable is at column x, row y? (0,0) = top-left of the picture."""
+    if MIRROR:
+        x = WIDTH - 1 - x
+    if FLIP:
+        y = HEIGHT - 1 - y
     if ZIGZAG and y % 2 == 1:
         return y * WIDTH + (WIDTH - 1 - x)     # odd rows run backwards
     return y * WIDTH + x
