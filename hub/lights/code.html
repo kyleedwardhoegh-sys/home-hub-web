@@ -12,7 +12,7 @@
  .tip{padding:0 20px 10px;color:#9a8fd0;font-size:15px}
 </style></head><body>
 <header><h1>💡 Light Quest · Code Drop</h1><button id="term">🖥 COPY TERMINAL COMMAND</button><button id="copy">📋 COPY CODE</button><button id="dl">⬇ Save .py</button></header>
-<div class="tip" style="padding-top:12px;font-size:17px;color:#fff">Fastest: tap <b>🖥 COPY TERMINAL COMMAND</b>, open the Pi's <b>Terminal</b>, right-click → <b>Paste</b> (or Ctrl+Shift+V), press <b>Enter</b>. It saves Claude's newest code to <code>~/lights/</code> and runs it.<br><code id="cmd"></code></div>
+<div class="tip" style="padding-top:12px;font-size:17px;color:#fff">Fastest: tap <b>🖥 COPY TERMINAL COMMAND</b>, open the Pi's <b>Terminal</b>, right-click → <b>Paste</b> (or <b>Ctrl+Shift+V</b>), press <b>Enter</b>. It saves Claude's newest code to <code>~/lights/</code> and runs it.<br><input id="cmd" readonly style="width:95%;font:20px Consolas,monospace;padding:10px;margin-top:8px;border-radius:8px;border:2px solid #ffc800;background:#151233;color:#ffc800"></div>
 <div id="meta">Waiting for Claude's code…</div>
 <div class="tip">In Thonny: <b>File → New</b>, click in the empty file, <b>Ctrl+V</b>, then <b>Run ▶</b>. This page updates by itself when Claude sends new code.</div>
 <pre id="code"></pre>
@@ -39,10 +39,12 @@ document.getElementById("copy").onclick=async e=>{
   b.textContent=ok?"✅ COPIED":"Select + Ctrl+C";b.classList.toggle("ok",ok);
   setTimeout(()=>{b.textContent="📋 COPY CODE";b.classList.remove("ok")},2500);
 };
-const CMD="curl -s https://home-hub-web-hoegh-home.vercel.app/hub/lights/getcode.py | python3";
-document.getElementById("cmd").textContent=CMD;
+const CMD="wget -qO- home-hub-web-hoegh-home.vercel.app/lq.py | python3";
+const cmdBox=document.getElementById("cmd"); cmdBox.value=CMD; cmdBox.onclick=()=>cmdBox.select();
 document.getElementById("term").onclick=async e=>{
-  const b=e.currentTarget, ok=await copyText(CMD);
+  const b=e.currentTarget; cmdBox.focus(); cmdBox.select();
+  let ok=false; try{ok=document.execCommand("copy");}catch(_){}
+  if(!ok) ok=await copyText(CMD);
   b.textContent=ok?"✅ COPIED, paste in Terminal":"Select the line + Ctrl+C";b.classList.toggle("ok",ok);
   setTimeout(()=>{b.textContent="🖥 COPY TERMINAL COMMAND";b.classList.remove("ok")},3000);
 };
