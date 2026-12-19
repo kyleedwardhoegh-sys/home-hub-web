@@ -38,7 +38,11 @@ NAMED = {"black light": "3000FF", "blacklight": "3000FF", "red": "FF0000", "gree
          "lime": "80FF00", "slime": "80FF00", "warm white": "FFB070", "candle": "FFB070"}
 
 def send(state):
-    requests.post(LIGHTS + "/json/state", json=state, timeout=3)
+    try:
+        requests.post(LIGHTS + "/json/state", json=state, timeout=3)
+    except requests.exceptions.RequestException:
+        print("💡 Can't reach the light controller at " + LIGHTS + ".")
+        print("   Is it plugged in? Unplug it for 10 seconds, plug back in, wait 30 seconds, try again.")
 
 def pod_number(x, y):
     """Which pod on the cable is at column x, row y? (0,0) = top-left of the picture."""
