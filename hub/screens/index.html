@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Screen Quest</title>
+<style>
+/* The Screen Quest (2026-12-19, cloned from the Light Quest; deck screenlab, rows sq|…). Original header: The Roof Quest (2026-12-16, Kyle + Nash): choose-your-own-adventure. Lights not installed yet (Kyle): 1000 ft (4x250), 2 Gledoptos, 1 LotusLamp X, 3 bricks. Two required quests (fix the colors, code the lights),
+   then 5 forks where Nash and Dad each vote. The build is a mystery until the end (to Claude too).
+   Choices save to Supabase quiz_answers deck 'screenlab' (row screenlab|<runId>) so Claude can build what they picked. */
+:root { --nash:#3aa0ff; --dad:#30d158; --nellie:#ff4fa3; --mom:#bf7bff; --gold:#ffd60a; --purple:#9b4dff; --red:#ff453a; --bg:#070b14; --card:#121a2a; --line:#ffffff1c;
+  --dim:rgba(225,235,255,.74); --spring:cubic-bezier(.2,1.25,.35,1);
+  font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; min-height:100%; background:var(--bg); color:#fff; user-select:none; overscroll-behavior:none; touch-action:manipulation; }
+body { overflow-y:auto; touch-action:pan-y; background:radial-gradient(circle at 50% -10%,#1b0b45 0,var(--bg) 62%); }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+.wrap { max-width:900px; margin:0 auto; padding:3vh 5vw 12vh; }
+.kicker { font-size:clamp(14px,2.3vw,19px); letter-spacing:.18em; text-transform:uppercase; font-weight:800; color:var(--gold); }
+h1 { font-size:clamp(36px,7.4vw,66px); line-height:1.02; margin:8px 0 10px; font-weight:900; letter-spacing:-.02em; }
+h1 em, h2 em { font-style:normal; background:linear-gradient(90deg,var(--purple),var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+h2 { font-size:clamp(28px,5.4vw,46px); line-height:1.06; margin:4px 0 8px; font-weight:900; }
+.lead { font-size:clamp(18px,3.1vw,25px); line-height:1.4; color:var(--dim); margin:0 0 2vh; }
+.roof { display:flex; gap:1.4%; margin:1.5vh 0 2.5vh; height:30px; align-items:center; }
+.roof i { flex:1; height:20px; border-radius:50%; background:var(--c,#333); box-shadow:0 0 16px var(--c,#0000); transition:background .25s, box-shadow .25s; }
+.map { display:flex; gap:8px; margin:0 0 2.5vh; }
+.map i { flex:1; height:12px; border-radius:6px; background:#ffffff18; }
+.map i.done { background:linear-gradient(90deg,var(--purple),var(--gold)); } .map i.now { background:var(--nash); box-shadow:0 0 12px var(--nash); }
+.scr[hidden] { display:none; }
+.scr { animation:in .45s var(--spring); } @keyframes in { from { opacity:0; transform:translateY(24px) scale(.98); } }
+.big { background:linear-gradient(135deg,#1d2b4a,#2a1650); border-radius:26px; padding:20px; margin:14px 0; font-size:clamp(18px,3vw,24px); line-height:1.45; }
+.step { display:flex; gap:16px; align-items:flex-start; background:var(--card); border:2px solid var(--line); border-radius:24px; padding:16px 18px; margin:12px 0;
+  font-size:clamp(18px,3vw,23px); line-height:1.4; text-align:left; width:100%; transition:transform .15s, border-color .3s, background .3s; }
+.step:active { transform:scale(.98); }
+.step .box { flex:0 0 46px; height:46px; border-radius:14px; border:3px solid #ffffff44; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; }
+.step.ok { border-color:var(--dad); background:#30d15814; } .step.ok .box { background:var(--dad); border-color:var(--dad); color:#000; }
+.step small { display:block; color:var(--dim); font-size:.82em; margin-top:4px; }
+.note { background:#ffd60a14; border:2px solid #ffd60a55; border-radius:22px; padding:16px 18px; font-size:clamp(17px,2.8vw,22px); line-height:1.42; margin:14px 0; }
+code, .code { font-family:"Cascadia Code",Consolas,monospace; background:#000a; border:1px solid var(--line); border-radius:12px; padding:2px 8px; color:#9fe7ff; font-size:.9em; user-select:text; }
+.code { display:block; padding:14px 16px; margin:10px 0; white-space:pre-wrap; word-break:break-all; }
+table { width:100%; border-collapse:separate; border-spacing:0 8px; font-size:clamp(18px,3vw,23px); }
+td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-child, th:first-child { border-radius:16px 0 0 16px; } td:last-child, th:last-child { border-radius:0 16px 16px 0; }
+.sw { display:inline-block; width:22px; height:22px; border-radius:50%; vertical-align:-4px; margin-right:8px; }
+.pick { display:flex; gap:8px; flex-wrap:wrap; } .pick button { min-height:54px; padding:0 16px; border-radius:16px; background:#ffffff14; font-weight:800; font-size:19px; }
+.pick button.on { background:var(--nash); color:#000; }
+.go { width:100%; min-height:84px; margin-top:2vh; border-radius:26px; font-weight:900; font-size:clamp(22px,3.8vw,30px);
+  background:linear-gradient(135deg,var(--purple),#ff7a00); box-shadow:0 10px 34px #9b4dff55; transition:transform .15s, opacity .3s; }
+.go:active { transform:scale(.97); } .go[disabled] { opacity:.3; }
+/* fork options */
+.opts { display:grid; gap:14px; margin-top:2vh; }
+.opt { position:relative; background:var(--card); border:3px solid var(--line); border-radius:26px; padding:18px 18px 14px; text-align:left; transition:transform .2s var(--spring), border-color .25s; }
+.opt .t { font-size:clamp(21px,3.6vw,28px); font-weight:900; } .opt .t span { font-size:1.3em; margin-right:6px; }
+.opt .d { color:var(--dim); font-size:clamp(16px,2.7vw,21px); line-height:1.35; margin:4px 0 10px; }
+.meters { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; font-size:clamp(13px,2.1vw,16px); color:var(--dim); }
+.meters b { display:block; color:#fff; font-size:15px; letter-spacing:2px; }
+.votes { display:flex; gap:10px; margin-top:12px; }
+.vote { flex:1; min-height:58px; border-radius:16px; background:#ffffff10; font-weight:900; font-size:clamp(17px,2.8vw,21px); border:3px solid transparent; transition:all .2s var(--spring); }
+.vote.nash.on { background:#3aa0ff33; border-color:var(--nash); transform:translateY(-3px); }
+.vote.dad.on  { background:#30d15833; border-color:var(--dad); transform:translateY(-3px); }
+.opt.both { border-color:var(--gold); box-shadow:0 0 30px #ffd60a44; }
+.tie { text-align:center; font-size:clamp(18px,3vw,24px); margin-top:2vh; color:var(--gold); font-weight:800; min-height:30px; }
+/* reveal */
+.vault { text-align:center; font-size:110px; margin:4vh 0 1vh; animation:wob 1.2s ease-in-out infinite; } @keyframes wob { 50% { transform:rotate(-8deg) scale(1.08); } }
+.reveal { background:linear-gradient(135deg,#2a1650,#4a2a00); border:3px solid var(--gold); border-radius:30px; padding:24px; margin:2vh 0; box-shadow:0 0 60px #ffd60a33; }
+.reveal h2 { margin-top:0; }
+.reveal ul { padding-left:1.2em; font-size:clamp(18px,3vw,23px); line-height:1.5; margin:8px 0; }
+.score { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+.score div { background:#0008; border-radius:18px; padding:12px 6px; text-align:center; } .score b { display:block; font-size:clamp(24px,4.6vw,36px); color:var(--gold); } .score small { color:var(--dim); }
+.ask { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:16px; margin:14px 0; }
+.ask label { display:block; font-weight:900; font-size:clamp(18px,3vw,23px); margin-bottom:8px; }
+.ask label small { color:var(--dim); font-weight:600; }
+.ask .row { display:flex; gap:10px; align-items:stretch; }
+.ask textarea { flex:1; min-height:76px; border-radius:16px; border:2px solid #ffffff26; background:#0008; color:#fff; font:inherit; font-size:clamp(18px,3vw,22px); padding:12px; user-select:text; -webkit-user-select:text; resize:vertical; }
+.ask textarea:focus { outline:none; border-color:var(--nash); }
+.mic { flex:0 0 76px; border-radius:16px; background:#ffffff14; font-size:34px; }
+.mic.on { background:var(--red); animation:pulse 1s infinite; } @keyframes pulse { 50% { transform:scale(1.06); } }
+.fb { margin-top:5vh; border-top:2px dashed #ffffff22; padding-top:2vh; }
+.fb .send { width:100%; min-height:64px; margin-top:10px; border-radius:18px; background:#ffffff18; font-weight:900; font-size:20px; }
+.sent { color:var(--dad); font-weight:800; text-align:center; margin-top:8px; min-height:24px; }
+.ctl { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; height:64px; padding:0 26px; border-radius:20px; z-index:9; font-weight:900; font-size:21px;
+  background:linear-gradient(135deg,var(--nash),var(--purple)); box-shadow:0 8px 28px #3aa0ff66; }
+.step { position:relative; padding-right:86px !important; }
+.smic { position:absolute; right:12px; top:50%; transform:translateY(-50%); width:62px; height:62px; border-radius:18px; background:#ffffff14; font-size:28px; display:flex; align-items:center; justify-content:center; }
+.smic:active { transform:translateY(-50%) scale(.92); }
+.sfb { margin:-4px 0 14px; }
+.thread { margin:0 0 10px; display:flex; flex-direction:column; gap:8px; }
+.thread .me { align-self:flex-end; background:#3aa0ff33; border-radius:16px 16px 4px 16px; padding:10px 14px; font-size:clamp(17px,2.8vw,21px); max-width:90%; }
+.thread .ai { align-self:flex-start; background:#30d15822; border:2px solid #30d15855; border-radius:16px 16px 16px 4px; padding:12px 14px; font-size:clamp(17px,2.8vw,21px); line-height:1.45; max-width:96%; user-select:text; }
+.votes { flex-wrap:wrap; } .vote { flex:1 1 22%; }
+.vote.nellie.on { background:#ff4fa333; border-color:var(--nellie); transform:translateY(-3px); }
+.vote.mom.on { background:#bf7bff33; border-color:var(--mom); transform:translateY(-3px); }
+.later { font-size:clamp(14px,2.2vw,17px); color:var(--dim); margin-top:6px; }
+.catch { margin-top:5vh; } .catch h3 { font-size:clamp(22px,3.8vw,30px); margin:0 0 6px; }
+.cc { background:var(--card); border:2px solid var(--line); border-radius:22px; padding:14px; margin:10px 0; }
+.cc b { font-size:clamp(18px,3vw,22px); } .cc .who { display:flex; gap:8px; margin:10px 0; }
+.cc .who button { flex:1; min-height:54px; border-radius:14px; background:#ffffff10; font-weight:900; font-size:18px; border:3px solid transparent; }
+.cc .who button.on.nellie { border-color:var(--nellie); background:#ff4fa333; } .cc .who button.on.mom { border-color:var(--mom); background:#bf7bff33; }
+.cc .chips { display:flex; flex-wrap:wrap; gap:8px; } .cc .chips button { min-height:52px; padding:0 14px; border-radius:14px; background:#ffffff14; font-weight:800; font-size:17px; border:3px solid transparent; }
+.cc .chips button.nellie { border-color:var(--nellie); } .cc .chips button.mom { box-shadow:0 0 0 3px var(--mom) inset; }
+.back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
+.restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Nash + Dad · Build the house screens</div>
+  <h1>The <em>Screen Quest</em></h1>
+  <div class="roof" id="roof"></div>
+  <div class="map" id="map"></div>
+  <div id="stage"></div>
+  <div class="fb ask"><label>💬 Anything to tell Claude? <small>Ideas, what's fun, what's not, what's confusing. Anytime.</small></label>
+    <div class="row"><textarea id="fbText" placeholder="Type or tap the mic…"></textarea><button class="mic" data-mic="fbText">🎤</button></div>
+    <button class="send" id="fbSend">Send to Claude 📨</button><div class="sent" id="fbSent"></div></div>
+</div>
+<button class="back" onclick="history.length > 1 ? history.back() : (location.href='../')">‹ Hub</button>
+<button class="restart" id="restart">↺ New quest</button>
+
+<script>
+// ---------- the quest ----------
+const QUESTS = [
+ { id:"intro", type:"story", title:"📺 Screens on every wall", html:`
+   <p class="lead">The kitchen has its big screen. <b>Now the rest of the house gets little ones</b>, and <b>you</b> build them.</p>
+   <div class="big">Your treasure chest: the <b>Raspberry Pi 5</b> you built on build night, <b>2 Raspberry Pi touchscreens</b> from Micro Center (we use one tonight, the other is for screen #2), the <b>Amazon parts</b>, and our own <b>3D printer</b> (it's printing the first 4 parts right now).<br><br>
+   The plan: a screen on the <b>garage wall</b> first, right where you train, so you can check off sets without grabbing an iPad. Then more screens <b>around the house</b>. Each one shows the Home Hub.<br><br>
+   First you'll pass <b>1 quest</b>: bring the screen to life. After that, <b>Claude writes the story live</b>: where screens go, what they show, and what we 3D print to hold them, all from your votes.
+   <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> vote at every fork, and <b style="color:var(--nellie)">Nellie</b> and <b style="color:var(--mom)">Mom</b> can vote anytime with Catch-up votes.</div>`, btn:"Start the quest 🛠️" },
+
+ { id:"q1", type:"steps", title:"⚡ Quest 1: Bring the screen to life", html:`
+   <div class="big">A Pi doesn't need a TV. Tonight it gets <b>its own touchscreen</b>, and you'll see the Home Hub on it.</div>`,
+   steps:[
+    ["<b>Lay out the parts</b> on a towel: the Pi in its case, one touchscreen and its ribbon cable + 2 little wires, the Amazon parts and whatever the 3D printer made. Tap 🎤 on this step and <b>tell Claude what's on the table</b>.", "Claude uses your list to plan the next chapter."],
+    ["<b>Power OFF.</b> Unplug the Pi's USB-C power before connecting anything to the screen.", "Plugging screens into a running Pi can damage it."],
+    ["<b>Ribbon cable:</b> on the back of the Pi, find the two thin sockets marked <b>CAM/DISP 0</b> and <b>CAM/DISP 1</b> (either works). Gently flip up the little black latch, slide the ribbon in straight and all the way, press the latch down. Match the photo in the screen's leaflet for which way the gold contacts face. Do the same on the screen's end.", "Dad guides, kid hands push. Never fold the ribbon sharply: it cracks. Use the cable that fits the Pi 5's small socket (one end is narrower)."],
+    ["<b>Power wires:</b> the screen gets its power from the Pi. <b>Red wire → pin 2 (5V)</b>, <b>black wire → pin 6 (ground)</b> on the 40 gold pins. The screen end plugs into its little 2-pin socket.", "Pins 2 and 6 are on the <b>outside row</b> (along the board's edge), at the end <b>farthest from the USB ports</b>: 1st and 3rd pin in. Check the GPIO pin card from build night."],
+    ["<b>Case check:</b> the CanaKit case lid may cover the sockets or pins. If the ribbon or wires won't reach, take the lid off for tonight. Tap 🎤 and tell Claude.", "This is exactly what the 3D printed parts will solve: a holder for Pi + screen on the wall."],
+    ["<b>Power on.</b> Plug in the USB-C power. The screen should light up and show the desktop within a minute or two.", "Sideways? Menu → Preferences → Screen Configuration → right-click the screen → Orientation."],
+    ["<b>Touch test:</b> tap the web browser icon with a finger. It opens? Your screen can feel you. 🎉", "No touch? Power off, re-seat the ribbon on both ends (latch fully down)."],
+    ["<b>Test drive the Hub:</b> in the browser go to <code>home-hub-web-hoegh-home.vercel.app</code> and press <b>F11</b> for full screen. Tap around the Training Hub.", "Just a test. Making it permanent comes later, so the Light Quest still works on this Pi."],
+    ["<b>Kid check:</b> stand where you'd stand in the garage. Can you read it? Are the buttons big enough? Tap 🎤 and tell Claude."]],
+   tip:"🛠 <b>Black screen?</b> Power off, re-seat the ribbon on both ends and check red = pin 2, black = pin 6, then power on again. Still black? Tap 🎤 on that step.",
+   btn:"It's alive 📺 → first fork" },
+
+ { id:"live", type:"live", title:"" } ];
+
+const LABEL = ["Fun","Useful","Cheap","Doable"];
+const S = JSON.parse(localStorage.screenQuest || "null") || { run: Date.now().toString(36), i: 0, picks:{}, votes:{}, steps:{}, det:{ r:"Blue" } };
+// Kyle 2026-12-18: the kiosk runs InPrivate, so a browser restart wiped this. Every save is also backed up to
+// quiz_answers row 'lq|state'; a fresh browser with no local copy restores from it (see restoreState below).
+let stateT = null;
+const save = () => { localStorage.screenQuest = JSON.stringify(S); clearTimeout(stateT); stateT = setTimeout(() => {
+  fetch("https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?on_conflict=id", { method:"POST", headers:{ apikey:"sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", Authorization:"Bearer sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", "Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ id:"sq|state", deck:"screenlab", card:"state", person:"Nash+Dad", skipped:false, note: JSON.stringify(S) }) }).catch(() => {}); }, 800); };
+(async function restoreState() { if (localStorage.screenQuest) return; try {
+  const r = await (await fetch("https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?id=eq.sq%7Cstate&select=note", { headers:{ apikey:"sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", Authorization:"Bearer sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg" }, cache:"no-store" })).json();
+  if (r[0] && r[0].note) { localStorage.screenQuest = r[0].note; location.reload(); } } catch (e) {} })();
+const stage = document.getElementById("stage");
+
+function render() {
+  if (S.i > QUESTS.length - 1) S.i = QUESTS.length - 1;
+  const q = QUESTS[S.i];
+  document.getElementById("map").innerHTML = QUESTS.map((_, i) => `<i class="${i < S.i ? "done" : i === S.i ? "now" : ""}"></i>`).join("");
+  let h = `<div class="scr"><h2>${q.title}</h2>`;
+  if (q.type === "story") h += q.html + `<button class="go" data-next>${q.btn}</button>`;
+  if (q.type === "steps") h += q.html + stepsHtml(q) + `<div class="note">${q.tip}</div><button class="go" data-next ${allDone(q) ? "" : "disabled"}>${q.btn}</button>`;
+  if (q.type === "detective") h += detectiveHtml();
+  if (q.type === "fork") h += forkHtml(q);
+  if (q.type === "reveal") h += revealHtml();
+  if (q.type === "live") return liveRender();
+  const y0 = scrollY; stage.innerHTML = h + "</div>"; scrollTo(0, y0);
+  wire(q); wireMics(stage);
+  if (lastScreen !== "s" + S.i) { scrollTo({ top: 0, behavior: "smooth" }); lastScreen = "s" + S.i; }   // only jump up on a NEW screen, not when checking a box
+}
+let lastScreen = null;
+function stepsHtml(q) { return q.steps.map((s, n) => { const ok = (S.steps[q.id] || []).includes(n);
+  return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span><span class="smic" data-smic="${n}" role="button">🎤</span></button>`; }).join(""); }
+function allDone(q) { return (S.steps[q.id] || []).length >= q.steps.length; }
+
+// ---------- Quest 1: color order detective ----------
+const DET_STEPS = { id:"q1", steps:[
+  ["Plug in the brick. Tap <b>🎛️ Light controls</b> at the bottom of this screen (or use the WLED app on a phone).", "The whole strand should light up. Tap the blue <b>⌂ Hub</b> tab on the right edge to come back here."],
+  ["Tap the <b>red</b>, <b>green</b> and <b>blue</b> swatches (the dots, not the wheel). Fill in the table."],
+  ["<b>Config</b> (gear) → <b>LED Preferences</b> → <b>Color Order</b> → set the order the table found → <b>Save</b>. Wait 10 seconds."],
+  ["Tap red, green, blue again. <b>All three match?</b>", "Wrong? Try the other order: RBG ↔ GBR."],
+  ["<b>Dad:</b> same page, <b>Maximum PSU Current = 1800</b> and the lowest <b>mA/LED</b>. Save.", "Full brightness without overloading the brick."]] };
+function detectiveHtml() {
+  const row = (k, name, c) => `<tr><td><span class="sw" style="background:${c}"></span>${name}</td><td><div class="pick" data-row="${k}">${["Red","Blue","Green"].map(x => `<button class="${S.det[k] === x ? "on" : ""}">${x}</button>`).join("")}</div></td></tr>`;
+  return `<div class="big">We tell the lights <b style="color:var(--red)">RED</b>… it turns <b style="color:var(--nash)">BLUE</b>. Why?<br><br>
+    <b>Clue:</b> every pod hears a color as <b style="color:var(--gold)">3 numbers</b> (0–255). Red = <code>255, 0, 0</code>. If the pod expects them in a different <b>order</b>, our red lands in its blue slot.</div>`
+    + stepsPart(0, 2)
+    + `<table><tr><th>We picked</th><th>Lights showed</th></tr>${row("r","Red","var(--red)")}${row("g","Green","var(--dad)")}${row("b","Blue","var(--nash)")}</table>
+    <div class="note" id="guess">${solve()}</div>` + stepsPart(2, 5)
+    + `<div class="note">🧠 Computers send colors as numbers, and both sides must agree on the order. That agreement is a <b>protocol</b>.</div>
+    <button class="go" data-next ${allDone(DET_STEPS) ? "" : "disabled"}>Case closed 🔒 → Quest 2</button>`;
+}
+function stepsPart(a, b) { return DET_STEPS.steps.slice(a, b).map((s, j) => { const n = a + j, ok = (S.steps.q1 || []).includes(n);
+  return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</span><span class="smic" data-smic="${n}" role="button">🎤</span></button>`; }).join(""); }
+function solve() {
+  const d = S.det; if (!d.g || !d.b) return "🤔 Fill in green and blue, and the order that fixes it appears here.";
+  const slot = { Red:"R", Green:"G", Blue:"B" }, pod = ["G","R","B"].map(ch => slot[d[{ G:"g", R:"r", B:"b" }[ch]]]);
+  if (new Set(pod).size < 3) return "🤔 Two colors showed the same thing. Tap the swatches again and double-check.";
+  const fix = pod.join(""); return fix === "GRB" ? "✅ Colors already match. Nothing to change!" : `🔎 <b>Solved!</b> The pods read colors as <b style="color:var(--gold)">${fix}</b>. Set <b>Color Order = ${fix}</b>.`;
+}
+
+// ---------- forks ----------
+function forkHtml(q) {
+  const v = S.votes[q.id] || {};
+  const opts = q.opts.map((o, oi) => `<div class="opt ${v.nash === o.k && v.dad === o.k ? "both" : ""}"><span class="smic" data-smic="${oi}" role="button" style="top:16px;transform:none">🎤</span>
+    <div class="t" style="padding-right:70px"><span>${o.e}</span>${o.t}</div><div class="d">${o.d}</div>
+    <div class="meters">${o.m.map((n, j) => `<div>${LABEL[j]}<b>${"●".repeat(n)}${"○".repeat(5 - n)}</b></div>`).join("")}</div>
+    <div class="votes"><button class="vote nash ${v.nash === o.k ? "on" : ""}" data-who="nash" data-k="${o.k}">🔵 Nash</button><button class="vote dad ${v.dad === o.k ? "on" : ""}" data-who="dad" data-k="${o.k}">🟢 Dad</button>${q.id[0] === "L" ? `<button class="vote nellie ${v.nellie === o.k ? "on" : ""}" data-who="nellie" data-k="${o.k}">🩷 Nellie</button><button class="vote mom ${v.mom === o.k ? "on" : ""}" data-who="mom" data-k="${o.k}">💜 Mom</button>` : ""}</div></div>`).join("") + (q.id[0] === "L" ? `<div class="later">🩷 Nellie and 💜 Mom can vote now or later (scroll down to "Catch-up votes"). Their votes shape future chapters. Nash + Dad lock it in.</div>` : "");
+  let tie = "";
+  if (v.nash && v.dad && v.nash !== v.dad) tie = `<div class="tie">Split vote! ${q.id[0] === "L" ? `<button class="go" data-hybrid style="min-height:64px;margin-top:10px;background:linear-gradient(135deg,var(--nash),var(--dad))">🤝 Mix both into a hybrid</button>` : ""}<button class="go" data-tie style="min-height:64px;margin-top:10px">🎲 Let the dice decide</button></div>`;
+  const agreed = v.nash && v.dad && v.nash === v.dad;
+  return `<p class="lead">${q.sub}</p><div class="opts">${opts}</div>${tie}<button class="go" data-pick ${agreed || S.picks[q.id] ? "" : "disabled"}>${S.picks[q.id] && !agreed ? "Dice picked: " + pickOf(q).t + " → next" : "Lock it in 🔒"}</button>`;
+}
+const pickOf = (q, k = S.picks[q.id]) => q.opts.find(o => o.k === k);
+
+// ---------- reveal ----------
+function revealHtml() {
+  const P = {}; QUESTS.filter(q => q.type === "fork").forEach(q => P[q.id] = pickOf(q));
+  if (Object.values(P).some(x => !x)) return `<p class="lead">Some forks are missing a choice.</p>`;
+  const T = P.trigger, A = P.action, W = P.players, C = P.control, L = P.place, X = P.spot;
+  const name = { stomp:"Stomp", shot:"Swish", workout:"Grind", vikings:"Skol" }[T.k] + " " + { boom:"Fireworks", score:"Scoreboard", clock:"Shot Clock", colors:"Light Show" }[A.k];
+  const who = { solo:"Nash vs his own record", battle:"Nash (blue) vs Nellie (pink), one strand each", crew:"the whole family and friends, everyone with their own color" }[W.k];
+  const what = { stomp:"Every stomp on the pressure pad", shot:"Every made shot on the garage hoop", workout:"Every Training Hub workout Nash finishes", vikings:"Every Vikings score" }[T.k];
+  const does = { boom:"the lights erupt in a fireworks celebration", score:"the lights fill up like a giant scoreboard", clock:"the lights run a shot clock you have to beat", colors:"the lights switch to that player's colors and themes" }[A.k];
+  const ctl = { code:"Nash's own Python program on the Pi", hub:"a big button on the kitchen Home Hub", phone:"a web page on any family phone", voice:"\"Hey Google\"" }[C.k];
+  const parts = [T.part, X.part, L.part, "Raspberry Pi 5 (have it ✓)", "Gledopto WiFi controller + lights + power brick (have it ✓)"].filter(Boolean);
+  const cost = (T.cost || 0) + (X.cost || 0) + (L.cost || 0);
+  const all = Object.values(P); const avg = j => Math.round(all.reduce((s, o) => s + o.m[j], 0) / all.length * 10) / 10;
+  const summary = { name, trigger:T.k, action:A.k, players:W.k, control:C.k, place:L.k, spot:X.k, cost };
+  saveCloud(summary);
+  return `<div class="vault" id="vault">🔐</div>
+   <div class="reveal" id="rev" hidden>
+     <div class="kicker">You're building…</div>
+     <h2><em>The ${name}</em></h2>
+     <p class="lead" style="color:#fff"><b>${what}</b>: ${does}. Played by <b>${who}</b>, started from <b>${ctl}</b>, with the lights <b>${ {govee:"teamed up with the Govee roof lights", eaves:"on a second roofline", court:"around the garage hoop", room:"in Nash's room", mobile:"portable, ready for anywhere"}[X.k] }</b> and mission control in <b>${L.t.toLowerCase()}</b>.</p>
+     <div class="score"><div><b>${avg(0)}</b><small>Fun</small></div><div><b>${avg(1)}</b><small>Useful</small></div><div><b>$${cost}</b><small>New parts</small></div><div><b>${avg(3)}</b><small>Doable</small></div></div>
+     <b style="font-size:22px">🛒 Parts list</b><ul>${parts.map(p => `<li>${p}</li>`).join("")}</ul>
+     <b style="font-size:22px">🗺️ Next</b><ul><li>Dad orders the parts (if any).</li><li>Claude writes the code for <b>The ${name}</b> and puts it on this page.</li><li>Build night 2: wire it, run it, play it. Nash names the high-score board.</li></ul>
+   </div>`;
+}
+async function saveCloud(summary) {
+  const SB = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1", KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg";
+  try { await fetch(`${SB}/quiz_answers?on_conflict=id`, { method:"POST", headers:{ apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ id:"screenlab|" + S.run, deck:"screenlab", card:"build", person:"Nash+Dad", skipped:false, rating:summary.cost, note:JSON.stringify({ ...summary, votes:S.votes, picks:S.picks, color:solveOrder() }) }) }); } catch (e) {}
+}
+function solveOrder() { const t = solve().match(/Color Order = (\w+)/); return t ? t[1] : null; }
+
+
+// ---------- LIVE chapters: Claude writes each one in the background (deck screenlab, rows lq|step|N by Claude, lq|ans|N by us) ----------
+const SB = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1", KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",
+  HDR = { apikey:KEY, Authorization:"Bearer " + KEY, "Content-Type":"application/json" };
+S.live = S.live || { n: 1 };
+let poll = null, cur = null;
+async function getRow(id) { try { const r = await (await fetch(`${SB}/quiz_answers?id=eq.${encodeURIComponent(id)}&select=note`, { headers:HDR, cache:"no-store" })).json(); return r[0] ? JSON.parse(r[0].note) : null; } catch (e) { return null; } }
+async function putRow(id, card, note) { try { await fetch(`${SB}/quiz_answers?on_conflict=id`, { method:"POST", headers:{ ...HDR, Prefer:"resolution=merge-duplicates,return=minimal" },
+  body: JSON.stringify({ id, deck:"screenlab", card, person:"Nash+Dad", skipped:false, note: JSON.stringify(note) }) }); } catch (e) {} }
+async function liveRender() {
+  clearTimeout(poll);
+  const n = S.live.n;
+  document.getElementById("map").innerHTML = QUESTS.slice(0, -1).map(() => `<i class="done"></i>`).join("") + Array.from({ length: n }, (_, i) => `<i class="${i < n - 1 ? "done" : "now"}"></i>`).join("");
+  const step = await getRow(`sq|step|${n}`);
+  if (!step) {
+    stage.innerHTML = `<div class="scr" style="text-align:center"><div class="vault">🔮</div><h2>Claude is writing chapter ${n}…</h2>
+      <p class="lead">It's reading your choices and deciding what happens next. This screen updates by itself.</p></div>`;
+    poll = setTimeout(liveRender, 4000); return;
+  }
+  if (cur && cur.n === n && JSON.stringify(cur.step) === JSON.stringify(step) && stage.querySelector(".scr")) return;
+  cur = { n, step };
+  const q = { id: "L" + n, ...step, opts: step.opts || [] };
+  let h = `<div class="scr"><div class="kicker" style="color:var(--nash)">Chapter ${n}</div><h2>${step.title || ""}</h2>${step.sub ? `<p class="lead">${step.sub}</p>` : ""}${step.html || ""}`;
+  if (step.kind === "fork") { const f = forkHtml(q).replace(/^<p class="lead">.*?<\/p>/, ""); const cut = f.lastIndexOf('<button class="go" data-pick'); h += f.slice(0, cut) + asksHtml(q) + f.slice(cut); }
+  if (step.kind === "task") h += stepsHtml(q) + asksHtml(q) + `<button class="go" data-livedone ${allDone(q) ? "" : "disabled"}>${step.btn || "Done → next chapter"}</button>`;
+  if (step.kind === "story") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Next chapter →"}</button>`;
+  if (step.kind === "ask") h += asksHtml(q) + `<button class="go" data-livedone>${step.btn || "Send answers → next chapter"}</button>`;
+  if (step.kind === "end") { h += ""; boom(); }
+  h += await catchupHtml(n);
+  const y = scrollY; stage.innerHTML = h + "</div>";
+  if (lastScreen !== "L" + n) { scrollTo({ top: 0, behavior: "smooth" }); lastScreen = "L" + n; } else scrollTo(0, y);
+  wire(q); wireMics(stage);
+  stage.querySelectorAll("[data-ask]").forEach(t => t.oninput = () => keepAsks(q));
+  const lock = stage.querySelector("[data-pick]");
+  if (lock) lock.onclick = async () => { if (!S.picks[q.id]) return; const o = pickOf(q);
+    await putRow(`sq|ans|${n}`, "answer", { chapter:n, pick:o.k, pickTitle:o.t, votes:S.votes[q.id], answers:collectAsks(q), at:new Date().toISOString() });
+    S.live.n++; save(); cur = null; liveRender(); };
+  const hyb = stage.querySelector("[data-hybrid]");
+  if (hyb) hyb.onclick = async () => { const v = S.votes[q.id]; const a = pickOf(q, v.nash), b = pickOf(q, v.dad);
+    await putRow(`sq|ans|${n}`, "answer", { chapter:n, pick:"hybrid", hybrid:[a.k, b.k], pickTitle:`Hybrid: ${a.t} + ${b.t}`, votes:v, answers:collectAsks(q), at:new Date().toISOString() });
+    S.live.n++; save(); cur = null; liveRender(); };
+  const done = stage.querySelector("[data-livedone]");
+  if (done) done.onclick = async () => { await putRow(`sq|ans|${n}`, "answer", { chapter:n, done:true, steps:S.steps[q.id] || [], answers:collectAsks(q), at:new Date().toISOString() });
+    S.live.n++; save(); cur = null; liveRender(); };
+  // keep watching in case Claude revises this chapter
+  poll = setTimeout(function again() { if (document.activeElement && document.activeElement.tagName === "TEXTAREA") { poll = setTimeout(again, 8000); return; } liveRender(); }, 8000);
+}
+
+
+// ---------- open-ended answers + general feedback (Kyle 2026-12-16: mix votes and open questions; always a feedback spot) ----------
+function asksHtml(q) { return (q.ask || []).map(a => `<div class="ask"><label>${a.q}${a.who ? ` <small>(${a.who})</small>` : ""}</label>
+  <div class="row"><textarea data-ask="${a.k}" placeholder="Type or tap the mic…">${(S.ans && S.ans[q.id] && S.ans[q.id][a.k]) || ""}</textarea><button class="mic" data-mic>🎤</button></div></div>`).join(""); }
+function collectAsks(q) { const o = {}; stage.querySelectorAll("[data-ask]").forEach(t => { if (t.value.trim()) o[t.dataset.ask] = t.value.trim(); }); return o; }
+function keepAsks(q) { S.ans = S.ans || {}; S.ans[q.id] = collectAsks(q); save(); }
+function wireMics(root) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  root.querySelectorAll(".mic").forEach(m => { if (m.dataset.wired) return; m.dataset.wired = 1;
+    if (!SR) { m.style.display = "none"; return; }
+    m.onclick = () => { const ta = m.dataset.mic ? document.getElementById(m.dataset.mic) : m.parentElement.querySelector("textarea");
+      const r = new SR(); r.lang = "en-US"; r.interimResults = false; m.classList.add("on");
+      r.onresult = e => { ta.value = (ta.value ? ta.value + " " : "") + e.results[0][0].transcript; ta.dispatchEvent(new Event("input")); };
+      r.onend = () => m.classList.remove("on"); r.onerror = () => m.classList.remove("on"); r.start(); }; }); }
+document.getElementById("fbSend").onclick = () => askClaude(document.querySelector(".fb"), QUESTS[S.i] && QUESTS[S.i].type === "live" ? "chapter " + S.live.n : (QUESTS[S.i] || {}).id);
+const _oldFb = async () => {
+  const t = document.getElementById("fbText"), msg = t.value.trim(); if (!msg) return;
+  const where = QUESTS[S.i] && QUESTS[S.i].type === "live" ? "chapter " + S.live.n : (QUESTS[S.i] || {}).id;
+  await putRow(`sq|fb|${Date.now()}`, "feedback", { where, text: msg, at: new Date().toISOString() });
+  t.value = ""; document.getElementById("fbSent").textContent = "✓ Sent. Claude will read it before the next chapter.";
+  setTimeout(() => document.getElementById("fbSent").textContent = "", 5000); };
+wireMics(document);
+// WLED's own control page, opened right on the kiosk (Kyle 2026-12-16). The blue ⌂ Hub tab on the right edge brings you back here.
+
+
+// ---------- per-step 🎤 feedback (Kyle 2026-12-16: tell Claude exactly which step is going wrong) ----------
+stage.addEventListener("click", ev => {
+  const m = ev.target.closest(".smic"); if (!m) return; ev.stopPropagation(); ev.preventDefault();
+  const stepEl = m.closest(".step, .opt"); const nx = stepEl.nextElementSibling;
+  if (nx && nx.classList.contains("sfb")) { nx.remove(); return; }
+  const q = QUESTS[S.i]; const where = (q.type === "live" ? "chapter " + S.live.n : q.id) + (stepEl.classList.contains("opt") ? " · option: " : " · step " + (+m.dataset.smic + 1) + ": ") + stepEl.innerText.replace("🎤", "").trim().slice(0, 140);
+  const box = document.createElement("div"); box.className = "ask sfb";
+  box.innerHTML = `<label>${stepEl.classList.contains("opt") ? "🎤 What do you think of this one? Ideas, questions, tweaks… Claude answers right here." : "🎤 What's happening on this step? Claude answers right here."}</label><div class="row"><textarea placeholder="Talk or type: what worked, what didn't…"></textarea><button class="mic">🎤</button></div><button class="send">Send to Claude 📨</button><div class="sent"></div>`;
+  stepEl.after(box); wireMics(box);
+  const ta = box.querySelector("textarea"); box.querySelector(".mic").click();   // start listening right away
+  box.querySelector(".send").onclick = () => askClaude(box, where);
+}, true);
+
+
+// Immediate help: send a step question, then wait right here for Claude's answer (row lq|fbr|<ts>, person Claude, note {html}).
+async function askClaude(box, where) {
+  const ta = box.querySelector("textarea"), t = ta.value.trim(); if (!t) return;
+  const ts = Date.now(); const thread = box.querySelector(".thread") || (() => { const d = document.createElement("div"); d.className = "thread"; box.insertBefore(d, box.querySelector(".row")); return d; })();
+  thread.insertAdjacentHTML("beforeend", `<div class="me">🗣️ ${t.replace(/</g, "&lt;")}</div><div class="ai" id="r${ts}">🤖 <i>Claude is looking at this…</i></div>`);
+  ta.value = ""; box.querySelector(".sent").textContent = "";
+  await putRow(`sq|fb|${ts}`, "feedback", { where, text: t, step: true, at: new Date().toISOString() });
+  const started = Date.now();
+  (async function wait() {
+    const r = await getRow(`sq|fbr|${ts}`); const el = document.getElementById("r" + ts); if (!el) return;
+    if (r && r.html) { el.innerHTML = "🤖 " + r.html; box.querySelector("label").textContent = "🎤 Still stuck? Tell Claude what happened:"; return; }
+    if (Date.now() - started > 180000) el.innerHTML = "🤖 <i>Claude hasn't answered yet. It may be busy; your message is saved.</i>";
+    setTimeout(wait, 3000);
+  })();
+}
+
+
+// ---------- catch-up votes for Nellie and Mom on earlier chapters (Kyle 2026-12-16) ----------
+let catchWho = "nellie";
+async function catchupHtml(n) {
+  if (n < 2) return "";
+  const past = []; for (let i = 1; i < n; i++) { const st = await getRow(`sq|step|${i}`); if (st && st.kind === "fork") past.push([i, st]); }
+  if (!past.length) return "";
+  let votes = []; try { votes = await (await fetch(`${SB}/quiz_answers?id=like.${encodeURIComponent("sq|vote|")}*&select=note`, { headers:HDR, cache:"no-store" })).json(); } catch (e) {}
+  const got = {}; votes.forEach(r => { try { const x = JSON.parse(r.note); got[x.chapter + "|" + x.who] = x.pick; } catch (e) {} });
+  return `<div class="catch"><h3>🗳️ Catch-up votes</h3><p class="later" style="font-size:18px">For Nellie and Mom: vote on earlier chapters anytime. Claude reads these before writing what's next.</p>` +
+    past.map(([i, st]) => `<div class="cc" data-ch="L${i}"><b>Chapter ${i}: ${st.title}</b>
+      <div class="who"><button class="nellie ${catchWho === "nellie" ? "on" : ""}" data-cw="nellie">🩷 Nellie</button><button class="mom ${catchWho === "mom" ? "on" : ""}" data-cw="mom">💜 Mom</button></div>
+      <div class="chips">${st.opts.map(o => `<button data-ck="${o.k}" class="${got["L" + i + "|nellie"] === o.k ? "nellie" : ""} ${got["L" + i + "|mom"] === o.k ? "mom" : ""}">${o.e} ${o.t}</button>`).join("")}</div></div>`).join("") + `</div>`;
+}
+stage.addEventListener("click", async ev => {
+  const w = ev.target.closest("[data-cw]"); if (w) { catchWho = w.dataset.cw; cur = null; liveRender(); return; }
+  const c = ev.target.closest("[data-ck]"); if (!c) return; const ch = c.closest(".cc").dataset.ch;
+  c.classList.add(catchWho); await putRow(`sq|vote|${ch}|${catchWho}`, "vote", { chapter:ch, who:catchWho, pick:c.dataset.ck, at:new Date().toISOString() });
+  cur = null; liveRender();
+});
+
+// ---------- wiring ----------
+function wire(q) {
+  stage.querySelectorAll("[data-next]").forEach(b => b.onclick = () => { S.i++; save(); render(); });
+  stage.querySelectorAll("[data-step]").forEach(b => b.onclick = (ev) => { if (ev.target.closest(".smic")) return;
+    const id = q.id, n = +b.dataset.step, arr = S.steps[id] || (S.steps[id] = []);
+    arr.includes(n) ? arr.splice(arr.indexOf(n), 1) : arr.push(n); save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
+  stage.querySelectorAll(".pick").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => { S.det[row.dataset.row] = b.textContent; save(); render(); }));
+  stage.querySelectorAll(".vote").forEach(b => b.onclick = () => {
+    const v = S.votes[q.id] || (S.votes[q.id] = {}); v[b.dataset.who] = b.dataset.k;
+    if (b.dataset.who === "nellie" || b.dataset.who === "mom") { putRow(`sq|vote|${q.id}|${b.dataset.who}`, "vote", { chapter:q.id, who:b.dataset.who, pick:b.dataset.k, at:new Date().toISOString() }); save(); cur = null; liveRender(); return; }
+    delete S.picks[q.id];
+    if (v.nash && v.nash === v.dad) S.picks[q.id] = v.nash; save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); });
+  const tie = stage.querySelector("[data-tie]");
+  if (tie) tie.onclick = () => { const v = S.votes[q.id]; const c = [v.nash, v.dad]; let n = 0;
+    const spin = setInterval(() => { tie.textContent = "🎲 " + pickOf(q, c[n++ % 2]).t; if (n > 12) { clearInterval(spin);
+      S.picks[q.id] = c[Math.random() < .5 ? 0 : 1]; save(); if (q.id[0] === 'L') { cur = null; liveRender(); } else render(); } }, 120); };
+  const lock = stage.querySelector("[data-pick]");
+  if (lock) lock.onclick = () => { if (!S.picks[q.id]) return; S.i++; save(); render(); };
+  const vault = document.getElementById("vault");
+  if (vault) { setTimeout(() => { vault.textContent = "🔓"; vault.style.animation = "none"; }, 1400);
+    setTimeout(() => { document.getElementById("rev").hidden = false; vault.style.display = "none"; boom(); }, 2200); }
+}
+document.getElementById("restart").onclick = () => { if (confirm("Start a brand-new quest? Your choices will be cleared.")) { Object.keys(S).forEach(k => delete S[k]); Object.assign(S, { run: Date.now().toString(36), i: 0, picks:{}, votes:{}, steps:{}, det:{ r:"Blue" } }); save(); setTimeout(() => location.reload(), 1500); } };
+
+// ---------- roof animation ----------
+const roof = document.getElementById("roof"); const N = 18; const pods = [];
+for (let i = 0; i < N; i++) { const p = document.createElement("i"); roof.appendChild(p); pods.push(p); }
+let tick = 0, mode = "chase";
+setInterval(() => { pods.forEach((p, i) => p.style.setProperty("--c", mode === "boom" ? `hsl(${(i * 20 + tick * 25) % 360} 100% 60%)` : (i + tick) % 6 < 3 ? "#64d2ff" : "#ff9f0a")); tick++; }, 180);
+function boom() { mode = "boom"; }
+
+render();
+</script>
+<script src="../cc-link.js"></script>
+<script src="/track.js" defer></script>
+</body>
+</html>
