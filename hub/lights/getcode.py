@@ -1,0 +1,17 @@
+# Light Quest: grab Claude's latest Code Drop, save it, and run it.
+# On the Pi terminal:  curl -s https://home-hub-web-hoegh-home.vercel.app/hub/lights/getcode.py | python3
+import json, os, subprocess, sys, urllib.request
+
+SB = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1"
+KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg"
+req = urllib.request.Request(SB + "/quiz_answers?id=eq.lq%7Ccode&select=note",
+                             headers={"apikey": KEY, "Authorization": "Bearer " + KEY})
+note = json.loads(json.load(urllib.request.urlopen(req, timeout=15))[0]["note"])
+folder = os.path.expanduser("~/lights")
+os.makedirs(folder, exist_ok=True)
+path = os.path.join(folder, note["name"])
+with open(path, "w") as f:
+    f.write(note["code"])
+print("Saved", path, "-", note.get("note", ""))
+print("Running it now (Ctrl+C to stop)...\n")
+sys.exit(subprocess.call([sys.executable, path], cwd=folder))
