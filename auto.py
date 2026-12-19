@@ -27,6 +27,28 @@ def save(note):
     return path
 
 
+def install_shortcuts():
+    """One-time: a 'lights' command and a desktop icon, so nobody has to copy commands again."""
+    cmd = "wget -qO- home-hub-web-hoegh-home.vercel.app/auto.py | python3"
+    rc = os.path.expanduser("~/.bashrc")
+    try:
+        if "alias lights=" not in open(rc).read():
+            with open(rc, "a") as f:
+                f.write("\n# Light Quest: type 'lights' to start AUTO MODE\nalias lights='" + cmd + "'\n")
+            print("✅ Shortcut added: next time just type   lights   in Terminal")
+    except OSError:
+        pass
+    desk = os.path.expanduser("~/Desktop/Light Quest.desktop")
+    if os.path.isdir(os.path.dirname(desk)) and not os.path.exists(desk):
+        with open(desk, "w") as f:
+            f.write("[Desktop Entry]\nType=Application\nName=Light Quest AUTO\nIcon=applications-games\n"
+                    "Terminal=true\nExec=bash -c \"" + cmd + "; read -p 'Press Enter to close'\"\n")
+        os.chmod(desk, 0o755)
+        print("✅ Desktop icon added: double-click 'Light Quest AUTO' to start")
+
+
+install_shortcuts()
+
 try:
     keyboard = open("/dev/tty")
 except OSError:
