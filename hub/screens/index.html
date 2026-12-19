@@ -119,10 +119,10 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 // ---------- the quest ----------
 const QUESTS = [
  { id:"intro", type:"story", title:"📺 Screens on every wall", html:`
-   <p class="lead">The kitchen has its big screen. <b>Now the rest of the house gets little ones</b>, and <b>you</b> build them.</p>
+   <p class="lead">The kitchen has its big screen. <b>Now you build a little one that goes anywhere.</b></p>
    <div class="big">Your treasure chest: the <b>Raspberry Pi 5</b> you built on build night, <b>2 Raspberry Pi touchscreens</b> from Micro Center (we use one tonight, the other is for screen #2), the <b>Amazon parts</b>, and our own <b>3D printer</b> (it's printing the first 4 parts right now).<br><br>
-   The plan: a screen on the <b>garage wall</b> first, right where you train, so you can check off sets without grabbing an iPad. Then more screens <b>around the house</b>. Each one shows the Home Hub.<br><br>
-   First you'll pass <b>1 quest</b>: bring the screen to life. After that, <b>Claude writes the story live</b>: where screens go, what they show, and what we 3D print to hold them, all from your votes.
+   Dad's plan: <b>Version 1</b> plugs into any outlet (garage for workouts, kitchen, your room). <b>Version 2</b> runs on a <b>power bank</b>, no cord at all. Later, screens on walls around the house. Each one shows the Home Hub.<br><br>
+   First you'll pass <b>1 quest</b>: bring the screen to life. After that, <b>Claude writes the story live</b>: what it shows, what we 3D print to hold it, and how it goes cordless, all from your votes.
    <b style="color:var(--nash)">Nash</b> and <b style="color:var(--dad)">Dad</b> vote at every fork, and <b style="color:var(--nellie)">Nellie</b> and <b style="color:var(--mom)">Mom</b> can vote anytime with Catch-up votes.</div>`, btn:"Start the quest 🛠️" },
 
  { id:"q1", type:"steps", title:"⚡ Quest 1: Bring the screen to life", html:`
@@ -136,7 +136,7 @@ const QUESTS = [
     ["<b>Power on.</b> Plug in the USB-C power. The screen should light up and show the desktop within a minute or two.", "Sideways? Menu → Preferences → Screen Configuration → right-click the screen → Orientation."],
     ["<b>Touch test:</b> tap the web browser icon with a finger. It opens? Your screen can feel you. 🎉", "No touch? Power off, re-seat the ribbon on both ends (latch fully down)."],
     ["<b>Test drive the Hub:</b> in the browser go to <code>home-hub-web-hoegh-home.vercel.app</code> and press <b>F11</b> for full screen. Tap around the Training Hub.", "Just a test. Making it permanent comes later, so the Light Quest still works on this Pi."],
-    ["<b>Kid check:</b> stand where you'd stand in the garage. Can you read it? Are the buttons big enough? Tap 🎤 and tell Claude."]],
+    ["<b>Kid check:</b> carry it to where you'd use it (garage, counter, your room). Can you read it? Are the buttons big enough? Tap 🎤 and tell Claude."]],
    tip:"🛠 <b>Black screen?</b> Power off, re-seat the ribbon on both ends and check red = pin 2, black = pin 6, then power on again. Still black? Tap 🎤 on that step.",
    btn:"It's alive 📺 → first fork" },
 
