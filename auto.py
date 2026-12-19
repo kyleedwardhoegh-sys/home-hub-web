@@ -45,6 +45,15 @@ def install_shortcuts():
                     "Terminal=true\nExec=bash -c \"" + cmd + "; read -p 'Press Enter to close'\"\n")
         os.chmod(desk, 0o755)
         print("✅ Desktop icon added: double-click 'Light Quest AUTO' to start")
+    code = os.path.expanduser("~/Desktop/Light Quest Code.desktop")
+    if os.path.isdir(os.path.dirname(code)) and not os.path.exists(code):
+        import shutil
+        browser = shutil.which("chromium-browser") or shutil.which("chromium") or "x-www-browser"
+        with open(code, "w") as f:
+            f.write("[Desktop Entry]\nType=Application\nName=Light Quest Code\nIcon=web-browser\nTerminal=false\n"
+                    "Exec=" + browser + " https://home-hub-web-hoegh-home.vercel.app/hub/lights/code.html\n")
+        os.chmod(code, 0o755)
+        print("✅ Desktop icon added: double-click 'Light Quest Code' for the Code Drop page")
 
 
 install_shortcuts()
