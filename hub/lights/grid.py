@@ -134,6 +134,31 @@ NASH = [            # Nash: change this one!
     "B...B",
 ]
 
+# ---------- NASH'S OWN FILE: my_pictures.py (Claude's updates NEVER touch it) ----------
+# Put your pictures and colors in ~/lights/my_pictures.py. Anything there replaces the same name here.
+import os
+MINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "my_pictures.py")
+if not os.path.exists(MINE):
+    with open(MINE, "w") as f:
+        f.write('''# Nash's pictures. Claude's code updates never change this file.
+# One letter per pod: . off, R red, G green, B blue, Y yellow, P purple, O gold, W white,
+# K pink, V black light, C cyan, M magenta, T teal, N orange, L lime, A candle
+
+NASH = [
+    "B...B",
+    ".B.B.",
+    "..B..",
+    ".B.B.",
+    "B...B",
+]
+''')
+mine = {}
+exec(open(MINE).read(), mine)
+NASH = mine.get("NASH", NASH)
+SMILE = mine.get("SMILE", SMILE)
+VIKINGS = mine.get("VIKINGS", VIKINGS)
+COLORS.update(mine.get("COLORS", {}))
+
 clear()            # start with every pod off, so only the grid lights up
 while True:
     print("\n1 Test the grid order   2 Smiley   3 Vikings   4 Nash's picture   5 Snake   6 Clear")
