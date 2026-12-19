@@ -10,6 +10,12 @@ note = json.loads(json.load(urllib.request.urlopen(req, timeout=15))[0]["note"])
 folder = os.path.expanduser("~/lights")
 os.makedirs(folder, exist_ok=True)
 path = os.path.join(folder, note["name"])
+# never lose Nash's edits: if the file on the Pi is different, keep a dated copy first
+if os.path.exists(path) and open(path).read() != note["code"]:
+    import time
+    keep = os.path.join(folder, note["name"].replace(".py", "") + "-mine-" + time.strftime("%m%d-%H%M") + ".py")
+    os.rename(path, keep)
+    print("Your edited version was kept as", keep)
 with open(path, "w") as f:
     f.write(note["code"])
 print("Saved", path, "-", note.get("note", ""))
