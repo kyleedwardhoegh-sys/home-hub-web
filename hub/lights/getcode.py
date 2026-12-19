@@ -14,4 +14,9 @@ with open(path, "w") as f:
     f.write(note["code"])
 print("Saved", path, "-", note.get("note", ""))
 print("Running it now (Ctrl+C to stop)...\n")
-sys.exit(subprocess.call([sys.executable, path], cwd=folder))
+# stdin is the download pipe, so give the program the real keyboard (menus with input() need it)
+try:
+    kb = open("/dev/tty")
+except OSError:
+    kb = None
+sys.exit(subprocess.call([sys.executable, path], cwd=folder, stdin=kb))
