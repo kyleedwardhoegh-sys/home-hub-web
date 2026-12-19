@@ -20,7 +20,20 @@ COLORS = {
     "O": "FFAA00",   # Vikings gold
     "W": "FFFFFF",   # white
     "K": "FF4FA3",   # pink
+    "V": "3000FF",   # black light (deep violet, the closest these pods get to UV)
+    "C": "00E5FF",   # cyan / ice
+    "M": "FF00C8",   # magenta / neon pink
+    "T": "00C896",   # teal
+    "N": "FF5000",   # orange
+    "L": "80FF00",   # lime / slime green
+    "A": "FFB070",   # warm white (candle)
 }
+
+# Say any of these names in option 8, or type a hex code like 3000FF
+NAMED = {"black light": "3000FF", "blacklight": "3000FF", "red": "FF0000", "green": "00FF00", "blue": "0040FF",
+         "yellow": "FFD000", "purple": "6E00C8", "gold": "FFAA00", "white": "FFFFFF", "pink": "FF4FA3",
+         "cyan": "00E5FF", "ice": "00E5FF", "magenta": "FF00C8", "teal": "00C896", "orange": "FF5000",
+         "lime": "80FF00", "slime": "80FF00", "warm white": "FFB070", "candle": "FFB070"}
 
 def send(state):
     requests.post(LIGHTS + "/json/state", json=state, timeout=3)
@@ -43,6 +56,29 @@ def show(picture):
 
 def clear():
     send({"on": True, "seg": [{"frz": False, "fx": 0, "col": [[0, 0, 0]]}]})
+
+def fill(hexcolor, bri=160):
+    """Every pod in the grid one color."""
+    data = []
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            data += [pod_number(x, y), hexcolor]
+    send({"on": True, "bri": bri, "seg": {"fx": 0, "i": data}})
+
+def black_light():
+    """Black-light party: deep violet that slowly breathes, with neon sparkles."""
+    import random
+    neon = ["00E5FF", "FF00C8", "80FF00"]
+    for step in range(60):
+        data = []
+        for y in range(HEIGHT):
+            for x in range(WIDTH):
+                c = random.choice(neon) if random.random() < 0.08 else "3000FF"
+                data += [pod_number(x, y), c]
+        bri = 60 + int(100 * abs(((step % 20) - 10) / 10))
+        send({"on": True, "bri": bri, "seg": {"fx": 0, "i": data}})
+        time.sleep(0.15)
+    fill("3000FF", 90)
 
 def test_order():
     """Light the pods one at a time, in grid order. If the dot jumps around, fix WIDTH or ZIGZAG."""
@@ -94,7 +130,8 @@ NASH = [            # Nash: change this one!
 
 clear()            # start with every pod off, so only the grid lights up
 while True:
-    print("\n1 Test the grid order   2 Smiley   3 Vikings   4 Nash's picture   5 Snake   6 Clear   q Quit")
+    print("\n1 Test the grid order   2 Smiley   3 Vikings   4 Nash's picture   5 Snake   6 Clear")
+    print("7 Black light party    8 Any color (type a name or hex)   q Quit")
     c = input("> ").strip().lower()
     if c == "1": test_order()
     elif c == "2": show(SMILE)
@@ -102,4 +139,8 @@ while True:
     elif c == "4": show(NASH)
     elif c == "5": snake()
     elif c == "6": clear()
+    elif c == "7": black_light()
+    elif c == "8":
+        name = input("Color name or hex (e.g. black light, cyan, 3000FF): ").strip().lower()
+        fill(NAMED.get(name, name.lstrip("#").upper()))
     elif c == "q": break
