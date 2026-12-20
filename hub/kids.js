@@ -592,6 +592,8 @@
       return `<button class="kx-row${on ? " done" : ""}${x2 ? " x2" : ""}" data-chore="${esc(c.id)}" data-k="${k}"><span>${esc(c.emoji || "✅")}</span><b>${esc(c.title)}${x2 ? `<small><em class="kx-2x">2×</em>${HIDE_VALUES ? " today" : ` +${c.stars * 2} ⭐`}</small>` : HIDE_VALUES ? "" : `<small>+${c.stars} ⭐</small>`}</b><i class="kx-check">${on ? "✓" : ""}</i></button>`; };
     const ciBtn = trip ? "" : !ci && morningOpen() ? `<button class="kx-ci" data-ci="${k}"><span>☀️</span>Check in &amp; spin</button>`
       : !sc && afterOpen() ? `<button class="kx-ci sc" data-sc="${k}"><span>🎟️</span>After-school scratch-off</button>` : "";
+    // "Pick your own" spin with no chore chosen yet (or a parent cleared it for a re-pick, Kyle 2026-12-20)
+    const ciPick = ci && note(ci).slice === "pick" && !(note(ci).items || []).length ? `<button class="kx-ci" data-pickopen="${k}"><span>🎯</span>Pick your 2× chore</button>` : "";
     const secs = WHEN.map(([w, label]) => { if (w === "afternoon" && !schoolDay(new Date())) label = "🌤️ Afternoon"; const cs = list.filter((c) => whenOf(c) === w); return cs.length ? `<h4>${label}</h4>${cs.map(rowHtml).join("")}` : ""; }).join("");
     return `<section class="kx-col k-${k}">
       <header class="kx-colhead"><i>${k === "Nellie" ? "Ne" : "Na"}</i><div><b>${k}</b><small>${HIDE_STARS ? "" : `⭐ ${balance(k)} · `}🔥 ${streak(k)}${ci ? ` · ☀️ ${checkinStreak(k)}` : ""}</small></div>
@@ -599,7 +601,7 @@
       ${HIDE_STARS ? "" : `<div class="kx-level"><span>${lv.icon} ${lv.name}</span>${lv.next ? `<small>${lv.toNext} ⭐ to ${lv.next}</small>` : `<small>Top level!</small>`}</div>`}
       ${roadHtml(k)}
       ${goalHtml(k)}
-      ${ciBtn}
+      ${ciBtn}${ciPick}
       <div class="kx-list">${secs || `<p class="kx-none">No chores today 🎉</p>`}
         <h4>🏋️ Training</h4><button class="kx-row train" data-act="training" data-k="${k}"><span>🏀</span><b>Training Hub<small>${tr.pts ? `${tr.pts} set${tr.pts > 1 ? "s" : ""} today${stx(tr.n)}` : HIDE_VALUES ? "Every set moves you down the road" : `+${TRAIN_STARS_PER_SET} ⭐ per set`}</small></b><i class="kx-go">›</i></button>
         ${k === PT_KID ? `<button class="kx-row train" data-act="pt"><span>🦵</span><b>Knee PT<small>${S.pt && S.pt.n ? `${S.pt.n} done today${stx(S.pt.stars)}` : HIDE_VALUES ? "Every set counts" : `+${PT_STARS} ⭐ per set`}</small></b><i class="kx-go">›</i></button>` : ""}
@@ -818,6 +820,8 @@
     if (d.buy) { const r = rewards(S.kid).find((x) => x.id === d.buy); if (r && !capInfo(r, S.kid)) confirmBuy(r); return; }
     if (d.yes) { const r = rewards(S.kid).find((x) => x.id === d.yes); if (r && balance(S.kid) >= r.stars && !capInfo(r, S.kid)) buy(r); return; }
     if (d.ci) { S.kid = d.ci; drawCheckin(d.ci); return; }
+    if (d.pickopen) { const k = S.kid = d.pickopen, t = today();
+      sheet(`<div class="kx-checkin k-${k}"><h3>You pick! Which chore is 2×?</h3><div class="chips">${chores(k, t).filter((c) => !isDone(t, k, c)).map((c) => `<button class="chip-btn" data-pick="${esc(c.id)}">${esc(c.emoji || "")} ${esc(c.title)}</button>`).join("")}</div><div class="sheet-row"><button class="btn" data-act="close">Later</button></div></div>`); return; }
     if (d.sc) { S.kid = d.sc; drawScratch(d.sc); return; }
     if (d.pick) { pickOwn(d.pick); return; }
     if (d.extra) { S.kid = d.extra; drawExtra(d.extra); return; }
