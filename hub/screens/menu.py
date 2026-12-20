@@ -6,7 +6,7 @@
 import os, shutil, subprocess, time, tkinter as tk
 from tkinter import messagebox
 
-VERSION = "2026-12-20a"
+VERSION = "2026-12-20b"
 SITE = "https://home-hub-web-hoegh-home.vercel.app"
 LIGHTS_CMD = "wget -qO- home-hub-web-hoegh-home.vercel.app/auto.py | python3"
 BROWSER = shutil.which("chromium-browser") or shutil.which("chromium") or "x-www-browser"
@@ -83,9 +83,21 @@ def main():
         grid.grid_rowconfigure(r, weight=1, uniform="r")
         grid.grid_columnconfigure(c, weight=1, uniform="c")
         cmd = act if act else root.destroy
-        b = tk.Button(grid, text=f"{title}\n{sub}", command=cmd, font=("Sans", big, "bold"), fg="black", bg=color,
-                      activebackground="white", relief="flat", bd=0, wraplength=max(200, W // cols - 60))
-        b.grid(row=r, column=c, sticky="nsew", padx=8, pady=8)
+        # Big title + small description (v1 had both the same size, Kyle 2026-12-20). Frame+labels so each tile taps as one.
+        tile = tk.Frame(grid, bg=color, cursor="hand2")
+        tile.grid(row=r, column=c, sticky="nsew", padx=8, pady=8)
+        inner = tk.Frame(tile, bg=color)
+        inner.place(relx=0.5, rely=0.5, anchor="center")
+        wrap = max(180, W // cols - 70)
+        t1 = tk.Label(inner, text=title, font=("Sans", big + 4, "bold"), fg="black", bg=color, wraplength=wrap, justify="center")
+        t2 = tk.Label(inner, text=sub, font=("Sans", max(14, big // 2)), fg="#1c1c1e", bg=color, wraplength=wrap, justify="center")
+        t1.pack(); t2.pack(pady=(6, 0))
+
+        def press(_e, w=(tile, inner, t1, t2), col=color, go=cmd):
+            for x in w: x.config(bg="white")
+            root.after(160, lambda: ([x.config(bg=col) for x in w], go()))
+        for w in (tile, inner, t1, t2):
+            w.bind("<Button-1>", press)
 
     bottom = tk.Frame(root, bg="#0b0d12")
     bottom.pack(fill="x", padx=24, pady=(4, 20))

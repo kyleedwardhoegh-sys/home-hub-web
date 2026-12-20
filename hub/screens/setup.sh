@@ -14,6 +14,7 @@ if [ "$(id -u)" -eq 0 ]; then echo "Run this as your normal user, not with sudo.
 
 say "Step 1 of 4: Checking the parts the menu needs"
 if ! python3 -c "import tkinter" 2>/dev/null; then sudo apt-get install -y python3-tk; fi
+sudo timedatectl set-timezone America/Chicago || true   # Pi came set to UTC (Kyle 2026-12-20)
 command -v chromium >/dev/null || command -v chromium-browser >/dev/null || sudo apt-get install -y chromium
 
 say "Step 2 of 4: Downloading the Hub Menu"
