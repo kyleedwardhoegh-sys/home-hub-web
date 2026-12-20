@@ -6,7 +6,7 @@
 import os, shutil, subprocess, time, tkinter as tk
 from tkinter import messagebox
 
-VERSION = "2026-12-19a"
+VERSION = "2026-12-20a"
 SITE = "https://home-hub-web-hoegh-home.vercel.app"
 LIGHTS_CMD = "wget -qO- home-hub-web-hoegh-home.vercel.app/auto.py | python3"
 BROWSER = shutil.which("chromium-browser") or shutil.which("chromium") or "x-www-browser"
@@ -58,7 +58,19 @@ def main():
     tk.Label(top, text="HOEGH\nHUB MENU", font=("Sans", big // 2, "bold"), fg="#64d2ff", bg="#0b0d12",
              justify="right").pack(side="right")
 
+    temp = tk.Label(top, font=("Sans", big // 2, "bold"), fg="#30d158", bg="#0b0d12")
+    temp.pack(side="left", padx=(24, 0))
+
+    def read_temp():
+        # Pi CPU temperature (no fan for now, Kyle 2026-12-20): green under 70 C, orange 70-79, red 80+
+        try:
+            c = int(open("/sys/class/thermal/thermal_zone0/temp").read()) / 1000
+        except (OSError, ValueError):
+            return
+        temp.config(text=f"{c:.0f}°C", fg="#30d158" if c < 70 else "#ff9f0a" if c < 80 else "#ff453a")
+
     def tick():
+        read_temp()
         clock.config(text=time.strftime("%-I:%M") if os.name != "nt" else time.strftime("%I:%M").lstrip("0"))
         root.after(5000, tick)
     tick()
