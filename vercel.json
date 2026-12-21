@@ -3,9 +3,28 @@
     {
       "source": "/hubdata.js",
       "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Expose-Headers", "value": "ETag, Last-Modified" }
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "ETag, Last-Modified"
+        }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?<h>.*mndot.*)"
+        }
+      ],
+      "destination": "/mndot/",
+      "permanent": false
     }
   ]
 }

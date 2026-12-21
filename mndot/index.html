@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Kyle's MnDOT share</title>
+<meta name="robots" content="noindex">
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#e8ecf8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c9d3f5,#2a3352);--blue:#1240e0;--link:light-dark(#1240e0,#8fa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:22px 16px}
+header div,main{max-width:900px;margin:0 auto}
+h1{font:600 clamp(28px,5vw,44px)/1.05 "Space Grotesk",sans-serif;margin:0 0 6px}
+header p{margin:0;opacity:.9}
+main{padding:16px}
+input{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border:1px solid var(--line);background:var(--zone);color:var(--ink);margin:6px 0 14px}
+input:focus{outline:2px solid var(--blue)}
+a.item{display:block;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);padding:14px 4px}
+a.item:hover,a.item:focus{background:var(--zone)}
+.meta{font-size:13px;opacity:.75}
+.t{font:600 20px/1.2 "Space Grotesk",sans-serif;color:var(--link);margin:2px 0 4px}
+.empty{opacity:.7;padding:20px 0}
+footer{font-size:13px;opacity:.7;padding:24px 0}
+</style></head><body>
+<header><div><h1>Kyle's MnDOT share</h1><p>Quick-look pages posted from the TODAY pipeline. Public project information only; Google Drive is still the record.</p></div></header>
+<main>
+<input id=q type=search placeholder="Search by project, SP or title" aria-label="Search shared pages">
+<div id=list><p class=empty>Loading…</p></div>
+<footer>Newest first. Each page is a snapshot from the date shown.</footer>
+</main>
+<script>
+{
+const list=document.getElementById('list'),q=document.getElementById('q');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items=[];
+const draw=()=>{const f=q.value.trim().toLowerCase();
+ const rows=items.filter(i=>!f||[i.title,i.project,i.note,i.date].join(' ').toLowerCase().includes(f));
+ list.innerHTML=rows.length?rows.map(i=>`<a class=item href="${esc(i.path)}"><div class=meta>${esc(i.date)} · ${esc(i.project)}</div><div class=t>${esc(i.title)}</div><div>${esc(i.note)}</div></a>`).join(''):'<p class=empty>Nothing matches.</p>';};
+q.addEventListener('input',draw);
+fetch('shares.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{items=j.sort((a,b)=>b.date.localeCompare(a.date));draw()}).catch(()=>{list.innerHTML='<p class=empty>Could not load the list. Reload to try again.</p>'});
+}
+</script>
+</body></html>
