@@ -13,18 +13,5 @@
         }
       ]
     }
-  ],
-  "redirects": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "(?<h>.*mndot.*)"
-        }
-      ],
-      "destination": "/mndot/",
-      "permanent": false
-    }
   ]
 }
