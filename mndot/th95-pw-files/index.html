@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>TH 95 packet: what goes where in ProjectWise</title>
+<meta name="robots" content="noindex">
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#e8ecf8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c9d3f5,#2a3352);--blue:#1240e0;--mute:light-dark(#555,#9aa3bf)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:20px 16px}header div,main{max-width:960px;margin:0 auto}
+h1{font:600 clamp(26px,4vw,40px)/1.05 "Space Grotesk",sans-serif;margin:0 0 6px}header p{margin:0;opacity:.9}main{padding:16px}
+h2{font:600 21px "Space Grotesk",sans-serif;margin:26px 0 6px}
+.box{background:var(--zone);padding:10px 12px;margin:8px 0;word-break:break-all;font:14px/1.45 ui-monospace,Consolas,monospace}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border:0;background:var(--blue);color:#fff;cursor:pointer}button.ok{background:#0a7d32}
+button:focus-visible{outline:3px solid #ffb000}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute)}
+.tag{display:inline-block;font:600 12px Inter;padding:2px 8px;border-radius:10px;color:#fff}
+.add{background:#0a7d32}.have{background:#6b7280}.opt{background:#b45309}.no{background:#9f1239}
+ol li{margin:6px 0}small{color:var(--mute)}code{font-size:14px}
+</style></head><body><p style="max-width:1240px;margin:0 auto;padding:10px 16px;font:14px Inter,system-ui,sans-serif"><a href="../">&lsaquo; All shared pages</a></p>
+<header><div><h1>TH 95 packet: what goes where in ProjectWise</h1><p>SP 1306-57 &middot; MSD #2335 &middot; CAOY 2027 ACU resubmittal &middot; 12/22/26</p></div></header>
+<main>
+
+<h2>1. The folder</h2>
+<p>Every packet file goes in the same folder: <b>Scoping &rsaquo; Predesign &rsaquo; FY 2027 Scoping Submittal</b>.</p>
+<div class=box id=c1>pw:\\mndot-pw.bentley.com:mndot-pw-01\Documents\Projects\DM_ROS\095\1306\057\Scoping\Predesign\FY 2027 Scoping Submittal</div>
+<button data-i=1>Copy folder path</button>
+<p><small>Source: your Drive note "PW locations so email can be linked" (11/20). Confidence: High for the folder. Medium that the 11/20 files are already in it, because that depends on whether you finished the 11/20 PW steps. Look in the folder before you add anything.</small></p>
+
+<h2>2. Files: what to add</h2>
+<p><small>On the laptop they're all in <code>MnDOT PM\Projects\SP1306-57_TH95 North Branch\ACU_Packet\FY 2027 Scoping Submittal\</code>. Close each file in Excel first, because ProjectWise can't check in an open file. Add each one as a <b>new document</b> (drag it in) and don't overwrite older versions.</small></p>
+<table>
+<tr><th>File</th><th>Action</th><th>PW description to type</th></tr>
+<tr><td>1306-57_MSD Scoping Report_2026-12-21.pdf</td><td><span class="tag add">ADD</span></td><td>CAOY 2027 ACU - MSD Scoping Report after PRR, 12/21/26</td></tr>
+<tr><td>LWD &amp; TPCE TH 95 SP 1306-57 MSD#2335 (CAOY 2027) 12-21-26.xlsx</td><td><span class="tag add">ADD</span></td><td>CAOY 2027 ACU - LWD &amp; TPCE (replaces 11-20-26 LWD-IOU), 12/21/26</td></tr>
+<tr><td>InvestCategoriesWorksheet_MetroV1.6L_SP1306-57_20261210_v3.xlsx</td><td><span class="tag add">ADD</span></td><td>CAOY 2027 ACU - Investment Category Worksheet v3 (total $14,197,413)</td></tr>
+<tr><td>SP1306-57_ICW_CHIMES_Output_20261210_v3.pdf</td><td><span class="tag add">ADD</span></td><td>CAOY 2027 ACU - ICW CHIMES Output (signature page)</td></tr>
+<tr><td>Risk_Register for TH 95 SP 1306-57 on 11-20-26.xlsx</td><td><span class="tag have">CHECK</span></td><td>It went in on 11/20 and hasn't changed since, so leave it. If it isn't there, add it with: "CAOY 2027 ACU - Risk Register 11/20/26 (signals threat + pavement opportunity)"</td></tr>
+<tr><td>LWD-IOU &amp; TPCE ... (FY 2027 ACU) 11-20-26.xlsx <small>(already in PW)</small></td><td><span class="tag opt">RELABEL</span></td><td>Keep it for history. Edit its description to start with: <b>SUPERSEDED by 12-21-26 LWD</b> - </td></tr>
+<tr><td>TH95_ACU_ChangeLog_FY2024-FY2027_2026-11-20.xlsx <small>(already in PW)</small></td><td><span class="tag have">LEAVE</span></td><td>No change.</td></tr>
+<tr><td>23P TH MN95 ... Compiled 12-3-26.pdf (Bill's markup)</td><td><span class="tag opt">OPTIONAL</span></td><td>Only add it if you keep review markups. Description: "Bill/Eric review markup 12/3/26 (addressed 12/22)"</td></tr>
+</table>
+
+<h2>3. Don't put these in PW</h2>
+<p><small>These are working aids for you, not packet documents:</small></p>
+<ul>
+<li>TH95_MSD_Update_Guide_CAOY2027_2026-12-21_v7.xlsx, the PRR walkthrough and the response guide</li>
+<li>TH95_1306-57_Project Overview Report - 12_10_2026.pdf (P6 export)</li>
+<li>Investment Category Guidance Percentage Chart (a reference copy)</li>
+<li>LWD ... (FY 2025).xlsx, which is already in the FY 2025 Scoping Submittal folder</li>
+</ul>
+
+<h2>4. Then</h2>
+<ol>
+<li>Make sure every new file is <b>checked in</b> (right-click &rsaquo; Check In), then open one read-only to confirm it opens.</li>
+<li><b>MSD Documents Path</b>, only if the PRR is still open for edits. The 12/21 report lists only the FY 2024 to 2026 paths (old pw8i links) and has no FY 2027 row. Add a row with the folder path above (Bill's checklist item 15). If the PRR is already locked, skip this and leave the email line in step 3 in, so Bill has the path. <small>Confidence: Medium. This is what the printout shows, and I don't know whether your PRR is still editable.</small></li>
+<li>In the email to Bill and Liz, paste this line above "Let me know if anything else needs a look":
+<div class=box id=c2>The packet files are also saved in ProjectWise: pw:\\mndot-pw.bentley.com:mndot-pw-01\Documents\Projects\DM_ROS\095\1306\057\Scoping\Predesign\FY 2027 Scoping Submittal</div>
+<button data-i=2>Copy email line</button></li>
+<li>Send the email.</li>
+<li>After you send it, drop the sent email into Drive <code>_Inbox</code> so I can log it and close to-do #68.</li>
+</ol>
+</main>
+<script>
+document.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('click',async()=>{const el=document.getElementById('c'+b.dataset.i),t=el.textContent,o=b.textContent;
+try{await navigator.clipboard.writeText(t)}catch(e){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy')}
+b.textContent='Copied';b.classList.add('ok');setTimeout(()=>{b.textContent=o;b.classList.remove('ok')},2500)}));
+</script></body></html>
