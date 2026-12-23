@@ -134,11 +134,11 @@ const Q = [
     ask: [["first", "What's the first challenge? What lights up, what do you do, and how do you score?"]] },
   { id: "plan", type: "task", title: "📏 Measure and plan", html: `<div class="big"><b>Measure first, cut second.</b> The holes have to fit the real lights.</div>`, steps: [
     ["dad", "<b>Measure one light.</b> How wide is the part that has to fit in the hole? Type it below in inches.", "Check how it stays put too: a lip, a clip or a screw tab. Measure 3 lights and use the biggest."],
-    ["grandpa", "<b>Tell us about the CNC:</b> the biggest board it can cut, what it cuts, and the kind of file it wants. Answer below."],
+    ["grandpa", "<b>Tell us about the CNC Shark HD4.</b> How far does it really travel, side to side and front to back? What program do you use to make cutting files? Answer below.", "Sharks this size usually travel about 25 × 25 inches. We need at least 21 × 21."],
     ["nash", "<b>Check the strand.</b> We need 90 lights. You already proved a strand has 94, so 4 are spare."],
     ["nellie", "<b>Pick the paint.</b> Which colors make the lights pop? Answer below."],
-    ["all", "<b>Try the board tool</b> at the bottom of this page. Does the board fit Grandpa's machine?"]],
-    ask: [["light", "How wide is one light, in inches?"], ["cnc", "CNC: biggest board, materials, file type?"], ["wood", "Does Grandpa have 1/2-inch plywood, or do we need to buy it?"], ["paint", "Paint colors?"], ["date", "How long do we have in Hull?"]], tool: "board" },
+    ["all", "<b>Try the board tool</b> at the bottom of this page. The wall is cut as <b>4 panels</b>, so it fits the Shark and the car."]],
+    ask: [["light", "How wide is one light, in inches?"], ["cnc", "CNC Shark: real travel, and which program?"], ["wood", "Does Grandpa have 1/2-inch plywood, or do we need to buy it?"], ["paint", "Paint colors?"], ["date", "How long do we have in Hull?"]], tool: "board" },
   { id: "pack", type: "task", title: "🎒 Open the treasure chest", html: `<div class="big">Find each thing and check it off. <b>Missing something?</b> Write it below, and we'll change the plan to fit.</div>`, steps: [
     ["nash", "One <b>94-light strand</b>."],
     ["dad", "The <b>Gledopto light controller</b> and <b>one 24V power brick</b>."],
@@ -155,10 +155,12 @@ const Q = [
   { id: "cut", type: "task", title: "🪵 Test piece, then the big cut", html: `<div class="note warn"><b>Shop rule:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, steps: [
     ["grandpa", "Cut the <b>fit tester</b>: 4 holes, each a little different.", "The file is in the board tool below."],
     ["nash", "Push a light into each hole. <b>Which one is snug but not forced?</b> Write its size below."],
-    ["all", "Put the winning size in the board tool and download the <b>board file</b>."],
-    ["grandpa", "Add the shape the crew voted for, check the size and the tool path, then <b>cut the board</b>.", "Board bigger than the machine? Cut it in halves and join them on the back."],
-    ["nellie", "Sand the front and paint it. <b>Let it dry</b> before any lights go in."],
-    ["guest", "Film the big cut from a safe spot."]],
+    ["all", "Put the winning size in the board tool and download <b>Panel A</b> and <b>Panel B</b>."],
+    ["grandpa", "Cut <b>one Panel A first</b> (5 × 5 holes). Check it with real lights before cutting the other three.", "Put a scrap board underneath, because the holes go all the way through. Keep clamps out of the bit's path, and do a dry run above the wood."],
+    ["grandpa", "Happy with it? Cut 1 more <b>Panel A</b> and 2 of <b>Panel B</b>. The shape the crew voted for can go on a separate frame."],
+    ["nellie", "Sand the fronts and paint them. <b>Let them dry</b> before any lights go in."],
+    ["guest", "Film the big cut from a safe spot."],
+    ["all", "Join the panels on a wood frame: <b>two Panel A's on top, two Panel B's below</b>. Check that holes stay evenly spaced across the seams."]],
     ask: [["hole", "Which hole size won?"]], tool: "board" },
   { id: "mount", type: "task", title: "🔌 90 lights, 90 holes", html: `<div class="big">Snake the strand: row 1 goes one way, row 2 comes back, and so on. There's a lot of extra cable, so everybody gets a job.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
     ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
@@ -286,7 +288,7 @@ const STORY = [
     <div class="chips" style="justify-content:center">${["R", "Y", "G", "B", "."].map((k) => `<button class="${T.ink === k ? "on" : ""}" data-pxink="${k}" style="width:54px;padding:0;background:${PAL[k]}" aria-label="${k === "." ? "off" : "color " + k}"></button>`).join("")}</div>`,
   () => `<h3>🔢 Nash's experiment</h3><div class="big"><b>How many lights are on one strand?</b> Nash didn't trust a guess. He told the controller one number, then one more, and watched the very end of the strand.</div>
     ${guess("count", [["90", "90"], ["94", "94"], ["100", "100"]], "94", "<b>94!</b> Our wall needs 90, so 4 are spare. Nash, show Grandpa how you proved it.", "Close, but Nash proved it's a different number. Try again!")}`,
-  () => `<h3>🕹️ The dream</h3><div class="big">Nash wants a <b>giant Game Boy made of lights</b>. Kyle wants it to <b>make training fun</b>. So we're building both: a wall of 90 lights that shows drawings and runs a target game with high scores.<br><br>It needs a board with <b>90 evenly spaced holes</b>. Grandpa has a CNC machine, and he's a programmer too.</div>`,
+  () => `<h3>🕹️ The dream</h3><div class="big">Nash wants a <b>giant Game Boy made of lights</b>. Kyle wants it to <b>make training fun</b>. So we're building both: a wall of 90 lights that shows drawings and runs a target game with high scores.<br><br>It needs <b>90 evenly spaced holes</b>. Grandpa has a <b>CNC Shark</b>, and he's a programmer too.</div>`,
   () => `<h3>🐍 A puzzle for the programmers</h3><div class="big">The lights are on one long cable, so it <b>snakes</b> back and forth. Light 1 is at the <b>top right</b>, and row 1 runs right to left. <b>Tap the spot where light 11 goes.</b></div>
     <div class="grid" style="max-width:440px;touch-action:manipulation">${Array.from({ length: W * H }, (_, i) => { const n = light(i), won = T.snake === 10, show = n === 1 || won || T.snake === i;
       return `<button data-snake="${i}" aria-label="spot ${i + 1}" style="aspect-ratio:1;padding:0;border-radius:50%;font-size:13px;font-weight:900;color:#000;background:${n === 1 ? "#ffd60a" : won ? (n === 11 ? "#30d158" : `hsl(${n * 4} 90% 62%)`) : T.snake === i ? "#ff6b60" : "#2b3450"}">${show ? n : ""}</button>`; }).join("")}</div>
@@ -301,7 +303,7 @@ function storyH() {
 }
 function crewH() {
   const m = person(me);
-  return `<div class="big">Nash dreamed up a <b>giant Game Boy made of lights</b>. Grandpa has a <b>CNC machine</b> and writes code. Together, this crew builds a wall of <b>90 lights</b> you can draw on, throw at and set records on.<br><br>Open this page on your own phone, or take turns on one screen.</div>
+  return `<div class="big">Nash dreamed up a <b>giant Game Boy made of lights</b>. Grandpa has a <b>CNC Shark</b> and writes code. Together, this crew builds a wall of <b>90 lights</b> you can draw on, throw at and set records on.<br><br>Open this page on your own phone, or take turns on one screen.</div>
   <h3 id="pickme">Who are you?</h3><div class="chips">${people().map((p) => `<button class="${p.id === me ? "on" : ""}" data-me="${esc(p.id)}">${esc(p.e)} ${esc(p.name)}</button>`).join("")}</div>
   <h3>Add a guest</h3><div class="chips">${QUICK.filter((g) => !person(g[0])).map((g) => `<button data-quick="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}</div>
   <div class="two" style="grid-template-columns:1fr auto;margin-top:10px"><input id="gname" maxlength="16" placeholder="Someone else? First name" autocomplete="off"><button class="go alt" style="margin:0;padding:0 20px;width:auto;min-height:54px" data-addguest>Add</button></div>
@@ -357,20 +359,22 @@ function wireDraw() {
 }
 
 // ---------- board file maker (inches) ----------
-const B = Object.assign({ d: "", s: "4", m: "2" }, JSON.parse(localStorage["wq.board"] || "{}"));
+const TRAVEL = 25;   // CNC Shark HD4, inches; Grandpa to confirm
+const B = Object.assign({ d: "", s: "4" }, JSON.parse(localStorage["wq.board"] || "{}"));
 function boardH() {
-  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. It makes the holes and the outside edge; Grandpa adds the fancy shape and checks everything before cutting.</p>
+  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. The wall is 4 panels that join into one. These files have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
   <div class="two"><div><label for="bd">Hole width</label><input id="bd" inputmode="decimal" placeholder="Measure first" value="${esc(B.d)}"></div><div><label for="bs">Hole to hole</label><input id="bs" inputmode="decimal" value="${esc(B.s)}"></div></div>
-  <label for="bm">Outer hole center to board edge</label><input id="bm" inputmode="decimal" value="${esc(B.m)}"><div class="note" id="bout"></div>
-  <div class="two"><button class="go alt" data-file="test-dxf">Fit tester DXF</button><button class="go alt" data-file="board-dxf">Board DXF</button><button class="go alt" style="margin-top:0" data-file="test-svg">Fit tester SVG</button><button class="go alt" style="margin-top:0" data-file="board-svg">Board SVG</button></div></div>`;
+  <div class="note" id="bout"></div>
+  ${[["test", "Fit tester (cut 1)"], ["a", "Panel A, 5 × 5 holes (cut 2)"], ["b", "Panel B, 5 × 4 holes (cut 2)"]].map(([k, l]) => `<label>${l}</label><div class="two"><button class="go alt" style="margin:0" data-file="${k}-dxf">DXF</button><button class="go alt" style="margin:0" data-file="${k}-svg">SVG</button></div>`).join("")}</div>`;
 }
 function shape(kind) {
-  const d = parseFloat(B.d), s = parseFloat(B.s), m = parseFloat(B.m), holes = [];
+  const d = parseFloat(B.d), s = parseFloat(B.s), m = s / 2, holes = [];   // half a space at each edge keeps the spacing even across the seams
   if (!(d > 0.05 && d < 6)) return null;
   if (kind === "test") { const g = Math.max(1, d * 1.6); [-1 / 32, 0, 1 / 32, 1 / 16].forEach((k, i) => holes.push({ x: g * (i + 0.75), y: g * 0.75, d: d + k })); return { w: g * 4.5, h: g * 1.5, holes }; }
-  if (!(s > d && m > d / 2)) return null;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) holes.push({ x: m + x * s, y: m + y * s, d });
-  return { w: (W - 1) * s + 2 * m, h: (H - 1) * s + 2 * m, holes };
+  if (!(s > d)) return null;
+  const nx = 5, ny = kind === "a" ? 5 : 4;
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) holes.push({ x: m + x * s, y: m + y * s, d });
+  return { w: nx * s, h: ny * s, holes };
 }
 const f4 = (n) => (+n).toFixed(4);
 function dxf(p) {
@@ -382,17 +386,17 @@ function dxf(p) {
 const svg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" width="${f4(p.w)}in" height="${f4(p.h)}in" viewBox="0 0 ${f4(p.w)} ${f4(p.h)}"><g fill="none" stroke="#000" stroke-width="0.01"><rect width="${f4(p.w)}" height="${f4(p.h)}"/>${p.holes.map((h) => `<circle cx="${f4(h.x)}" cy="${f4(h.y)}" r="${f4(h.d / 2)}"/>`).join("")}</g></svg>`;
 function wireBoard() {
   const show = () => {
-    B.d = $("bd").value; B.s = $("bs").value; B.m = $("bm").value; localStorage["wq.board"] = JSON.stringify(B);
-    const p = shape("board"), t = shape("test");
-    $("bout").innerHTML = p ? `Board: <b>${+p.w.toFixed(2)} × ${+p.h.toFixed(2)} in</b>, 90 holes, each ${+parseFloat(B.d).toFixed(4)} in wide.<br>Fit tester holes, left to right: ${t.holes.map((h) => h.d.toFixed(3)).join(", ")} in.` : "Type the hole width to make the files. The holes have to fit inside the spacing and the edge.";
+    B.d = $("bd").value; B.s = $("bs").value; localStorage["wq.board"] = JSON.stringify(B);
+    const p = shape("a"), q = shape("b"), t = shape("test"), n = (x) => +x.toFixed(2);
+    $("bout").innerHTML = p ? `Panel A: <b>${n(p.w)} × ${n(p.h)} in</b>. Panel B: <b>${n(q.w)} × ${n(q.h)} in</b>. Whole wall: <b>${n(p.w * 2)} × ${n(p.h + q.h)} in</b>, 90 holes.${p.w > TRAVEL - 2 ? "<br><b>⚠️ Panel A may be too big for the Shark. Use a smaller spacing.</b>" : ""}<br>Fit tester holes, left to right: ${t.holes.map((h) => h.d.toFixed(3)).join(", ")} in.` : "Type the hole width to make the files. The holes have to be smaller than the spacing.";
     document.querySelectorAll("[data-file]").forEach((b) => { b.disabled = !shape(b.dataset.file.split("-")[0]); });
   };
-  ["bd", "bs", "bm"].forEach((i) => { $(i).oninput = show; }); show();
+  ["bd", "bs"].forEach((i) => { $(i).oninput = show; }); show();
 }
 function download(k) {
   const [what, ext] = k.split("-"), p = shape(what); if (!p) return;
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ext === "dxf" ? dxf(p) : svg(p)], { type: ext === "dxf" ? "application/dxf" : "image/svg+xml" }));
-  a.download = `light-wall-${what === "test" ? "fit-tester" : "board"}.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  a.download = `light-wall-${what === "test" ? "fit-tester" : "panel-" + what}.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 // ---------- scoreboard ----------
