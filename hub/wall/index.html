@@ -117,6 +117,7 @@ const W = 10, H = 9;
 
 // ---------- the chapters. step = [who leads, text, small text] ----------
 const Q = [
+  { id: "story", type: "story", title: "📖 The story so far" },
   { id: "crew", type: "crew", title: "👋 Meet the crew" },
   { id: "look", type: "fork", title: "🪚 What does the wall look like?", sub: "The 90 lights stay the same. This decides what shape Grandpa cuts around them.", opts: [
     { k: "gameboy", e: "🕹️", t: "Giant Game Boy", d: "A screen up top, with a big D-pad and buttons carved below. Nash's first idea.", m: [5, 3, 4, 3] },
@@ -125,26 +126,27 @@ const Q = [
     { k: "plain", e: "⬛", t: "Clean black panel", d: "A simple board, painted black so the lights pop. Quickest to cut. Add a frame later.", m: [3, 4, 5, 5] }],
     ask: [["carve", "What should Grandpa carve into the front? A name, a logo, a joke?"]] },
   { id: "draw", type: "draw", title: "🎨 Draw a picture for the wall" },
-  { id: "hit", type: "fork", title: "🎯 How does the wall know you hit it?", sub: "Vote before the trip, so there's time to order parts.", opts: [
+  { id: "hit", type: "fork", title: "🎯 How does the wall know you hit it?", sub: "The scorekeeper needs no parts, so you can play right away. The others need parts we'd have to buy.", opts: [
     { k: "score", e: "📣", t: "A scorekeeper taps", d: "One person presses Enter for every hit. No parts, so it works on day one.", m: [3, 4, 5, 5] },
     { k: "hits", e: "🏀", t: "Hit sensors behind the board", d: "Small vibration sensors behind each zone, so the Pi feels the ball. A good wiring and coding project for Grandpa and Nash.", m: [5, 5, 4, 3] },
     { k: "stomp", e: "👣", t: "Stomp pads on the floor", d: "Footwork: stomp the pad that matches the lit color. We already have starter code.", m: [4, 4, 4, 4] },
     { k: "camera", e: "📷", t: "A camera watches the ball", d: "The Pi sees where the ball lands. This is the hardest code of the four.", m: [5, 5, 3, 2] }],
     ask: [["first", "What's the first challenge? What lights up, what do you do, and how do you score?"]] },
-  { id: "plan", type: "task", title: "📏 Measure and plan", html: `<div class="big">Do this <b>before the trip</b>. Grandpa can fill in his part from Iowa.</div>`, steps: [
+  { id: "plan", type: "task", title: "📏 Measure and plan", html: `<div class="big"><b>Measure first, cut second.</b> The holes have to fit the real lights.</div>`, steps: [
     ["dad", "<b>Measure one light.</b> How wide is the part that has to fit in the hole? Type it below in inches.", "Check how it stays put too: a lip, a clip or a screw tab. Measure 3 lights and use the biggest."],
     ["grandpa", "<b>Tell us about the CNC:</b> the biggest board it can cut, what it cuts, and the kind of file it wants. Answer below."],
     ["nash", "<b>Check the strand.</b> We need 90 lights. You already proved a strand has 94, so 4 are spare."],
     ["nellie", "<b>Pick the paint.</b> Which colors make the lights pop? Answer below."],
     ["all", "<b>Try the board tool</b> at the bottom of this page. Does the board fit Grandpa's machine?"]],
-    ask: [["light", "How wide is one light, in inches?"], ["cnc", "CNC: biggest board, materials, file type?"], ["wood", "Does Grandpa have 1/2-inch plywood, or do we bring it?"], ["paint", "Paint colors?"], ["date", "When are we going?"]], tool: "board" },
-  { id: "pack", type: "task", title: "🎒 Pack the treasure chest", steps: [
-    ["all", "<b>Test at home first:</b> plug everything in and show one picture. Then pack it.", "If it works at home but not in Hull, the WiFi is the first thing to check."],
-    ["nash", "One <b>94-light strand</b>, coiled and tied."],
+    ask: [["light", "How wide is one light, in inches?"], ["cnc", "CNC: biggest board, materials, file type?"], ["wood", "Does Grandpa have 1/2-inch plywood, or do we need to buy it?"], ["paint", "Paint colors?"], ["date", "How long do we have in Hull?"]], tool: "board" },
+  { id: "pack", type: "task", title: "🎒 Open the treasure chest", html: `<div class="big">Find each thing and check it off. <b>Missing something?</b> Write it below, and we'll change the plan to fit.</div>`, steps: [
+    ["nash", "One <b>94-light strand</b>."],
     ["dad", "The <b>Gledopto light controller</b> and <b>one 24V power brick</b>."],
     ["nash", "The <b>Pi with its touchscreen</b>, and the Pi's own power supply."],
     ["nellie", "Paint, tape and velcro ties."],
-    ["dad", "Keyboard, mouse, extension cord, Wagos, wire, and the micro-HDMI cable for Grandpa's TV."]] },
+    ["dad", "Keyboard, mouse, extension cord, Wagos and wire."],
+    ["grandpa", "Eye and ear protection for everyone who'll be in the shop."]],
+    ask: [["missing", "What are we missing?"]] },
   { id: "wifi", type: "task", title: "📶 Get online at Grandpa's", html: `<div class="big">The lights only know <b>our</b> WiFi. Teach them Grandpa's, and the code finds the lights by itself.</div>`, steps: [
     ["nash", "<b>Pi:</b> on its touchscreen, tap <b>Desktop</b>, then the WiFi icon at the top right. Pick Grandpa's WiFi and type the password."],
     ["dad", "<b>Lights:</b> plug them in and wait a minute. On a phone, look for a WiFi called <b>WLED-AP</b> and join it.", "The usual password is <code>wled1234</code>."],
@@ -227,7 +229,7 @@ function addGuest(id, name, e) { const n = people().length - CORE.length; put("w
 function setMe(id) { me = id; localStorage["wq.me"] = id; draft = null; render(); }
 function need() {
   if (person(me)) return true;
-  at = 0; screen = null; render(); $("pickme").textContent = "👇 First, tap who you are";
+  at = 1; screen = null; render(); $("pickme").textContent = "👇 First, tap who you are";
   return false;
 }
 
@@ -239,6 +241,7 @@ const stepOk = (q, n) => !!(get(`wq|s|${q.id}|${n}`) || {}).done;
 const lockOf = (q) => { const l = get("wq|lock|" + q.id); return l && l.pick ? l : null; };
 const jobs = (id) => (get("wq|job|" + id) || {}).jobs || [];
 function done(q) {
+  if (q.type === "story") return !!localStorage["wq.story"];
   if (q.type === "crew") return people().filter((p) => jobs(p.id).length).length >= 2;
   if (q.type === "fork") return !!lockOf(q);
   if (q.type === "draw") return rows("wq|pic|").length >= 2;
@@ -248,12 +251,12 @@ function done(q) {
 
 // ---------- the page ----------
 let draft = null, ink = "Y", screen = null, painting = false;
-function soft() { const a = document.activeElement; if (painting || (a && /INPUT|TEXTAREA/.test(a.tagName))) return drawTop(); render(); }
+function soft() { const a = document.activeElement; if (painting || document.querySelector("details[open]") || (a && /INPUT|TEXTAREA/.test(a.tagName))) return drawTop(); render(); }
 function drawTop() {
   const c = $("crew"), x = c.scrollLeft;
-  c.innerHTML = people().map((p) => `<button class="who ${p.id === me ? "on" : ""}" style="--c:${col(p.c)}" data-me="${esc(p.id)}">${av(p)}${esc(p.name)}</button>`).join("") + `<button class="who" style="padding-left:14px" data-goto="0">➕ Guest</button>`;
-  c.scrollLeft = x;
-  $("map").innerHTML = all().map((q, i) => `<button class="${done(q) ? "done" : ""} ${i === at ? "now" : ""}" data-goto="${i}" aria-label="Chapter ${i + 1}">${done(q) ? "✓" : i + 1}</button>`).join("");
+  c.innerHTML = people().map((p) => `<button class="who ${p.id === me ? "on" : ""}" style="--c:${col(p.c)}" data-me="${esc(p.id)}">${av(p)}${esc(p.name)}</button>`).join("") + `<button class="who" style="padding-left:14px" data-goto="1">➕ Guest</button>`;
+  c.scrollLeft = x; c.style.display = all()[at] && all()[at].type === "story" ? "none" : "";
+  $("map").innerHTML = all().map((q, i) => `<button class="${done(q) ? "done" : ""} ${i === at ? "now" : ""}" data-goto="${i}" aria-label="${i ? "Chapter " + i : "The story so far"}">${!i ? "📖" : done(q) ? "✓" : i}</button>`).join("");
 }
 function render() {
   const L = all();
@@ -261,14 +264,40 @@ function render() {
   at = Math.min(at, L.length - 1);
   const q = L[at], fresh = screen !== q.id, y = scrollY;
   drawTop();
-  let h = `<div class="${fresh ? "scr" : ""}"><div class="kicker">Chapter ${at + 1} of ${L.length}</div><h2>${q.title}</h2>`;
-  h += { crew: crewH, fork: forkH, draw: drawH, champ: champH, task: taskH }[q.type](q) + asksH(q) + (q.tool === "board" ? boardH() : "");
-  h += at < L.length - 1 ? `<button class="go" data-goto="${at + 1}">Next chapter →</button>` : `<div class="note">🔮 That's the last chapter for now. Claude can add more once the wall works.</div>`;
+  let h = `<div class="${fresh ? "scr" : ""}"><div class="kicker">${at ? `Chapter ${at} of ${L.length - 1}` : "Start here"}</div><h2>${q.title}</h2>`;
+  h += { story: storyH, crew: crewH, fork: forkH, draw: drawH, champ: champH, task: taskH }[q.type](q) + asksH(q) + (q.tool === "board" ? boardH() : "");
+  h += q.type === "story" ? "" : at < L.length - 1 ? `<button class="go" data-goto="${at + 1}">Next chapter →</button>` : `<div class="note">🔮 That's the last chapter for now. Claude can add more once the wall works.</div>`;
   $("stage").innerHTML = h + "</div>"; screen = q.id; scrollTo(0, fresh ? 0 : y);
   if (q.type === "draw") wireDraw();
   if (q.tool === "board") wireBoard();
   $("fbList").innerHTML = rows("wq|fb|").slice(-4).map((k) => { const p = person(R[k].by), a = get(k.replace("|fb|", "|fbr|"));
     return `<div class="ans" style="--c:${p ? col(p.c) : "#fff"}"><b>${esc(p ? p.name : "Crew")}:</b> ${esc(R[k].text)}${a ? `<br>🤖 ${esc(a.text)}` : ""}</div>`; }).join("");
+}
+// ---------- the story so far: tap-through cards (Kyle 2026-12-23, to introduce Grandpa and guests) ----------
+const T = { n: 0, red: "", count: "", snake: -1, px: [...(".Y.Y." + ".Y.Y." + "....." + "Y...Y" + ".YYY.")], ink: "Y" };
+const guess = (key, opts, right, yes, no) => `<div class="chips">${opts.map(([k, l]) => `<button class="${T[key] === k ? "on" : ""}" data-guess="${key}:${k}">${l}</button>`).join("")}</div>${T[key] ? `<div class="note">${T[key] === right ? "✅ " + yes : "🤔 " + no}</div>` : ""}`;
+const light = (i) => { const y = Math.floor(i / W), x = i % W; return y * W + (y % 2 ? x : W - 1 - x) + 1; };   // which light sits in this spot, front view
+const STORY = [
+  () => `<h3>🏠 The Home Hub</h3><div class="big">Kyle's family has a <b>43-inch touchscreen</b> in the kitchen that runs their own software: the calendar, chores that earn stars, basketball training, timers and games.<br><br>Kyle decides what to build, the family votes on ideas, and <b>Claude</b>, an AI, writes most of the code.</div>`,
+  () => `<h3>🕵️ The case of the broken lights</h3><div class="big">Kyle bought long strands of outdoor lights where <b>every light can be its own color</b>. Then the controller died. It took real detective work to get the old strand running on a different one.<br><br>When it finally worked, something was off. <b>They told the lights to turn red. What color came out?</b></div>
+    ${guess("red", [["r", "🔴 Red"], ["g", "🟢 Green"], ["b", "🔵 Blue"]], "b", "<b>Blue!</b> A color is sent as three numbers, and these lights read them in a different order. Change the order and red is red.", "Not that one. Guess again!")}`,
+  () => `<h3>🖼️ Nash's first screen</h3><div class="big">A <b>Raspberry Pi</b>, a tiny computer, now controls the lights. Nash and Kyle laid 25 of them in a 5 × 5 grid and made a mini screen. Nash drew a red car on it and found a couple of bugs.<br><br><b>Tap the lights to draw.</b></div>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr);max-width:270px;touch-action:manipulation">${T.px.map((c, i) => `<button data-px="${i}" aria-label="light ${i + 1}" style="aspect-ratio:1;padding:0;border-radius:50%;background:${PAL[c]}"></button>`).join("")}</div>
+    <div class="chips" style="justify-content:center">${["R", "Y", "G", "B", "."].map((k) => `<button class="${T.ink === k ? "on" : ""}" data-pxink="${k}" style="width:54px;padding:0;background:${PAL[k]}" aria-label="${k === "." ? "off" : "color " + k}"></button>`).join("")}</div>`,
+  () => `<h3>🔢 Nash's experiment</h3><div class="big"><b>How many lights are on one strand?</b> Nash didn't trust a guess. He told the controller one number, then one more, and watched the very end of the strand.</div>
+    ${guess("count", [["90", "90"], ["94", "94"], ["100", "100"]], "94", "<b>94!</b> Our wall needs 90, so 4 are spare. Nash, show Grandpa how you proved it.", "Close, but Nash proved it's a different number. Try again!")}`,
+  () => `<h3>🕹️ The dream</h3><div class="big">Nash wants a <b>giant Game Boy made of lights</b>. Kyle wants it to <b>make training fun</b>. So we're building both: a wall of 90 lights that shows drawings and runs a target game with high scores.<br><br>It needs a board with <b>90 evenly spaced holes</b>. Grandpa has a CNC machine, and he's a programmer too.</div>`,
+  () => `<h3>🐍 A puzzle for the programmers</h3><div class="big">The lights are on one long cable, so it <b>snakes</b> back and forth. Light 1 is at the <b>top right</b>, and row 1 runs right to left. <b>Tap the spot where light 11 goes.</b></div>
+    <div class="grid" style="max-width:440px;touch-action:manipulation">${Array.from({ length: W * H }, (_, i) => { const n = light(i), won = T.snake === 10, show = n === 1 || won || T.snake === i;
+      return `<button data-snake="${i}" aria-label="spot ${i + 1}" style="aspect-ratio:1;padding:0;border-radius:50%;font-size:13px;font-weight:900;color:#000;background:${n === 1 ? "#ffd60a" : won ? (n === 11 ? "#30d158" : `hsl(${n * 4} 90% 62%)`) : T.snake === i ? "#ff6b60" : "#2b3450"}">${show ? n : ""}</button>`; }).join("")}</div>
+    ${T.snake === 10 ? `<div class="note">✅ <b>Got it!</b> Row 2 starts right below where row 1 ended. The code does this for all 90 lights.</div>` : T.snake >= 0 ? `<div class="note">🤔 That spot is light ${light(T.snake)}. Follow the cable: where does it go after light 10?</div>` : ""}
+    <details class="card"><summary style="font-weight:800;font-size:18px;min-height:32px">💻 How it all works</summary><p class="dim" style="font-size:17px"><b>Lights:</b> the Pi sends JSON over HTTP to a small WiFi controller running WLED, which is open source.<br><br><b>This website:</b> plain HTML and JavaScript, with a hosted Postgres database (Supabase).<br><br><b>The wall:</b> one Python file, <a style="color:#9fe7ff" href="wall.py">wall.py</a>. So far it has only run on simulated lights, so this crew may find its first real bug.</p></details>`
+];
+function storyH() {
+  const last = T.n === STORY.length - 1;
+  return STORY[T.n]() + `<div style="display:flex;gap:8px;justify-content:center;margin-top:16px">${STORY.map((_, i) => `<span style="width:12px;height:12px;border-radius:50%;background:${i === T.n ? "#ffd60a" : "#ffffff33"}"></span>`).join("")}</div>
+  <div class="two" style="grid-template-columns:auto 1fr">${T.n ? `<button class="go alt" style="min-height:72px;width:auto;padding:0 22px" data-story="-1">‹ Back</button>` : "<span></span>"}<button class="go" data-story="1">${last ? "Join the crew 👋" : "Next →"}</button></div>
+  ${last ? "" : `<button class="go alt" data-story="skip">Skip the story</button>`}`;
 }
 function crewH() {
   const m = person(me);
@@ -381,6 +410,14 @@ document.addEventListener("click", (e) => {
   const d = t.dataset, q = all()[at];
   if (d.me) return setMe(d.me);
   if (d.goto !== undefined) { at = +d.goto; screen = null; return render(); }
+  if (d.story) {
+    if (d.story === "skip" || T.n + +d.story >= STORY.length) { localStorage["wq.story"] = "1"; T.n = 0; at = 1; } else T.n += +d.story;
+    screen = null; return render();
+  }
+  if (d.guess) { const [k, v] = d.guess.split(":"); T[k] = v; return render(); }
+  if (d.pxink) { T.ink = d.pxink; return render(); }
+  if (d.px) { T.px[+d.px] = T.px[+d.px] === T.ink ? "." : T.ink; return render(); }
+  if (d.snake) { T.snake = +d.snake; return render(); }
   if (d.quick) return addGuest(...QUICK.find((x) => x[0] === d.quick));
   if ("addguest" in d) {
     const n = $("gname").value.trim().slice(0, 16); if (!n) return $("gname").focus();
