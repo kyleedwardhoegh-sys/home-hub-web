@@ -63,7 +63,7 @@
   .ccx.touch>*{flex:none}.ccx.touch .ccx-hint{display:none}
   .ccx.touch .ccx-done{display:block;position:fixed;z-index:1;top:calc(env(safe-area-inset-top) + 14px);right:16px;height:48px;padding:0 22px;border:0;border-radius:24px;
     background:#fff;color:#111;font:700 18px system-ui,-apple-system,sans-serif}
-  @media (max-width:600px){.ccx.touch .ccx-panel{gap:12px}.ccx.touch .ccx-tile{height:112px;border-radius:24px;font-size:14px}}`;
+  @media (max-width: 600px), (max-height: 500px) {.ccx.touch .ccx-panel{gap:12px}.ccx.touch .ccx-tile{height:112px;border-radius:24px;font-size:14px}}`;
   let el = null;
   const ownOpen = () => !!(el && !el.hidden);
   function build() {
@@ -102,7 +102,7 @@
     st.textContent = `.mn-btn{position:fixed;right:14px;z-index:24;height:52px;padding:0 18px;border-radius:26px;border:1px solid rgba(255,255,255,.22);background:rgba(30,30,44,.82);
       -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:700 18px system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 20px #0006;touch-action:manipulation}
       .mn-btn.hubpg{bottom:calc(env(safe-area-inset-bottom) + 10px)}.mn-btn.page{right:10px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:29;width:54px;min-width:0;height:54px;min-height:0;padding:0;font-size:26px}.mn-btn:active{transform:scale(.94)}
-      @media (max-width:600px){body:not(.hub-app) .mn-btn.hubpg{display:none}.kt-tab,.tm-tab:not(.run):not(.done){display:none!important}}`;
+      @media (max-width: 600px), (max-height: 500px) {body:not(.hub-app) .mn-btn.hubpg{display:none}.kt-tab,.tm-tab:not(.run):not(.done){display:none!important}}`;
     document.head.appendChild(st);
     const b = document.createElement("button"); b.className = "mn-btn " + (window.HubCCInHub ? "hubpg" : "page"); b.textContent = window.HubCCInHub ? "☰ Menu" : "☰"; b.setAttribute("aria-label", "Menu");
     b.addEventListener("click", (e) => { e.stopPropagation(); if (canOpen()) open(); });

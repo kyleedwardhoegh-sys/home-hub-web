@@ -6,16 +6,18 @@
 import os, shutil, subprocess, time, tkinter as tk
 from tkinter import messagebox
 
-VERSION = "2026-12-20b"
+VERSION = "2026-12-23"
 SITE = "https://home-hub-web-hoegh-home.vercel.app"
 LIGHTS_CMD = "wget -qO- home-hub-web-hoegh-home.vercel.app/auto.py | python3"
 BROWSER = shutil.which("chromium-browser") or shutil.which("chromium") or "x-www-browser"
 TERMINAL = shutil.which("lxterminal") or shutil.which("x-terminal-emulator") or "lxterminal"
 
+ZOOM = []  # filled in by main() on the 10.1" touchscreen
+
 
 def web(url):
     # --app = its own window with a close X (touch-friendly way back to this menu), no address bar.
-    subprocess.Popen([BROWSER, "--app=" + url, "--start-maximized", "--no-first-run", "--password-store=basic",
+    subprocess.Popen([BROWSER, "--app=" + url, *ZOOM, "--start-maximized", "--no-first-run", "--password-store=basic",
                       "--disable-features=Translate", "--overscroll-history-navigation=0"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -49,6 +51,9 @@ def main():
     except tk.TclError:
         root.geometry("720x1280")
     W, H = root.winfo_screenwidth(), root.winfo_screenheight()
+    if (W, H) in ((1200, 1920), (1920, 1200)):
+        # 224 pixels per inch: at 100% the hub's buttons are half the size they are in the kitchen (2026-12-23).
+        ZOOM.append("--force-device-scale-factor=1.65")
     big = max(22, min(W, H) // 18)
 
     top = tk.Frame(root, bg="#0b0d12")

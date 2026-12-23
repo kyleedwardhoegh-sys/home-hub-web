@@ -192,7 +192,7 @@ body:not(.kiosk) .kiosk-only { display: none; }
 .toast.show { transform: translate(-50%, 0); }
 
 /* phones */
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) {
   main { padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 70px); gap: 10px; overflow-y: auto; touch-action: pan-y; }
   .cal { flex: none; height: 78vh; } .cal-head { flex-wrap: wrap; } .cal-title small { font-size: 13px; }
   main > * { flex-shrink: 0; } main { padding-bottom: calc(env(safe-area-inset-bottom) + 130px); }
@@ -215,7 +215,7 @@ body:not(.kiosk) .kiosk-only { display: none; }
   .toast { top: calc(env(safe-area-inset-top) + 14px); font-size: 17px; }
 }
 
-@media (min-width: 601px) { .app-menu { display: none; } }   /* iPads use the floating Menu button */
+@media (min-width: 601px) and (min-height: 501px) { .app-menu { display: none; } }   /* iPads use the floating Menu button */
 /* Control Center off the kitchen screen: opened by the Menu button (cc-link.js), scrolls, closes with Done (2026-12-23) */
 .cc-done { display: none; }
 body:not(.kiosk) .cc { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; align-items: center;
@@ -224,7 +224,7 @@ body:not(.kiosk) .cc > * { flex: none; }
 body:not(.kiosk) .cc-done { display: block; position: fixed; z-index: 1; top: calc(env(safe-area-inset-top) + 14px); right: 16px; height: 48px; padding: 0 22px;
   border-radius: 24px; background: #fff; color: #111; font-size: 18px; font-weight: 700; }
 body:not(.kiosk) .cc-hint { display: none; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) {
   body:not(.kiosk) .cc-panel { gap: 12px; } body:not(.kiosk) .cc-tile { height: 112px; border-radius: 24px; font-size: 14px; } body:not(.kiosk) .cc-tile span { font-size: 36px; }
 }
 
@@ -247,3 +247,11 @@ body:not(.kiosk) .cc-hint { display: none; }
 #sheet-ev .detail-band { width: 140px; height: 10px; }
 #sheet-ev .sheet-row { grid-template-columns: 1fr; position: sticky; bottom: 0; }
 #sheet-ev #ev-close { height: 80px; font-size: 26px; }
+
+/* Sideways phone: the calendar keeps a usable height and the page scrolls (2026-12-23) */
+@media (max-height: 500px) { .cal { height: 460px; } }
+
+/* Inside Stars and Training the side tabs tuck into the page margin; at full size they sat on the chore icons and drill
+   videos, on the kitchen screen too (2026-12-23). A running timer still shows its time. */
+body.hub-app .kt-tab, body.hub-app .tm-tab:not(.run):not(.done) { width: 25px; min-width: 25px; padding: 0; justify-content: center; font-size: 17px; border-radius: 0 14px 14px 0; }
+body.hub-app .kt-tab span { font-size: 17px; }

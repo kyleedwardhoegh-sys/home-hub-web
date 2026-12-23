@@ -107,7 +107,7 @@
 .kx-conf { position: fixed; z-index: 69; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: kxconf 1.4s cubic-bezier(.15, .6, .3, 1) forwards; }
 @keyframes kxconf { to { transform: translate(var(--dx), calc(var(--dy) + 260px)) rotate(var(--r)); opacity: 0; } }
 
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) {
   .kx-in { padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 70px); gap: 10px; }
   .kx-head { min-height: 0; } .kx-hello small { font-size: 20px; } .kx-hello b { font-size: 30px; } .kx-hello span { font-size: 15px; }
   .kx-big > b { font-size: 44px; } .kx-big.sm b { font-size: 26px; } .kx-big.sm { gap: 10px; }
@@ -151,7 +151,7 @@
 .kx-colshop span { font-size: 30px; } .kx-colshop em { font-style: normal; font-size: 15px; padding: 3px 9px; border-radius: 10px; background: #00000033; }
 .kx-colshop:active { transform: scale(.96); }
 .kx-bar.one { grid-template-columns: 1fr; } .kx-bar.one .kx-say { justify-content: center; min-height: 92px; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) {
   .kx-board { gap: 8px; } .kx-col { border-radius: 20px; }
   .kx-colhead { padding: 10px; gap: 8px; } .kx-colhead i { width: 36px; height: 36px; font-size: 13px; } .kx-colhead b { font-size: 18px; } .kx-colhead small { font-size: 12px; }
   .kx-count { font-size: 14px; padding: 4px 8px; } .kx-count.all { font-size: 12px; }
@@ -247,3 +247,13 @@
 .kv-mic { grid-column: 1; justify-self: start; margin-top: 8px; padding: 10px 16px; border-radius: 18px; background: #7a4fd6; color: #fff; text-decoration: none; font-size: 17px; font-weight: 700; }
 .kv-val { position: absolute; top: 8px; left: 10px; text-decoration: none; font-size: 15px; font-weight: 800; color: #ffd60a; background: #00000055; padding: 2px 8px; border-radius: 10px; }
 .kx-elf { text-decoration: none; color: inherit; background: linear-gradient(160deg, #1f5a3a, #12331f) !important; border: 2px solid #ffd60a88 !important; }
+
+/* Phones: the whole screen scrolls. Before, each kid's list was the only scroller and had no height left, so chores,
+   Check in and the shop could not be reached on an iPhone (2026-12-23). */
+@media (max-width: 600px), (max-height: 500px) {
+  .kx-in { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .kx-in > * { flex: none; }
+  .kx-board { min-height: auto; align-items: start; }
+  .kx-col { min-height: auto; } .kx-list, .kx-in .tx-list { flex: none; min-height: auto; overflow: visible; }
+  .kx-road { flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 10px; } .kx-road svg { flex: none; width: 100%; } .kx-road span { width: auto; }
+}

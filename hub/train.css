@@ -66,10 +66,15 @@
 .tx-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #000; }
 .tx-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) {
   .tx-track { min-height: 60px; padding: 0 8px; gap: 4px; } .tx-track span { font-size: 20px; } .tx-track b { font-size: 13px; } .tx-track em { font-size: 11px; padding: 2px 5px; }
   .tx-thumb { width: 112px; height: 63px; } .tx-name b { font-size: 17px; } .tx-name p { font-size: 14px; }
   .tx-set { min-width: 96px; min-height: 54px; } .tx-set i { width: 34px; height: 34px; } .tx-set span { font-size: 14px; }
   .tx-tools .kx-say { min-height: 64px; } .tx-clock b { font-size: 84px; }
   .tx-game b { font-size: 15px; } .tx-game span { font-size: 13px; }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .tx-tracks { grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .tx-track { flex-wrap: wrap; justify-content: center; text-align: center; padding: 6px 4px; } .tx-track b { flex: none; }
 }

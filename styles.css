@@ -47,7 +47,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kiosk .nav-kids { margin-left: 0; padding-left: 0; border-left: 0; }
 .nav-kid { min-width: 96px; }
 .nav-kid[aria-current="page"] { background: #fff; color: var(--ink); }
-@media (max-width: 520px) { .nav-btn { padding: 0 12px; } .nav-kid { min-width: 0; } .nav-kids { margin-left: 2px; padding-left: 6px; } }
+@media (max-width: 520px) { .nav-btn { padding: 0 12px; } .nav-kid { min-width: 0; } .nav-kids { margin-left: 2px; padding-left: 6px; } #nav-fs { display: none; } .app-nav { gap: 6px; overflow-x: auto; } .app-nav > * { flex-shrink: 0; } }
 .track-tabs { top: 64px !important; }
 /* Kitchen kiosk: native corner pills handle navigation (Back top-right, Home bottom-left,
    Exit bottom-right), so hide this bar and keep content clear of those corners. */

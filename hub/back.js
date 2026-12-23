@@ -73,7 +73,7 @@
   .bk-toast{position:fixed;left:14px;bottom:84px;z-index:24;padding:10px 16px;border-radius:16px;background:rgba(30,30,44,.9);color:#fff;font:700 20px system-ui;
     opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none}.bk-toast.show{opacity:1;transform:none}
   /* iPhone (2026-12-23): Back covered the dock, so it shows only inside an app or the timer, clear of the iPhone's home bar */
-  @media (max-width:600px){.bk-btn{bottom:calc(env(safe-area-inset-bottom) + 10px);height:52px;min-width:0;padding:0 18px 0 12px;font-size:18px}.bk-btn b{font-size:30px}
+  @media (max-width: 600px), (max-height: 500px) {.bk-btn{bottom:calc(env(safe-area-inset-bottom) + 10px);height:52px;min-width:0;padding:0 18px 0 12px;font-size:18px}.bk-btn b{font-size:30px}
     body:not(.hub-app) .bk-btn{display:none}}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const btn = document.createElement("button"); btn.className = "bk-btn"; btn.setAttribute("aria-label", "Back"); btn.innerHTML = "<b>‹</b>Back";
