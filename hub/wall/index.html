@@ -157,7 +157,7 @@ const Q = [
   { id: "hit", type: "fork", when: "Wednesday · decide first", title: "🎯 How does the wall feel a hit?", sub: "This changes how the panels are mounted, so let's pick before cutting. Whatever you choose, a scorekeeper can tap for hits until it's built.", opts: [
     { k: "hits", e: "🥁", t: "One thump sensor per panel", d: "A cheap sensor on the back of each panel feels the ball. It knows WHICH panel you hit, not the exact spot. Panels need a small gap and soft mounts.", m: [5, 5, 4, 4] },
     { k: "camera", e: "📷", t: "A camera watches the ball", d: "Can see the exact spot, so small targets work. It's the hardest code, and lighting and fast throws make it tricky.", m: [5, 5, 3, 2] },
-    { k: "stomp", e: "🧽", t: "Pressure pad: 90 spots", d: "A thin pad on the front with a grid of pressure spots, about one per light. 10 strips one way and 9 the other make 90 spots with only 19 wires. It feels where the ball landed.", m: [5, 5, 4, 3] },
+    { k: "beams", e: "🔦", t: "Light beams in the frame", d: "Invisible beams cross just in front of the clear cover, 10 one way and 9 the other. The ball blocks a few, and that's the exact spot. Nothing for the ball to break.", m: [5, 5, 4, 3] },
     { k: "score", e: "📣", t: "Just a scorekeeper", d: "Somebody taps for every hit. No parts, any size target.", m: [3, 3, 5, 5] }],
     ask: [["first", "What should happen the moment you hit it?"]] },
   { id: "size", type: "fork", when: "Wednesday · decide first", nomix: true, title: "📏 How big is the wall?", sub: "Use what you learned from the tape test. Both have 90 lights, 10 wide and 9 tall, and the picture is to scale.<br><img src='files/two-sizes.png' alt='One board and four panels, to scale beside a basketball' style='width:100%;border-radius:16px;margin-top:10px'>", opts: [
@@ -204,7 +204,7 @@ const Q = [
   { id: "mount", type: "task", when: "Later · at home", title: "🔌 90 lights, 90 holes", html: `<div class="big">Join the panels on a wood frame, then snake the strand: row 1 goes one way, row 2 comes back, and so on.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
     ["nellie", "Paint the fronts and the sign. <b>Let them dry</b> before any lights go in."],
     ["dad", "Mount the panels on a frame about 4 inches deep, <b>1/8 inch apart</b>, each on its own soft pads. Add the sign on top."],
-    ["dad", "<b>Football-proof it.</b> Set the lights slightly back behind a sheet of clear or dark-tinted <b>polycarbonate</b>. Tinted hides the lights until they glow, like Grandpa's clock. Test with one light first."],
+    ["dad", "<b>Football-proof it.</b> Slide a sheet of dark-tinted <b>polycarbonate</b> into the frame's slot, about 1 inch in front of the lights. Tinted hides the lights until they glow, like Grandpa's clock. Test with one light first."],
     ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
     ["dad", "Row 2 starts right below where row 1 ended and runs back the other way. Keep snaking to row 9."],
     ["nellie", "Tie up the extra cable behind each row with velcro. No sharp bends."],
@@ -362,7 +362,7 @@ function tips(q) {
   }
   if (q.id === "day1" && !(lockOf({ id: "size" }) && lockOf({ id: "hit" }))) T("<b>Hold off on the wood</b> until the hit and size votes are locked in.");
   if (["day1", "cut"].includes(q.id) && l && l.pick === "one") T("The crew picked one board, but these steps are for panels. <b>Tell Claude</b> before cutting.");
-  if (q.id === "hit") T("Dad wants to feel <b>where</b> the ball hits. The <b>pressure pad</b> does that. It goes on the front, so the wood and the holes stay the same. Thump sensors are the backup.");
+  if (q.id === "hit") T("Dad picked <b>light beams</b>: they find the exact spot, and a tough clear cover protects the lights. The wood and the holes stay the same. Thump sensors are the backup.");
   if (q.id === "mount" && (lockOf({ id: "hit" }) || {}).pick === "hits") T("For the thump sensors, <b>don't screw the panels tight together</b>. Leave a 1/8 inch gap and mount each one on soft rubber, like the feet on Grandpa's clock.");
   if (q.id === "mount" && likes("home", "roll").length) T("It might go on <b>wheels</b>. Leave room at the bottom of the frame for casters and a wide base so it can't tip.");
   if (q.id === "mount" && likes("home", "drive").length) T("It might live <b>outside</b>. Seal the wood edges, and keep the controller, power brick and Pi somewhere dry.");
