@@ -363,7 +363,7 @@ const TRAVEL = 25;   // CNC Shark HD4, inches; Grandpa to confirm
 const B = Object.assign({ d: "1.1", s: "4" }, JSON.parse(localStorage["wq.board"] || "{}"));   // 1.1 in = Kyle measured one light, 2026-12-23
 if (!B.d) B.d = "1.1";
 function boardH() {
-  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. The wall is 4 panels that join into one. These files have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
+  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><a href="files/" style="display:block;background:#ff7a00;border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;font-weight:800;text-decoration:none">🖼️ See both designs and get the ready-made files, including all 90 holes on one board →</a><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. The wall is 4 panels that join into one. These files have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
   <details style="margin-top:12px"><summary style="font-weight:800;font-size:18px;min-height:36px">🪚 Steps for VCarve Desktop</summary><ol style="font-size:17px;line-height:1.45;padding-left:22px;margin:6px 0">
     <li>New job, one-sided, in <b>inches</b>. Job size = your wood, about 1 inch bigger than the panel all around. Thickness = <b>measure the real wood</b>.</li>
     <li>File → Import → Import Vectors, and pick the DXF. <b>Check the size</b>, then center it.</li>
