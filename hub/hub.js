@@ -441,7 +441,7 @@
   // Every 2 min, ask for the hub's files' ETags; when any changed and nobody has touched the screen for a minute
   // (no app open, timer idle), reload so the new version shows by itself.
   if (KIOSK) (function selfUpdate() {
-    const FILES = ["index.html", "hub.js", "hub.css", "kids.js", "kids.css", "train.js", "train.css", "timer.js", "back.js", "voice.js"];
+    const FILES = ["index.html", "hub.js", "hub.css", "kids.js", "kids.css", "train.js", "train.css", "timer.js", "back.js", "voice.js", "cc-link.js", "dock.js"];
     let base = null, pending = false;
     const sig = async () => (await Promise.all(FILES.map((f) => fetch(f, { method: "HEAD", cache: "no-store" }).then((r) => r.headers.get("etag") || "").catch(() => "")))).join("|");
     const idle = () => Date.now() - S.last > 60000 && !appOpen() && !(window.HubTimer && (window.HubTimer.running() || window.HubTimer.isOpen()))
@@ -463,5 +463,7 @@
     // (never while the ⏱ timer is running or open: a plank or interval set can go past 3 minutes untouched)
     if (KIOSK && Date.now() - S.last > 180000 && !(window.HubTimer && (window.HubTimer.running() || window.HubTimer.isOpen())) && (appOpen() || S.view !== "week" || S.anchor !== today() || S.filter || !$("cc").hidden || document.querySelector(".sheet:not([hidden])"))) goHome();
   }, 30000);
-  window.hub = { S, understand, NEW, toast, renderPeople, goHome, openAdd, drawAdd, render };
+  const countdowns = () => { drawCountdowns(); $("cd-day").value = add(today(), 7); openSheet("sheet-count"); };
+  window.hub = { S, understand, NEW, toast, renderPeople, goHome, openAdd, drawAdd, render, closeApps, closeSheets, countdowns };   // dock.js uses the last three
+  if (new URLSearchParams(location.search).has("countdowns")) countdowns();
 })();

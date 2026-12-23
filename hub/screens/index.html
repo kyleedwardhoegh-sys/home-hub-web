@@ -99,6 +99,7 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 .cc .chips button.nellie { border-color:var(--nellie); } .cc .chips button.mom { box-shadow:0 0 0 3px var(--mom) inset; }
 .back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
 .restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
+body.has-dock .back{display:none} body.has-dock .ctl,body.has-dock .restart{bottom:calc(var(--dockh) + 10px)}
 </style>
 </head>
 <body>
@@ -409,7 +410,7 @@ function boom() { mode = "boom"; }
 
 render();
 </script>
-<script src="../cc-link.js"></script>
+<script src="../dock.js"></script><script src="../cc-link.js"></script>
 <script src="/track.js" defer></script>
 </body>
 </html>

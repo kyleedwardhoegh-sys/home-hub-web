@@ -93,23 +93,18 @@
   function showOwn() { build(); el.hidden = false; }
   function cue() { const c = document.createElement("div"); c.className = "ccx-cue"; document.body.appendChild(c); if (!document.getElementById("ccx-css")) { const st = document.createElement("style"); st.id = "ccx-css"; st.textContent = css; document.head.appendChild(st); } }
 
-  // ---------- Menu button for phones and iPads (Kyle 2026-12-23) ----------
-  // On an iPhone the top-right swipe belongs to the iPhone's own Control Center, so ours gets a button you can see.
-  // Hub: bottom right, across from Back (on the home screen it's the last dock icon). Other pages: a round ☰ low on the right, clear of titles and bottom bars.
+  // ---------- round Menu button for phones and iPads (Kyle 2026-12-23), only on pages without the bottom bar (dock.js) ----------
+  // On an iPhone the top-right swipe belongs to the iPhone's own Control Center, so ours needs a button you can see.
   function menuButton() {
-    if (KIOSK) return;
+    if (KIOSK || window.HubDock) return;
     const st = document.createElement("style");
-    st.textContent = `.mn-btn{position:fixed;right:14px;z-index:24;height:52px;padding:0 18px;border-radius:26px;border:1px solid rgba(255,255,255,.22);background:rgba(30,30,44,.82);
-      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:700 18px system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 20px #0006;touch-action:manipulation}
-      .mn-btn.hubpg{bottom:calc(env(safe-area-inset-bottom) + 10px)}.mn-btn.page{right:10px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:29;width:54px;min-width:0;height:54px;min-height:0;padding:0;font-size:26px}.mn-btn:active{transform:scale(.94)}
-      @media (max-width: 600px), (max-height: 500px) {body:not(.hub-app) .mn-btn.hubpg{display:none}.kt-tab,.tm-tab:not(.run):not(.done){display:none!important}}`;
+    st.textContent = `.mn-btn{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:29;width:54px;min-width:0;height:54px;min-height:0;padding:0;border-radius:27px;
+      border:1px solid rgba(255,255,255,.22);background:rgba(30,30,44,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:700 26px system-ui,-apple-system,sans-serif;
+      box-shadow:0 6px 20px #0006;touch-action:manipulation}.mn-btn:active{transform:scale(.94)}`;
     document.head.appendChild(st);
-    const b = document.createElement("button"); b.className = "mn-btn " + (window.HubCCInHub ? "hubpg" : "page"); b.textContent = window.HubCCInHub ? "☰ Menu" : "☰"; b.setAttribute("aria-label", "Menu");
+    const b = document.createElement("button"); b.className = "mn-btn"; b.textContent = "☰"; b.setAttribute("aria-label", "Menu");
     b.addEventListener("click", (e) => { e.stopPropagation(); if (canOpen()) open(); });
     document.body.appendChild(b);
-    const dock = window.HubCCInHub && document.querySelector(".dock");
-    if (dock) { const d = document.createElement("button"); d.className = "app app-menu"; d.innerHTML = `<span style="--c:#636366">☰</span><em>Menu</em>`;
-      d.addEventListener("click", (e) => { e.stopPropagation(); if (canOpen()) open(); }); dock.appendChild(d); }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", menuButton); else menuButton();
 

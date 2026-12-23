@@ -100,6 +100,7 @@ td, th { padding:10px 12px; background:var(--card); text-align:left; } td:first-
 .back { position:fixed; left:14px; bottom:14px; height:60px; padding:0 20px; border-radius:18px; background:#ffffff18; font-weight:800; font-size:20px; z-index:9; }
 .restart { position:fixed; right:14px; bottom:14px; height:60px; padding:0 18px; border-radius:18px; background:#ffffff10; font-weight:800; font-size:17px; color:var(--dim); z-index:9; }
 @media (max-width: 600px), (max-height: 500px) {.ctl,.restart{font-size:14px!important;min-width:0!important;padding:0 12px!important;white-space:nowrap}}
+body.has-dock .back{display:none} body.has-dock .ctl,body.has-dock .restart{bottom:calc(var(--dockh) + 10px)}
 </style>
 </head>
 <body>
@@ -410,7 +411,7 @@ function boom() { mode = "boom"; }
 
 render();
 </script>
-<script src="../cc-link.js"></script>
+<script src="../dock.js"></script><script src="../cc-link.js"></script>
 <script src="/track.js" defer></script>
 </body>
 </html>

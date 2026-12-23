@@ -69,6 +69,7 @@ h1 em { font-style:normal; color:var(--gold); }
 .kb button.wide { max-width:220px; flex:4; font-size:18px; text-transform:none; } .kb button.mid { max-width:110px; flex:2; font-size:20px; }
 .toast { position:fixed; left:50%; bottom:6vh; transform:translateX(-50%); background:#000c; padding:12px 20px; border-radius:16px; font-size:18px; z-index:9; opacity:0; transition:opacity .3s; }
 .toast.on { opacity:1; }
+body.has-dock:not(.dock-off) .view{padding-bottom:calc(var(--dockh) + 12px);overflow-y:auto;touch-action:pan-y;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -350,7 +351,7 @@ if (KIOSK) setInterval(() => { if (!game && Date.now() - last > 120000) location
 loadBests().then(drawWho);
 drawWho();
 </script>
-<script src="../cc-link.js"></script>
+<script src="../dock.js"></script><script src="../cc-link.js"></script>
 <script src="/track.js" defer></script>
 </body>
 </html>

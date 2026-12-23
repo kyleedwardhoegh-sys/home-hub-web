@@ -33,6 +33,7 @@ h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(-
 .save:disabled { background:#ffffff22; color:var(--dim); }
 .note { text-align:center; color:var(--dim); font-size:13px; margin-top:6px; min-height:18px; }
 .who-Nellie { color:var(--Nellie); } .who-Nash { color:var(--Nash); }
+body.has-dock .bar{bottom:var(--dockh);padding-bottom:10px}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@ document.getElementById("save").addEventListener("click", async () => {
 });
 load();
 </script>
-<script src="../cc-link.js"></script>
+<script src="../dock.js"></script><script src="../cc-link.js"></script>
 <script src="/track.js" defer></script>
 </body>
 </html>
