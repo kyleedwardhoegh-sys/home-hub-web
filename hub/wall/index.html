@@ -85,6 +85,32 @@ td{padding:10px 6px;border-bottom:1px solid var(--line)}
 td:last-child{text-align:right;font-weight:900;font-size:24px}
 .stat{text-align:center;color:var(--dim);font-size:15px;min-height:22px;margin-top:8px}
 .stat.bad{color:#ff8a80;font-weight:800}
+/* TV mode (?tv=1, 2026-12-23): one phone held sideways and mirrored to a TV; the whole group plays together, one slide at a time */
+body.tv .wrap{max-width:1100px;padding:10px calc(env(safe-area-inset-right) + 20px) 84px calc(env(safe-area-inset-left) + 20px)}
+body.tv .wrap>:not(#stage){display:none!important}
+body.tv .hd,body.tv .ccx-cue{display:none!important}body.has-dock.dockpg.tv::after{display:none}
+body.tv h2{font-size:clamp(24px,4vw,40px);margin:0 0 8px}body.tv h3{margin:0 0 6px;font-size:clamp(20px,3.2vw,32px)}
+body.tv .big,body.tv .note{margin:6px 0;padding:12px 16px;font-size:clamp(18px,2.6vw,28px);line-height:1.38}
+body.tv .big br+br{display:none}
+.tvstep{font-size:clamp(23px,3.7vw,42px);line-height:1.3;font-weight:500;margin:4px 0 10px}.tvstep .code{font-size:14px}
+.tvsm{color:var(--dim);font-size:clamp(17px,2.4vw,26px);line-height:1.35}
+.tvo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tvo .opt{margin:0;padding:9px 13px;border-radius:18px}.tvo .opt b.t{font-size:clamp(18px,2.7vw,30px)}.tvo .opt .d{font-size:clamp(14px,1.9vw,21px);line-height:1.25;margin:2px 0 0}.tvo .vs{margin-top:4px;min-height:0}
+.tvo .av{width:28px;height:28px;font-size:16px}
+.tvp{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;touch-action:pan-x}.tvp .who{min-height:46px;font-size:15px}.tvp .off{opacity:.35}
+.tvn{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:86px 1fr 150px;gap:10px;padding:8px calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom)/2 + 8px) calc(env(safe-area-inset-left) + 20px);background:#070b14f2;border-top:1px solid var(--line)}
+.tvn button{height:52px;border-radius:17px;background:#ffffff1a;font-weight:900;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}.tvn .nx{background:linear-gradient(135deg,#ff7a00,#ff375f)}.tvn .md{font-size:15px;font-weight:700}
+body.tv #stage .big img{max-height:calc(100vh - 200px);object-fit:contain}
+@media (orientation:landscape){
+  /* pictures you tap sit beside the words, so both fit on the TV */
+  body.tv #stage>div:has(>.grid){display:grid;grid-template-columns:1fr calc((100vh - 104px)*1.08);gap:4px 18px;align-items:start;align-content:start}
+  body.tv #stage>div:has(>.grid)>*{grid-column:1;min-width:0}body.tv #stage>div:has(>.grid)>.tvp{grid-column:1/-1}
+  body.tv #stage>div:has(>.grid)>.grid{grid-column:2;grid-row:1/span 8;width:100%;max-width:none!important;margin:0;padding:8px}
+  body.tv #stage>div:has(>.tvp):has(>.grid){grid-template-columns:1fr calc((100vh - 160px)*1.08)}body.tv #stage>div:has(>.tvp)>.grid{grid-row:2/span 8}
+  .tvd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tvd .step{margin:0;padding:8px 12px}
+}
+@media (max-height:500px){body.tv .tvo .opt .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}body.tv .big,body.tv .note{font-size:17.5px}.tvstep{font-size:23px}}
+.tvgo{min-height:58px;border-radius:18px;padding:0 24px;font-weight:900;font-size:21px;background:var(--ok);color:#001}.tvgo.is{background:#30d15833;color:#fff}
+body.tv .grid{max-width:min(560px,calc((100vh - 160px)*1.1))}body.tv .go{min-height:56px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -231,7 +257,7 @@ function addGuest(id, name, e) { const n = people().length - CORE.length; put("w
 function setMe(id) { me = id; localStorage["wq.me"] = id; draft = null; render(); }
 function need() {
   if (person(me)) return true;
-  at = 1; screen = null; render(); $("pickme").textContent = "👇 First, tap who you are";
+  at = 1; shownId = null; render(); $("pickme").textContent = "👇 First, tap who you are";
   return false;
 }
 
@@ -252,7 +278,7 @@ function done(q) {
 }
 
 // ---------- the page ----------
-let draft = null, ink = "Y", screen = null, painting = false;
+let draft = null, ink = "Y", shownId = null, painting = false;
 function soft() { const a = document.activeElement; if (painting || document.querySelector("details[open]") || (a && /INPUT|TEXTAREA/.test(a.tagName))) return drawTop(); render(); }
 function drawTop() {
   const c = $("crew"), x = c.scrollLeft;
@@ -261,15 +287,16 @@ function drawTop() {
   $("map").innerHTML = all().map((q, i) => `<button class="${done(q) ? "done" : ""} ${i === at ? "now" : ""}" data-goto="${i}" data-id="${q.id}" aria-label="${i ? "Chapter " + i : "The story so far"}">${!i ? "📖" : done(q) ? "✓" : i}</button>`).join("");
 }
 function render() {
+  if (TV) return tvRender();
   const L = all();
   if (at === null) { const i = L.findIndex((q) => !done(q)); at = i < 0 ? L.length - 1 : i; }
   at = Math.min(at, L.length - 1);
-  const q = L[at], fresh = screen !== q.id, y = scrollY;
+  const q = L[at], fresh = shownId !== q.id, y = scrollY;
   drawTop();
   let h = `<div class="${fresh ? "scr" : ""}"><div class="kicker">${at ? `Chapter ${at} of ${L.length - 1}${q.when ? " · " + q.when : ""}` : "Start here"}</div><h2>${q.title}</h2>`;
   h += tips(q) + { story: storyH, crew: crewH, fork: forkH, draw: drawH, champ: champH, task: taskH }[q.type](q) + asksH(q) + (q.tool === "board" ? boardH() : "");
   h += q.type === "story" ? "" : at < L.length - 1 ? `<button class="go" data-goto="${at + 1}">Next chapter →</button>` : `<div class="note">🔮 That's the last chapter for now. Claude can add more once the wall works.</div>`;
-  $("stage").innerHTML = h + "</div>"; screen = q.id; scrollTo(0, fresh ? 0 : y);
+  $("stage").innerHTML = h + "</div>"; shownId = q.id; scrollTo(0, fresh ? 0 : y);
   if (q.type === "draw") wireDraw();
   if (q.tool === "board") wireBoard();
   $("fbList").innerHTML = rows("wq|fb|").slice(-4).map((k) => { const p = person(R[k].by), a = get(k.replace("|fb|", "|fbr|"));
@@ -335,6 +362,7 @@ function crewH() {
   return `<div class="big">Nash dreamed up a <b>giant Game Boy made of lights</b>. Grandpa has a <b>CNC Shark</b> and writes code. Together, this crew builds a wall of <b>90 lights</b> you can draw on, throw at and set records on.<br><br>Open this page on your own phone, or take turns on one screen.</div>
   ${daysH()}
   ${quizH()}
+  <a class="go alt" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="?tv=1">📺 Play together on a TV</a>
   <h3 id="pickme">Who are you?</h3><div class="chips">${people().map((p) => `<button class="${p.id === me ? "on" : ""}" data-me="${esc(p.id)}">${esc(p.e)} ${esc(p.name)}</button>`).join("")}</div>
   <h3>Add a guest</h3><div class="chips">${QUICK.filter((g) => !person(g[0])).map((g) => `<button data-quick="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}</div>
   <div class="two" style="grid-template-columns:1fr auto;margin-top:10px"><input id="gname" maxlength="16" placeholder="Someone else? First name" autocomplete="off"><button class="go alt" style="margin:0;padding:0 20px;width:auto;min-height:54px" data-addguest>Add</button></div>
@@ -446,15 +474,96 @@ function champH() {
   <div class="card"><label for="sc">Score didn't show up? Add it here</label><div class="two"><input id="sc" inputmode="numeric" placeholder="Score"><button class="go alt" style="margin:0" data-score>Add it</button></div></div>`;
 }
 
+// ---------- TV mode ----------
+const TV = new URLSearchParams(location.search).has("tv");
+let ts = 0, turn = "", tvKey = "", tvWho = "grandpa", away = [];
+try { away = JSON.parse(localStorage["wq.away"] || "[]"); ts = +localStorage["wq.tvs"] || 0; if (TV && localStorage["wq.tvc"]) at = +localStorage["wq.tvc"]; } catch (e) {}
+const crewHere = () => { const h = people().filter((p) => !away.includes(p.id)); return h.length ? h : people(); };
+const speakers = (label) => `<div class="tvp">${label ? `<span class="tvsm" style="align-self:center;flex:none">${label}</span>` : ""}${crewHere().map((p) => `<button class="who ${p.id === me ? "on" : ""}" style="--c:${col(p.c)}" data-me="${esc(p.id)}">${av(p)}${esc(p.name)}</button>`).join("")}</div>`;
+function tvVote(q) {
+  const L = lockOf(q), ps = crewHere(), pick = (p) => (get(`wq|v|${q.id}|${p.id}`) || {}).pick, now = L ? null : ps.find((p) => p.id === turn) || ps.find((p) => !pick(p));
+  const all_ = people().filter(pick), n = (k) => all_.filter((p) => pick(p) === k).length, top = Math.max(0, ...q.opts.map((o) => n(o.k))), lead = q.opts.filter((o) => top && n(o.k) === top), ks = lead.map((o) => o.k).join("+");
+  const end = L ? `<div class="note">🔒 <b>Locked in: ${esc(L.title)}</b> &nbsp;<button class="chipx" style="text-decoration:underline" data-unlock>Vote again</button></div>`
+    : now ? "" : lead.length === 1 ? `<button class="go" data-lock="${ks}">🔒 Lock in: ${lead[0].t}</button>`
+    : `<div class="two"><button class="go" data-lock="dice:${ks}">🎲 It's a tie! Roll the dice</button>${q.nomix ? "" : `<button class="go alt" data-lock="${ks}">🤝 Mix them</button>`}</div>`;
+  return `<h2>${now ? `${esc(now.e)} <span style="color:${col(now.c)}">${esc(now.name)}</span>, your pick!` : q.title}</h2>
+  <div class="tvp">${ps.map((p) => `<button class="who ${now && now.id === p.id ? "on" : ""}" style="--c:${col(p.c)}" data-tvturn="${esc(p.id)}">${av(p)}${esc(p.name)}${pick(p) ? " ✓" : ""}</button>`).join("")}</div>
+  <div class="tvo">${q.opts.map((o) => `<button class="opt ${L && L.pick.split("+").includes(o.k) ? "won" : ""}" data-tvvote="${o.k}"><b class="t">${o.e} ${o.t}</b><div class="d">${o.d}</div><div class="vs">${all_.filter((p) => pick(p) === o.k).map(av).join("")}</div></button>`).join("")}</div>${end}`;
+}
+// What someone still has to do: their votes and the jobs they lead (Grandpa comes and goes, 2026-12-23)
+function todo(p) {
+  const o = [];
+  all().forEach((q, i) => { if (q.when && q.when.startsWith("Later")) return;
+    if (q.type === "fork" && !lockOf(q) && !(get(`wq|v|${q.id}|${p.id}`) || {}).pick) o.push([i, 1, "🗳️ Vote: " + q.title]);
+    if (q.type === "task") q.steps.forEach((s, n) => { if (s[0] === p.id && !stepOk(q, n)) o.push([i, n + 1, "🔧 " + s[1].replace(/<[^>]+>/g, "").replace(/^(.{64}\S*)\s.*$/, "$1…")]); }); });
+  return o;
+}
+function tvPlan() {
+  const out = people().filter((p) => away.includes(p.id)), show = person(tvWho) || CORE[1], list = todo(show), isOut = away.includes(show.id);
+  return `<h2>🗓️ 3 CNC days</h2>${out.length ? `<div class="chips" style="margin:0 0 8px">${out.map((p) => `<button style="background:color-mix(in srgb,${col(p.c)} 35%,transparent)" data-tvhere="${esc(p.id)}">${esc(p.e)} ${esc(p.name)} is back!</button>`).join("")}</div>` : ""}
+  <div class="tvd">${daysH().replace(/^<h3>.*?<\/h3>/, "")}</div>
+  <h3 style="margin-top:14px">${esc(show.e)} ${esc(show.name)}'s list ${isOut ? "for when they're back" : ""}</h3><div class="tvp">${people().map((p) => `<button class="who ${p.id === show.id ? "on" : ""}" style="--c:${col(p.c)}" data-tvwho="${esc(p.id)}">${av(p)}${esc(p.name)} · ${todo(p).length}</button>`).join("")}</div>
+  ${list.length ? list.map(([c, s, x]) => `<button class="step" style="margin:6px 0;padding:10px 14px" data-tvjump="${c}|${s}">${esc(x)}</button>`).join("") : `<div class="note">✅ All caught up!</div>`}`;
+}
+function tvSlides(q) {
+  if (q.type === "story") return STORY.map((f) => f);
+  const s = [], T1 = `<h2>${q.title}</h2>`, tip = tips(q);
+  if (q.type === "crew") return [() => `<h2>👋 Who's here?</h2><p class="tvsm" style="margin:0 0 8px">Tap anyone who isn't in the room. We'll take turns with everybody else.</p>
+      <div class="chips">${people().map((p) => `<button class="${away.includes(p.id) ? "" : "on"}" style="${away.includes(p.id) ? "opacity:.4" : ""}" data-tvhere="${esc(p.id)}">${esc(p.e)} ${esc(p.name)}${away.includes(p.id) ? " (away)" : ""}</button>`).join("")}</div>
+      <h3 style="margin-top:14px">Add someone</h3><div class="chips">${QUICK.filter((g) => !person(g[0])).map((g) => `<button data-quick="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}<input id="gname" maxlength="16" placeholder="First name" autocomplete="off" style="width:170px"><button data-addguest>Add</button></div>`, tvPlan];
+  if (q.type === "fork") { s.push(() => T1 + `<div class="big">${q.sub}</div>` + tip); s.push(() => tvVote(q)); }
+  if (q.type === "draw") s.push(() => speakers("Drawing:") + drawH());
+  if (q.type === "champ") s.push(() => T1 + speakers("") + champH());
+  if (q.type === "task") {
+    s.push(() => T1 + (q.when ? `<p class="kicker">${q.when}</p>` : "") + (q.html || "") + tip + (q.html || tip ? "" : `<div class="big">${q.steps.length} jobs to do together.</div>`));
+    q.steps.forEach((x, n) => s.push(() => { const p = CORE.find((c) => c.id === x[0]), ok = stepOk(q, n);
+      return `<div class="kicker">Job ${n + 1} of ${q.steps.length}</div><span class="lead" style="--c:${p ? p.c : x[0] === "guest" ? "#2dd4bf" : "#fff"};font-size:18px;margin:6px 0">${p ? p.e + " " + p.name + (away.includes(p.id) ? " · when they're back" : " leads") : x[0] === "guest" ? "🎯 Guest job" : "🙌 Everyone"}</span><div class="tvstep">${x[1]}</div>${x[2] ? `<div class="tvsm">${x[2]}</div>` : ""}<button class="tvgo ${ok ? "is" : ""}" style="margin-top:12px" data-tvstep="${n}">${ok ? "✓ Done (tap to undo)" : "We did it ✓"}</button>`; }));
+  }
+  (q.ask || []).forEach((a) => s.push(() => { const o = asksH({ id: q.id, ask: [a] }); return speakers("Who's answering?") + o; }));
+  if (q.tool === "board") s.push(() => boardH());
+  return s;
+}
+function tvRender() {
+  const L = all(); document.body.classList.add("tv");
+  if (!person(me)) me = "dad";
+  if (at === null) { const i = L.findIndex((q) => !done(q)); at = i < 0 ? L.length - 1 : i; }
+  at = Math.max(0, Math.min(at, L.length - 1));
+  const q = L[at], S = tvSlides(q); if (ts < 0 || ts >= S.length) ts = S.length - 1;
+  const key = q.id + ts, y = scrollY, end = at === L.length - 1 && ts === S.length - 1;
+  localStorage["wq.tvc"] = at; localStorage["wq.tvs"] = ts;
+  $("stage").innerHTML = `<div class="${key === tvKey ? "" : "scr"}">${S[ts]()}</div><nav class="tvn"><button data-tvgo="-1" ${at || ts ? "" : "disabled style='opacity:.3'"}>‹ Back</button><button class="md" data-tvgo="menu">${at ? `${at}. ` : ""}${q.title} · ${ts + 1}/${S.length}</button><button class="nx" data-tvgo="1" ${end ? "disabled style='opacity:.3'" : ""}>Next ›</button></nav>`;
+  scrollTo(0, key === tvKey ? y : 0); tvKey = key;
+  if (q.type === "draw" && $("grid")) wireDraw();
+  if ($("bout")) wireBoard();
+}
+function tvTap(d, q) {
+  if (d.tvgo === "menu") { at = Q.findIndex((x) => x.id === "crew"); ts = 1; }
+  else if (d.tvgo) { turn = ""; ts += +d.tvgo;
+    if (ts < 0) { at--; ts = tvSlides(all()[at]).length - 1; }
+    else if (ts >= tvSlides(q).length) { if (q.type === "story") localStorage["wq.story"] = "1"; at++; ts = 0; } }
+  else if (d.tvhere) { away = away.includes(d.tvhere) ? away.filter((x) => x !== d.tvhere) : [...away, d.tvhere]; if (ts === 1) tvWho = d.tvhere; localStorage["wq.away"] = JSON.stringify(away); }
+  else if (d.tvwho) tvWho = d.tvwho;
+  else if (d.tvjump) { [at, ts] = d.tvjump.split("|").map(Number); if (all()[at].type === "fork") turn = tvWho; }
+  else if (d.tvturn) turn = d.tvturn;
+  else if (d.tvvote) { if (lockOf(q)) return true; const ps = crewHere(), p = ps.find((x) => x.id === turn) || ps.find((x) => !(get(`wq|v|${q.id}|${x.id}`) || {}).pick); turn = ""; if (p) put(`wq|v|${q.id}|${p.id}`, { pick: d.tvvote, by: p.id }); }
+  else if (d.tvstep) { const n = +d.tvstep, was = stepOk(q, n), ld = q.steps[n][0]; put(`wq|s|${q.id}|${n}`, { done: !was, by: crewHere().some((p) => p.id === ld) ? ld : me }); if (!was) { tvRender(); const k = tvKey; setTimeout(() => { if (tvKey === k) { ts++; if (ts >= tvSlides(q).length) { at = Math.min(at + 1, all().length - 1); ts = 0; } tvRender(); } }, 900); return true; } }
+  else return false;
+  tvRender(); return true;
+}
+// keep the phone awake while it's driving the TV
+let awake = null; const stayOn = async () => { try { if (!awake || awake.released) awake = await navigator.wakeLock.request("screen"); } catch (e) {} };
+if (TV) document.addEventListener("click", stayOn);
+
 // ---------- taps ----------
 document.addEventListener("click", (e) => {
   const t = e.target.closest(".wrap button"); if (!t) return;
   const d = t.dataset, q = all()[at];
+  if (TV && tvTap(d, q)) return;
   if (d.me) return setMe(d.me);
-  if (d.goto !== undefined) { at = +d.goto; screen = null; return render(); }
+  if (d.goto !== undefined) { ts = 0; at = +d.goto; shownId = null; return render(); }
   if (d.story) {
     if (d.story === "skip" || T.n + +d.story >= STORY.length) { localStorage["wq.story"] = "1"; T.n = 0; at = 1; } else T.n += +d.story;
-    screen = null; return render();
+    shownId = null; return render();
   }
   if (d.guess) { const [k, v] = d.guess.split(":"); T[k] = v; return render(); }
   if (d.pxink) { T.ink = d.pxink; return render(); }
