@@ -162,14 +162,15 @@ const Q = [
     ask: [["first", "What should happen the moment you hit it?"]] },
   { id: "size", type: "fork", when: "Wednesday · decide first", nomix: true, title: "📏 How big is the wall?", sub: "Use what you learned from the tape test. Both have 90 lights, 10 wide and 9 tall, and the picture is to scale.<br><img src='files/two-sizes.png' alt='One board and four panels, to scale beside a basketball' style='width:100%;border-radius:16px;margin-top:10px'>", opts: [
     { k: "one", e: "🎮", t: "One board: 24 × 22 inches", d: "Lights sit close together, so pictures look sharp. Grandpa cuts all 90 holes in one run. Targets are about 6 inches, so throw a tennis ball or a soft mini ball.", m: [4, 4, 5, 5] },
+    { k: "six", e: "🏈", t: "Six panels: 40 × 36 inches", d: "Six identical panels, each its own target about 20 × 12 inches. One cut file, cut six times. You all hit the 9 inch square 14 times out of 15, so smaller targets are more fun.", m: [5, 5, 4, 4] },
     { k: "four", e: "🏀", t: "Four panels: 40 × 36 inches", d: "Much bigger. Each panel can be its own target, about 20 inches wide, so it suits a football. Grandpa cuts four panels, and they mount on one frame.", m: [5, 5, 3, 3] }],
     ask: [["ball", "What do you want to throw at it most?"]] },
   { id: "day1", type: "task", when: "Wednesday · in the shop", title: "🪚 Test the hole, buy the wood", html: `<div class="note warn"><b>Shop rule, all three days:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, steps: [
     ["grandpa", "Cut the <b>fit tester</b> in scrap: 4 holes, each a little different.", "The file is in the board tool below. Make sure the holes go all the way through."],
     ["nash", "Mark the holes 1 to 4, then push a real light into each one <b>from the back</b>. Which one is snug but not forced?", "Check that the cable has room behind it too. Write the winning size below."],
     ["dad", "<b>Buy the wood today:</b> one 4 × 8 sheet of 1/2-inch plywood. Ask the store to cut it in half to 4 × 4.", "Stores often close early on Christmas Eve, and many are closed on Christmas."],
-    ["all", "Put the winning size in the board tool and download <b>Panel A</b> and <b>Panel B</b>."],
-    ["grandpa", "Measure the real plywood thickness and set up both panels in VCarve, ready for tomorrow."]],
+    ["all", "Put the winning size in the board tool and download the panel file for the size you picked."],
+    ["grandpa", "Measure the real plywood thickness and set up the panel in VCarve, ready for tomorrow."]],
     ask: [["hole", "Which hole size won?"], ["missing", "Anything we still need to buy?"]], tool: "board" },
   { id: "sign", type: "fork", when: "Wednesday · in the shop", title: "🪧 What goes on the sign?", sub: "Grandpa can carve a sign for the top of the wall, up to 24 × 6 inches. Nash and Nellie are the designers. Pick by Thursday night.", opts: [
     { k: "hoegh", e: "🏠", t: "HOEGH", d: "Big carved family name. Works on any wall, forever.", m: [4, 4, 5, 5] },
@@ -181,28 +182,28 @@ const Q = [
     ["grandpa", "Show the real clock and <b>tell its story</b>. How did you learn to do that?", "Keep it unplugged while it's open. The cord runs straight to the transformer inside."],
     ["nash", "Learn to <b>read it</b>. Can you beat the quiz three times in a row?"],
     ["nellie", "Pick <b>one idea from his box</b> to copy: the dark see-through front, the oak frame, the grooves the boards slide into, or the pegboard back."],
-    ["dad", "At home: put 25 lights in one <b>Panel A</b> and run his clock on it.<span class='code'>mkdir -p ~/lights && wget -O ~/lights/clock.py https://home-hub-web-hoegh-home.vercel.app/hub/wall/clock.py && python3 ~/lights/clock.py</span>"]],
+    ["dad", "At home: run his clock on the wall. (If you made four panels, one 5 × 5 panel is enough.)<span class='code'>mkdir -p ~/lights && wget -O ~/lights/clock.py https://home-hub-web-hoegh-home.vercel.app/hub/wall/clock.py && python3 ~/lights/clock.py</span>"]],
     ask: [["when", "Grandpa: when did you build it, and how old were you?"], ["hard", "Grandpa: what was the hardest part?"], ["copy", "Which idea from his box should we use?"]] },
-  { id: "cut", type: "task", when: "Thursday · in the shop", title: "🪵 Cut all four panels", html: `<div class="big"><b>The big day: 90 holes.</b> Two Panel A's with 25 holes each, and two Panel B's with 20 each.</div>`, steps: [
-    ["grandpa", "From one 4 × 4 half, cut 4 blanks: <b>two 22 × 22</b> and <b>two 22 × 18</b> inches."],
-    ["grandpa", "Cut <b>one Panel A</b> first: holes, then the outside edge with tabs.", "Scrap board underneath, clamps out of the bit's path, and a dry run above the wood."],
-    ["nash", "<b>Quality check:</b> count 25 holes, try a light in the corners and the middle, and measure 4 inches from center to center.", "Fix any problem now, before the other three."],
-    ["grandpa", "All good? Cut the second <b>Panel A</b> and both <b>Panel B's</b>."],
+  { id: "cut", type: "task", when: "Thursday · in the shop", title: "🪵 Cut all the panels", html: `<div class="big"><b>The big day: 90 holes.</b> Six panels with 15 holes each, unless the crew picked four.</div>`, steps: [
+    ["grandpa", "From one 4 × 4 half, cut the blanks: <b>six 22 × 14</b> for six panels, or <b>two 22 × 22 and two 22 × 18</b> for four."],
+    ["grandpa", "Cut <b>one panel</b> first: holes, then the outside edge with tabs.", "Center origin. Scrap board underneath, clamps out of the bit's path, and a dry run above the wood."],
+    ["nash", "<b>Quality check:</b> count the holes, try a light in the corners and the middle, and measure 4 inches from center to center.", "Fix any problem now, before the others."],
+    ["grandpa", "All good? Cut <b>the rest</b>."],
     ["nellie", "Sand the fronts and the hole edges as each panel comes off."],
     ["guest", "Film a cut from a safe spot."]],
     ask: [["oops", "Did anything go wrong or need changing?"]], tool: "board" },
   { id: "day3", type: "task", when: "Friday · in the shop", title: "🎁 Carve the sign, check, pack", html: `<div class="big">Merry Christmas! Pick any day that works. This is the last of the CNC jobs.</div>`, steps: [
-    ["all", "Lay the panels out: <b>two A's on top, two B's below</b>. Holes should be 4 inches apart across the seams too."],
-    ["nellie", "Write <b>top left, top right, bottom left, bottom right</b> on the backs, with an arrow pointing up."],
+    ["all", "Lay the panels out with <b>1/8 inch gaps</b>. Holes should be 4 inches apart across the gaps too."],
+    ["nellie", "Number the backs, left to right and top to bottom, with an arrow pointing up."],
     ["grandpa", "Carve the <b>sign</b> the crew voted for."],
-    ["grandpa", "Time left? Cut a <b>spare Panel A</b> from the other half sheet. Mistakes happen at home too."],
+    ["grandpa", "Time left? Cut a <b>spare panel</b> from the other half sheet. Mistakes happen at home too."],
     ["dad", "Pack it flat with towels or cardboard between the panels. Save a few <b>scraps with holes</b> for testing sensors."],
     ["all", "Take a crew photo with all 90 holes!"]],
     ask: [["home", "What should Grandpa help with from Iowa?"]] },
   { id: "draw", type: "draw", when: "Later · at home", title: "🎨 Draw a picture for the wall" },
   { id: "mount", type: "task", when: "Later · at home", title: "🔌 90 lights, 90 holes", html: `<div class="big">Join the panels on a wood frame, then snake the strand: row 1 goes one way, row 2 comes back, and so on.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
     ["nellie", "Paint the fronts and the sign. <b>Let them dry</b> before any lights go in."],
-    ["dad", "Screw the panels to a frame about 4 inches deep: <b>two A's on top, two B's below</b>. Add the sign on top."],
+    ["dad", "Mount the panels on a frame about 4 inches deep, <b>1/8 inch apart</b>, each on its own soft pads. Add the sign on top."],
     ["dad", "<b>Football-proof it.</b> Set the lights slightly back behind a sheet of clear or dark-tinted <b>polycarbonate</b>. Tinted hides the lights until they glow, like Grandpa's clock. Test with one light first."],
     ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
     ["dad", "Row 2 starts right below where row 1 ended and runs back the other way. Keep snaking to row 9."],
@@ -357,10 +358,10 @@ function tips(q) {
   if (q.id === "size") {
     if (likes("throw", "foot").length) T(`${likes("throw", "foot").join(" and ")} want to throw a <b>football</b>, which is about 11 inches long.`);
     const h = lockOf({ id: "hit" });
-    if (h && h.pick === "hits") T("You picked <b>one sensor per panel</b>. Four panels gives you 4 targets. One board would only know that it got hit somewhere.");
+    if (h && h.pick === "hits") T("You picked <b>one sensor per panel</b>. Six panels gives you 6 targets, and four gives you 4. One board would only know that it got hit somewhere.");
   }
   if (q.id === "day1" && !(lockOf({ id: "size" }) && lockOf({ id: "hit" }))) T("<b>Hold off on the wood</b> until the hit and size votes are locked in.");
-  if (["day1", "cut"].includes(q.id) && l && l.pick !== "four") T("The crew's size vote isn't four panels, but these steps are. <b>Tell Claude</b> before cutting.");
+  if (["day1", "cut"].includes(q.id) && l && l.pick === "one") T("The crew picked one board, but these steps are for panels. <b>Tell Claude</b> before cutting.");
   if (q.id === "hit") T("Claude's pick is <b>thump sensors</b>: a whole panel is a target you can actually hit, and four sensors are far simpler than a camera. A camera can be added later.");
   if (q.id === "mount" && (lockOf({ id: "hit" }) || {}).pick === "hits") T("For the thump sensors, <b>don't screw the panels tight together</b>. Leave a 1/8 inch gap and mount each one on soft rubber, like the feet on Grandpa's clock.");
   if (q.id === "mount" && likes("home", "roll").length) T("It might go on <b>wheels</b>. Leave room at the bottom of the frame for casters and a wide base so it can't tip.");
@@ -372,7 +373,7 @@ function tips(q) {
   return o.length ? `<div class="note">💭 <b>From the Nash and Dad quiz</b><ul style="margin:6px 0 0;padding-left:20px">${o.map((s) => `<li style="margin:5px 0">${s}</li>`).join("")}</ul></div>` : "";
 }
 
-const DAYS = [["🪚 Wednesday", ["tape", "hit", "size", "day1", "sign", "clock"], "Tape test, pick the size, then buy the wood"], ["🪵 Thursday", ["cut"], "Cut all four panels"], ["🎁 Friday", ["day3"], "Carve the sign, check, pack"], ["🏠 Later, at home", ["draw", "mount", "wake", "code", "champ"], "Draw, wire, light it up, code and play"]];
+const DAYS = [["🪚 Wednesday", ["tape", "hit", "size", "day1", "sign", "clock"], "Tape test, pick the size, then buy the wood"], ["🪵 Thursday", ["cut"], "Cut all the panels"], ["🎁 Friday", ["day3"], "Carve the sign, check, pack"], ["🏠 Later, at home", ["draw", "mount", "wake", "code", "champ"], "Draw, wire, light it up, code and play"]];
 function daysH() {
   return `<h3>🗓️ 3 CNC days</h3>${DAYS.map(([d, ids, what]) => { const n = ids.filter((id) => done(Q.find((q) => q.id === id))).length;
     return `<button class="step ${n === ids.length ? "ok" : ""}" data-goto="${Q.findIndex((q) => q.id === ids[0])}"><span class="box" style="font-size:17px">${n === ids.length ? "✓" : n + "/" + ids.length}</span><span><b>${d}</b><small>${what}</small></span></button>`; }).join("")}`;
@@ -384,6 +385,7 @@ function crewH() {
   ${quizH()}
   <a class="go alt" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="?tv=1">📺 Play together on a TV</a>
   <a class="go" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="?tv=1&quick=1">⏱️ The 20-minute mission</a>
+  <a class="go alt" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="me/">📋 Dad's fast list</a>
   <h3 id="pickme">Who are you?</h3><div class="chips">${people().map((p) => `<button class="${p.id === me ? "on" : ""}" data-me="${esc(p.id)}">${esc(p.e)} ${esc(p.name)}</button>`).join("")}</div>
   <h3>Add a guest</h3><div class="chips">${QUICK.filter((g) => !person(g[0])).map((g) => `<button data-quick="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}</div>
   <div class="two" style="grid-template-columns:1fr auto;margin-top:10px"><input id="gname" maxlength="16" placeholder="Someone else? First name" autocomplete="off"><button class="go alt" style="margin:0;padding:0 20px;width:auto;min-height:54px" data-addguest>Add</button></div>
@@ -452,16 +454,17 @@ function boardH() {
     <li>Preview it on screen, then save the toolpath as a <b>.tap</b> file with your usual CNC Shark post-processor (inches). </li><li>Draw corner-to-corner lines on the wood to find the center, and zero the bit there. <b>Center check:</b> the middle hole on Panel A, or halfway between holes 2 and 3 on the fit tester. Dry-run it above the wood.</li></ol></details>
   <div class="two"><div><label for="bd">Hole width</label><input id="bd" inputmode="decimal" placeholder="Measure first" value="${esc(B.d)}"></div><div><label for="bs">Hole to hole</label><input id="bs" inputmode="decimal" value="${esc(B.s)}"></div></div>
   <div class="note" id="bout"></div>
-  ${[["test", "Fit tester (cut 1)"], ["a", "Panel A, 5 × 5 holes (cut 2)"], ["b", "Panel B, 5 × 4 holes (cut 2)"]].map(([k, l]) => `<label>${l}</label><div class="two"><button class="go alt" style="margin:0" data-file="${k}-dxf">DXF</button><button class="go alt" style="margin:0" data-file="${k}-svg">SVG</button></div>`).join("")}</div>`;
+  ${[["c", "Six panels: 5 × 3 holes (cut 6)"], ["a", "Or four: Panel A, 5 × 5 holes (cut 2)"], ["b", "Or four: Panel B, 5 × 4 holes (cut 2)"], ["test", "Fit tester (cut 1)"]].map(([k, l]) => `<label>${l}</label><div class="two"><button class="go alt" style="margin:0" data-file="${k}-dxf">DXF</button><button class="go alt" style="margin:0" data-file="${k}-svg">SVG</button></div>`).join("")}</div>`;
 }
+const GAP = 1 / 8;
 function shape(kind) {
   const d = parseFloat(B.d), s = parseFloat(B.s), m = s / 2, holes = [];   // half a space at each edge keeps the spacing even across the seams
   if (!(d > 0.05 && d < 6)) return null;
   if (kind === "test") { const g = Math.max(1, d * 1.6); [0, 1 / 32, 1 / 16, 3 / 32].forEach((k, i) => holes.push({ x: g * (i + 0.75), y: g * 0.75, d: d + k })); return { w: g * 4.5, h: g * 1.5, holes }; }
   if (!(s > d)) return null;
-  const nx = 5, ny = kind === "a" ? 5 : 4;
-  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) holes.push({ x: m + x * s, y: m + y * s, d });
-  return { w: nx * s, h: ny * s, holes };
+  const nx = 5, ny = { a: 5, b: 4, c: 3 }[kind], g = GAP / 2;   // each panel is trimmed so neighbors sit 1/8 in apart and a hit on one doesn't shake the next
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) holes.push({ x: m + x * s - g, y: m + y * s - g, d });
+  return { w: nx * s - GAP, h: ny * s - GAP, holes };
 }
 const f4 = (n) => (+n).toFixed(4);
 // 0,0 is the CENTER of the piece: Grandpa zeros the Shark at the center (a corner-origin file cut only 1 of 4 holes, 2026-12-23)
@@ -476,8 +479,8 @@ const svg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" width="${f4(p.w)}in"
 function wireBoard() {
   const show = () => {
     B.d = $("bd").value; B.s = $("bs").value; localStorage["wq.board"] = JSON.stringify(B);
-    const p = shape("a"), q = shape("b"), t = shape("test"), n = (x) => +x.toFixed(2);
-    $("bout").innerHTML = p ? `Panel A: <b>${n(p.w)} × ${n(p.h)} in</b>. Panel B: <b>${n(q.w)} × ${n(q.h)} in</b>. Whole wall: <b>${n(p.w * 2)} × ${n(p.h + q.h)} in</b>, 90 holes.${p.w > TRAVEL - 2 ? "<br><b>⚠️ Panel A may be too big for the Shark. Use a smaller spacing.</b>" : ""}<br>Fit tester holes, left to right: ${t.holes.map((h) => h.d.toFixed(3)).join(", ")} in.` : "Type the hole width to make the files. The holes have to be smaller than the spacing.";
+    const p = shape("a"), q = shape("b"), c6 = shape("c"), t = shape("test"), n = (x) => +x.toFixed(2);
+    $("bout").innerHTML = p ? `Six: <b>${n(c6.w)} × ${n(c6.h)} in</b>. Four: A <b>${n(p.w)} × ${n(p.h)}</b>, B <b>${n(q.w)} × ${n(q.h)}</b>. Whole wall: about <b>${n(10 * B.s)} × ${n(9 * B.s)} in</b>, 90 holes, 1/8 in gaps.${p.w > TRAVEL - 2 ? "<br><b>⚠️ Panel A may be too big for the Shark. Use a smaller spacing.</b>" : ""}<br>Fit tester holes, left to right: ${t.holes.map((h) => h.d.toFixed(3)).join(", ")} in.` : "Type the hole width to make the files. The holes have to be smaller than the spacing.";
     document.querySelectorAll("[data-file]").forEach((b) => { b.disabled = !shape(b.dataset.file.split("-")[0]); });
   };
   ["bd", "bs"].forEach((i) => { $(i).oninput = show; }); show();
