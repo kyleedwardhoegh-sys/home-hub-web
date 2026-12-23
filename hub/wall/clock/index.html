@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>Grandpa's binary clock</title>
+<style>
+/* A live copy of the oak binary clock Grandpa Hoegh built when he was young (photos 2026-12-23): 19 LEDs, green hours, yellow minutes, red seconds. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;background:#0b0f18;color:#fff;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.w{max-width:1050px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 18px) 18px calc(env(safe-area-inset-left) + 18px);display:grid;gap:14px}
+h1{font-size:clamp(24px,5vw,38px);margin:0}p{margin:6px 0;font-size:clamp(16px,2.3vw,21px);line-height:1.4;color:#d3dbea}
+.box{background:linear-gradient(100deg,#b9803f,#d29a55 30%,#b87d3c 60%,#cc9450);padding:clamp(14px,2.6vw,26px);border-radius:8px;box-shadow:inset 0 0 0 2px #7d5324,0 14px 34px #000a}
+.face{background:#0c0909;border-radius:3px;box-shadow:inset 0 0 26px #000;padding:clamp(10px,2vw,22px);display:grid;grid-template-columns:repeat(2,1fr) .5fr repeat(2,1fr) .5fr repeat(2,1fr) auto;gap:clamp(6px,1.6vh,14px) 4px;justify-items:center;align-items:center}
+i{width:clamp(22px,min(6.2vw,9vh),50px);aspect-ratio:1;border-radius:50%;background:#1a1414}i.no{visibility:hidden}
+i.on{background:radial-gradient(circle at 38% 32%,#fff,var(--c) 45%);box-shadow:0 0 22px var(--c)}
+.n{color:#ffffff70;font-weight:800;font-size:clamp(13px,2vw,19px);min-width:18px;text-align:right}.d{font-weight:900;font-size:clamp(17px,3.2vw,30px);color:var(--c)}body:not(.num) .n,body:not(.num) .d{visibility:hidden}
+.r{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button,a.b{font:800 17px system-ui;color:#fff;background:#ffffff1c;border:0;border-radius:15px;min-height:52px;padding:0 16px;text-decoration:none;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}button.g{background:linear-gradient(135deg,#ff7a00,#ff375f)}button.y{background:#30d158;color:#001}button.x{opacity:.35}
+@media (orientation:landscape){.w{grid-template-columns:1.15fr 1fr;align-items:center}}
+@media (max-height:500px){.w{padding-top:6px;padding-bottom:6px}h1{font-size:22px}p{font-size:15.5px;margin:4px 0;line-height:1.32}.r{margin-top:6px;gap:7px}button,a.b{min-height:46px;font-size:15px;padding:0 12px}}
+</style></head><body class="num"><div class="w"><div class="box"><div class="face" id="f"></div></div><div><h1 id="h">🕰️ Grandpa's binary clock</h1><div id="t"></div></div></div>
+<script>
+// [bits in this column, color]; his clock: 1 + 4 green, 3 + 4 yellow, 3 + 4 red = 19 LEDs
+const C=[[1,"#2ee6a0"],[4,"#2ee6a0"],0,[3,"#ffd21f"],[4,"#ffd21f"],0,[3,"#ff3b30"],[4,"#ff3b30"]],$=i=>document.getElementById(i);let quiz=null,score=0,tries=0,first=true;
+const digits=(h,m,s)=>{const H=h%12||12;return[H/10|0,H%10,m/10|0,m%10,s/10|0,s%10]},say=t=>`${t[0]%12||12}:${String(t[1]).padStart(2,"0")}`;
+function face(h,m,s){const d=digits(h,m,s);let o="",k;for(const b of[8,4,2,1]){k=0;for(const c of C){if(!c){o+="<span></span>";continue}const v=d[k++];o+=`<i style="--c:${c[1]}" class="${b>=1<<c[0]?"no":v&b?"on":""}"></i>`}o+=`<span class="n">${b}</span>`}
+  k=0;for(const c of C)o+=c?`<span class="d" style="--c:${c[1]}">${d[k++]}</span>`:"<span></span>";$("f").innerHTML=o+"<span></span>"}
+function text(){if(!quiz){$("h").textContent="🕰️ Grandpa's binary clock";$("t").innerHTML=`<p>He built the real one in an oak box when he was young. <b style="color:#2ee6a0">Green</b> is hours, <b style="color:#ffd21f">yellow</b> is minutes and <b style="color:#ff6b60">red</b> is seconds.</p><p><b>To read it:</b> each column is one digit. Add up the lights that are on: 8, 4, 2 and 1.</p><div class="r"><button onclick="document.body.classList.toggle('num')">Show or hide numbers</button><button class="g" onclick="ask()">🎯 Quiz us</button><a class="b" href="../?tv=1">‹ Quest</a></div>`;return}
+  $("h").textContent="🎯 What time is it?";$("t").innerHTML=`<p>${quiz.real?"<b>This is what Grandpa's real clock said</b> when we plugged it in. ":""}Hours are green, minutes are yellow. ${tries?`<b>${score} of ${tries} right</b>`:""}</p><div class="r">${quiz.o.map((o,i)=>`<button class="${quiz.p==null?"":o===quiz.a?"y":"x"}" style="font-size:24px;min-width:110px" onclick="pick(${i})">${o}</button>`).join("")}</div>${quiz.p==null?"":`<p>${quiz.p===quiz.a?"✅ Got it!":"🤔 It's "+quiz.a+". Check the numbers under the lights."}</p>`}<div class="r">${quiz.p==null?"":`<button class="g" onclick="ask()">Next one →</button>`}<button onclick="stop()">Back to the clock</button></div>`}
+const rnd=()=>[1+Math.random()*12|0,Math.random()*60|0];
+function ask(){const real=first;first=false;const t=real?[4,56]:rnd(),a=say(t),o=new Set([a]);while(o.size<4)o.add(say(Math.random()<.5?[t[0],Math.random()*60|0]:rnd()));quiz={t,a,o:[...o].sort(()=>Math.random()-.5),p:null,real};document.body.classList.remove("num");tick();text()}
+function pick(i){if(quiz.p!=null)return;quiz.p=quiz.o[i];tries++;if(quiz.p===quiz.a)score++;document.body.classList.add("num");text()}
+function stop(){quiz=null;score=tries=0;document.body.classList.add("num");tick();text()}
+function tick(){if(quiz)return face(quiz.t[0],quiz.t[1],0);const n=new Date();face(n.getHours(),n.getMinutes(),n.getSeconds())}
+tick();text();setInterval(tick,250);
+</script><script src="/track.js" defer></script></body></html>

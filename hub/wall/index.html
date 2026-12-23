@@ -163,6 +163,12 @@ const Q = [
     { k: "draw", e: "✏️", t: "Your own drawing", d: "Draw it on paper with a thick black marker and take a photo straight on. Grandpa traces it in VCarve. Simple shapes carve best.", m: [5, 3, 5, 3] },
     { k: "crew", e: "✋", t: "Everyone's names", d: "Everybody who helped build it, guests too, with Hull 2026.", m: [4, 4, 5, 4] }],
     ask: [["carve", "What exactly should it say?"]] },
+  { id: "clock", type: "task", when: "Anytime this week", title: "🕰️ Grandpa's binary clock", html: `<div class="big">When Grandpa was young, he built a <b>clock that tells time in binary</b>: 19 little lights, wired by hand, in an oak box he made himself. We want it to be the <b>first thing our lights show</b>.</div><a class="go" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="clock/">See a live copy and take the quiz →</a>`, steps: [
+    ["grandpa", "Show the real clock and <b>tell its story</b>. How did you learn to do that?", "Keep it unplugged while it's open. The cord runs straight to the transformer inside."],
+    ["nash", "Learn to <b>read it</b>. Can you beat the quiz three times in a row?"],
+    ["nellie", "Pick <b>one idea from his box</b> to copy: the dark see-through front, the oak frame, the grooves the boards slide into, or the pegboard back."],
+    ["dad", "At home: put 25 lights in one <b>Panel A</b> and run his clock on it.<span class='code'>mkdir -p ~/lights && wget -O ~/lights/clock.py https://home-hub-web-hoegh-home.vercel.app/hub/wall/clock.py && python3 ~/lights/clock.py</span>"]],
+    ask: [["when", "Grandpa: when did you build it, and how old were you?"], ["hard", "Grandpa: what was the hardest part?"], ["copy", "Which idea from his box should we use?"]] },
   { id: "cut", type: "task", when: "Thursday · in the shop", title: "🪵 Cut all four panels", html: `<div class="big"><b>The big day: 90 holes.</b> Two Panel A's with 25 holes each, and two Panel B's with 20 each.</div>`, steps: [
     ["grandpa", "From one 4 × 4 half, cut 4 blanks: <b>two 22 × 22</b> and <b>two 22 × 18</b> inches."],
     ["grandpa", "Cut <b>one Panel A</b> first: holes, then the outside edge with tabs.", "Scrap board underneath, clamps out of the bit's path, and a dry run above the wood."],
@@ -189,7 +195,7 @@ const Q = [
   { id: "mount", type: "task", when: "Later · at home", title: "🔌 90 lights, 90 holes", html: `<div class="big">Join the panels on a wood frame, then snake the strand: row 1 goes one way, row 2 comes back, and so on.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
     ["nellie", "Paint the fronts and the sign. <b>Let them dry</b> before any lights go in."],
     ["dad", "Screw the panels to a frame about 4 inches deep: <b>two A's on top, two B's below</b>. Add the sign on top."],
-    ["dad", "<b>Football-proof it.</b> Set the lights slightly back from the front, or cover the wall with a clear plastic sheet. Test with one light first."],
+    ["dad", "<b>Football-proof it.</b> Set the lights slightly back behind a sheet of clear or dark-tinted <b>polycarbonate</b>. Tinted hides the lights until they glow, like Grandpa's clock. Test with one light first."],
     ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
     ["dad", "Row 2 starts right below where row 1 ended and runs back the other way. Keep snaking to row 9."],
     ["nellie", "Tie up the extra cable behind each row with velcro. No sharp bends."],
@@ -352,7 +358,7 @@ function tips(q) {
   return o.length ? `<div class="note">💭 <b>From the Nash and Dad quiz</b><ul style="margin:6px 0 0;padding-left:20px">${o.map((s) => `<li style="margin:5px 0">${s}</li>`).join("")}</ul></div>` : "";
 }
 
-const DAYS = [["🪚 Wednesday", ["day1", "sign"], "Test the hole, buy the wood, design the sign"], ["🪵 Thursday", ["cut"], "Cut all four panels"], ["🎁 Friday", ["day3"], "Carve the sign, check, pack"], ["🏠 Later, at home", ["draw", "hit", "mount", "wake", "code", "champ"], "Draw, wire, light it up, code and play"]];
+const DAYS = [["🪚 Wednesday", ["day1", "sign", "clock"], "Test the hole, design the sign, see Grandpa's clock"], ["🪵 Thursday", ["cut"], "Cut all four panels"], ["🎁 Friday", ["day3"], "Carve the sign, check, pack"], ["🏠 Later, at home", ["draw", "hit", "mount", "wake", "code", "champ"], "Draw, wire, light it up, code and play"]];
 function daysH() {
   return `<h3>🗓️ 3 CNC days</h3>${DAYS.map(([d, ids, what]) => { const n = ids.filter((id) => done(Q.find((q) => q.id === id))).length;
     return `<button class="step ${n === ids.length ? "ok" : ""}" data-goto="${Q.findIndex((q) => q.id === ids[0])}"><span class="box" style="font-size:17px">${n === ids.length ? "✓" : n + "/" + ids.length}</span><span><b>${d}</b><small>${what}</small></span></button>`; }).join("")}`;
@@ -422,13 +428,13 @@ const TRAVEL = 25;   // CNC Shark HD4, inches; Grandpa to confirm
 const B = Object.assign({ d: "1.1", s: "4" }, JSON.parse(localStorage["wq.board"] || "{}"));   // 1.1 in = Kyle measured one light, 2026-12-23
 if (!B.d) B.d = "1.1";
 function boardH() {
-  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><a href="files/" style="display:block;background:#ff7a00;border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;font-weight:800;text-decoration:none">🖼️ See the design and get ready-made files (1.1-inch holes) →</a><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. For <b>four panels</b>, use the files here. They have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
+  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><a href="files/" style="display:block;background:#ff7a00;border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;font-weight:800;text-decoration:none">🖼️ See the design and get the ready-made files →</a><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. For <b>four panels</b>, use the files here. They have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
   <details style="margin-top:12px"><summary style="font-weight:800;font-size:18px;min-height:36px">🪚 Steps for VCarve Desktop</summary><ol style="font-size:17px;line-height:1.45;padding-left:22px;margin:6px 0">
-    <li>New job, one-sided, in <b>inches</b>. Job size = your wood, about 1 inch bigger than the panel all around. Thickness = <b>measure the real wood</b>.</li>
-    <li>File → Import → Import Vectors, and pick the DXF. <b>Check the size</b>, then center it.</li>
+    <li>New job, one-sided, in <b>inches</b>. Job size = your wood, about 1 inch bigger than the panel all around. Thickness = <b>measure the real wood</b>. Set the <b>XY datum to the center</b>.</li>
+    <li>File → Import → Import Vectors, and pick the DXF. It should land right on center. <b>Check the size.</b></li>
     <li>Select the circles and make a <b>Pocket</b> toolpath, all the way through. A pocket clears out the whole hole, so no loose plugs get thrown.</li>
     <li>Select the outer rectangle and make a <b>Profile</b> toolpath, <b>outside</b> the line, all the way through, <b>with tabs</b>. Run this one last.</li>
-    <li>Preview it on screen, then save the toolpath as a <b>.tap</b> file with your usual CNC Shark post-processor (inches). Dry-run it above the wood.</li></ol></details>
+    <li>Preview it on screen, then save the toolpath as a <b>.tap</b> file with your usual CNC Shark post-processor (inches). </li><li>Draw corner-to-corner lines on the wood to find the center, and zero the bit there. <b>Center check:</b> the middle hole on Panel A, or halfway between holes 2 and 3 on the fit tester. Dry-run it above the wood.</li></ol></details>
   <div class="two"><div><label for="bd">Hole width</label><input id="bd" inputmode="decimal" placeholder="Measure first" value="${esc(B.d)}"></div><div><label for="bs">Hole to hole</label><input id="bs" inputmode="decimal" value="${esc(B.s)}"></div></div>
   <div class="note" id="bout"></div>
   ${[["test", "Fit tester (cut 1)"], ["a", "Panel A, 5 × 5 holes (cut 2)"], ["b", "Panel B, 5 × 4 holes (cut 2)"]].map(([k, l]) => `<label>${l}</label><div class="two"><button class="go alt" style="margin:0" data-file="${k}-dxf">DXF</button><button class="go alt" style="margin:0" data-file="${k}-svg">SVG</button></div>`).join("")}</div>`;
@@ -443,13 +449,15 @@ function shape(kind) {
   return { w: nx * s, h: ny * s, holes };
 }
 const f4 = (n) => (+n).toFixed(4);
+// 0,0 is the CENTER of the piece: Grandpa zeros the Shark at the center (a corner-origin file cut only 1 of 4 holes, 2026-12-23)
 function dxf(p) {
-  const o = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "1", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"], c = [[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]];
+  const ox = p.w / 2, oy = p.h / 2;
+  const o = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "1", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"], c = [[-ox, -oy], [ox, -oy], [ox, oy], [-ox, oy]];
   c.forEach((a, i) => { const b = c[(i + 1) % 4]; o.push("0", "LINE", "8", "OUTLINE", "10", f4(a[0]), "20", f4(a[1]), "30", "0.0", "11", f4(b[0]), "21", f4(b[1]), "31", "0.0"); });
-  p.holes.forEach((h) => o.push("0", "CIRCLE", "8", "HOLES", "10", f4(h.x), "20", f4(h.y), "30", "0.0", "40", f4(h.d / 2)));
+  p.holes.forEach((h) => o.push("0", "CIRCLE", "8", "HOLES", "10", f4(h.x - ox), "20", f4(h.y - oy), "30", "0.0", "40", f4(h.d / 2)));
   return o.concat("0", "ENDSEC", "0", "EOF").join("\r\n") + "\r\n";
 }
-const svg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" width="${f4(p.w)}in" height="${f4(p.h)}in" viewBox="0 0 ${f4(p.w)} ${f4(p.h)}"><g fill="none" stroke="#000" stroke-width="0.01"><rect width="${f4(p.w)}" height="${f4(p.h)}"/>${p.holes.map((h) => `<circle cx="${f4(h.x)}" cy="${f4(h.y)}" r="${f4(h.d / 2)}"/>`).join("")}</g></svg>`;
+const svg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" width="${f4(p.w)}in" height="${f4(p.h)}in" viewBox="${f4(-p.w / 2)} ${f4(-p.h / 2)} ${f4(p.w)} ${f4(p.h)}"><g fill="none" stroke="#000" stroke-width="0.01"><rect x="${f4(-p.w / 2)}" y="${f4(-p.h / 2)}" width="${f4(p.w)}" height="${f4(p.h)}"/>${p.holes.map((h) => `<circle cx="${f4(h.x - p.w / 2)}" cy="${f4(h.y - p.h / 2)}" r="${f4(h.d / 2)}"/>`).join("")}</g></svg>`;
 function wireBoard() {
   const show = () => {
     B.d = $("bd").value; B.s = $("bs").value; localStorage["wq.board"] = JSON.stringify(B);
@@ -462,7 +470,7 @@ function wireBoard() {
 function download(k) {
   const [what, ext] = k.split("-"), p = shape(what); if (!p) return;
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ext === "dxf" ? dxf(p) : svg(p)], { type: ext === "dxf" ? "application/dxf" : "image/svg+xml" }));
-  a.download = `light-wall-${what === "test" ? "fit-tester" : "panel-" + what}.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  a.download = `light-wall-${what === "test" ? "fit-tester" : "panel-" + what}-center.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 // ---------- scoreboard ----------
