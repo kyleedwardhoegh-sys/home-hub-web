@@ -314,9 +314,14 @@ function storyH() {
   <div class="two" style="grid-template-columns:auto 1fr">${T.n ? `<button class="go alt" style="min-height:72px;width:auto;padding:0 22px" data-story="-1">‹ Back</button>` : "<span></span>"}<button class="go" data-story="1">${last ? "Join the crew 👋" : "Next →"}</button></div>
   ${last ? "" : `<button class="go alt" data-story="skip">Skip the story</button>`}`;
 }
+// one-time Nash vs. Dad quiz (quiz/): a link until it's done, then a summary for Grandpa and everyone else
+function quizH() { const z = get("wq|quiz|nashdad");
+  if (!z || !Array.isArray(z.list)) return `<a class="go" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="quiz/">🔵🟢 Nash vs. Dad quiz →</a>`;
+  return `<details class="card"><summary style="font-weight:800;font-size:18px;min-height:32px">🔵🟢 What Nash and Dad decided</summary>${z.list.map((x) => `<div class="ans" style="--c:#ffd60a"><b>${esc(x.q)}</b><br>${x.nash === x.dad ? "🤝 " + esc(x.nash) : `🔵 ${esc(x.nash)}<br>🟢 ${esc(x.dad)}`}</div>`).join("")}</details>`; }
 function crewH() {
   const m = person(me);
   return `<div class="big">Nash dreamed up a <b>giant Game Boy made of lights</b>. Grandpa has a <b>CNC Shark</b> and writes code. Together, this crew builds a wall of <b>90 lights</b> you can draw on, throw at and set records on.<br><br>Open this page on your own phone, or take turns on one screen.</div>
+  ${quizH()}
   <h3 id="pickme">Who are you?</h3><div class="chips">${people().map((p) => `<button class="${p.id === me ? "on" : ""}" data-me="${esc(p.id)}">${esc(p.e)} ${esc(p.name)}</button>`).join("")}</div>
   <h3>Add a guest</h3><div class="chips">${QUICK.filter((g) => !person(g[0])).map((g) => `<button data-quick="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}</div>
   <div class="two" style="grid-template-columns:1fr auto;margin-top:10px"><input id="gname" maxlength="16" placeholder="Someone else? First name" autocomplete="off"><button class="go alt" style="margin:0;padding:0 20px;width:auto;min-height:54px" data-addguest>Add</button></div>

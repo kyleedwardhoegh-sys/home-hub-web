@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>Nash vs. Dad: Light Wall quiz</title>
+<style>
+/* One-time quiz (Kyle 2026-12-23): Nash and Dad answer together on one phone, mirrored to the TV. Saves wq|quiz|nashdad plus their quest votes. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;background:#070b14;color:#fff;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(circle at 50% -10%,#3a1d05,#070b14 60%);touch-action:pan-y}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.w{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 18px) 26px calc(env(safe-area-inset-left) + 18px)}
+.k{color:#ffd60a;font-weight:800;letter-spacing:.12em;font-size:14px;text-transform:uppercase}h1{font-size:clamp(26px,6vw,42px);line-height:1.1;margin:6px 0 14px}
+.bar{height:10px;border-radius:5px;background:#ffffff1c;margin:10px 0 16px}.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff7a00,#ffd60a);transition:width .3s}
+.o{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:#131b2c;border:2px solid #ffffff1f;border-radius:20px;padding:12px;margin:10px 0;font-size:clamp(17px,3vw,22px);font-weight:800}.o small{display:block;font-weight:500;color:#c5d0e6;font-size:.8em;margin-top:2px}
+.o.m{border-color:#ffd60a;box-shadow:0 0 22px #ffd60a44}.p{min-width:72px;height:58px;border-radius:16px;background:#ffffff12;font-weight:900;font-size:16px;border:3px solid transparent}.p.n.on{background:#3aa0ff;color:#001}.p.d.on{background:#30d158;color:#001}
+.r{min-height:32px;text-align:center;font-weight:900;font-size:20px;color:#ffd60a;margin:12px 0}.g{width:100%;min-height:68px;border-radius:22px;font-weight:900;font-size:21px;background:linear-gradient(135deg,#ff7a00,#ff375f)}.g[disabled]{opacity:.3}.g.a{background:#ffffff1a}
+.t{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:8px}.c{background:#131b2c;border-radius:18px;padding:12px 14px;margin:9px 0;font-size:17px;line-height:1.4}.c b{display:block;color:#ffd60a}a{color:#9fe7ff}img{width:100%;border-radius:16px;max-height:52vh;object-fit:contain}
+@media (max-height:500px){.w{max-width:none;padding-top:8px}h1{font-size:23px;margin:2px 0 6px}.bar{margin:5px 0 8px;height:7px}.os{display:grid;grid-template-columns:1fr 1fr;gap:8px}.o{margin:0;padding:7px 9px;font-size:16px}.p{min-width:58px;height:48px;font-size:15px}.r{margin:5px 0;min-height:24px;font-size:17px}.g{min-height:50px}img{max-height:130px}}
+</style></head><body><div class="w" id="w"></div>
+<script>
+const SB="https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers",KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
+// size, look and hit use the same keys as the quest's votes
+const Q=[
+ ["throw","What do you most want to throw at the wall?",[["bball","🏀 Basketball"],["tennis","🎾 Tennis ball"],["foot","🏈 Football"],["soft","🟠 Soft mini ball"]]],
+ ["size","How big should it be?",[["one","🎮 One board, 24 × 22 in","Sharp pictures, one cut, 6-inch targets"],["four","🏀 Four panels, 40 × 36 in","Bigger wall, more to build, 9-inch targets"]]],
+ ["look","What should it look like?",[["gameboy","🕹️ Giant Game Boy"],["backboard","🏀 Backboard"],["score","🏟️ Stadium scoreboard"],["plain","⬛ Clean black panel"]]],
+ ["hit","How should it know you hit it?",[["score","📣 A scorekeeper taps","No parts, works right away"],["hits","🏀 Hit sensors","Needs parts and wiring"],["stomp","👣 Stomp pads","Needs parts"],["camera","📷 A camera","The hardest code"]]],
+ ["game","Which game do we play first?",[["clock","⏱️ Beat the clock","Most hits before time runs out"],["simon","🧠 Copy the pattern","It gets longer every round"],["race","⚔️ Head to head","Your color against theirs"],["world","🌎 Around the world","Hit every zone, fastest time wins"]]],
+ ["win","What happens when you beat your record?",[["fire","🎆 Fireworks"],["skol","💜 Vikings purple and gold"],["big","🔢 A giant score"],["art","🎨 Your own drawing shows up"]]],
+ ["home","Where does it live at home?",[["garage","🚗 Garage wall"],["base","🛋️ Basement"],["drive","🏠 Outside by the driveway"],["roll","🛞 On wheels, goes anywhere"]]]];
+const $=document.getElementById("w");let S={i:0,a:{}};try{S=JSON.parse(localStorage["wq.quiz"])||S}catch(e){}
+const keep=()=>{localStorage["wq.quiz"]=JSON.stringify(S)},lab=(q,k)=>(q[2].find(o=>o[0]===k)||["","?"])[1];
+async function put(id,person,note){const r=await fetch(SB+"?on_conflict=id",{method:"POST",headers:{...H,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id,deck:"wallquest",card:id.split("|")[1],person,skipped:false,note:JSON.stringify({...note,at:new Date().toISOString()})})});if(!r.ok)throw 0}
+async function save(){const b=document.getElementById("s");b.disabled=true;b.textContent="Saving…";try{
+  for(const k of["size","look","hit"])for(const[w,n]of[["nash","Nash"],["dad","Dad"]])await put(`wq|v|${k}|${w}`,n,{pick:S.a[k][w],by:w});
+  await put("wq|quiz|nashdad","Nash+Dad",{by:"dad",list:Q.map(q=>({k:q[0],q:q[1],nash:lab(q,S.a[q[0]].nash),dad:lab(q,S.a[q[0]].dad)})),raw:S.a});S.done=1;keep();draw()}
+  catch(e){b.disabled=false;b.textContent="No connection. Tap to try again"}}
+function draw(){const n=Q.length;if(S.i>=n){const same=Q.filter(q=>S.a[q[0]].nash===S.a[q[0]].dad).length;
+  $.innerHTML=`<div class="k">Nash vs. Dad</div><h1>${same>=5?"🤝":same>=3?"👍":"😂"} You matched on ${same} of ${n}!</h1>${Q.map(q=>{const a=S.a[q[0]];return`<div class="c"><b>${q[1]}</b>${a.nash===a.dad?"🤝 "+lab(q,a.nash):`🔵 Nash: ${lab(q,a.nash)}<br>🟢 Dad: ${lab(q,a.dad)}`}</div>`}).join("")}
+  ${S.done?`<div class="r">✅ Saved. Your size, look and hit votes are in the quest.</div><a href="../" style="text-decoration:none"><button class="g">Back to the quest →</button></a>`:`<button class="g" id="s">Save it to the quest</button><div style="height:10px"></div><button class="g a" id="b">‹ Change an answer</button>`}`;
+  if(!S.done){document.getElementById("s").onclick=save;document.getElementById("b").onclick=()=>{S.i=n-1;keep();draw()}}return}
+  const q=Q[S.i],a=S.a[q[0]]||(S.a[q[0]]={}),both=a.nash&&a.dad;
+  $.innerHTML=`<div class="k">Nash vs. Dad · ${S.i+1} of ${n}</div><div class="bar"><i style="width:${(S.i+1)/n*100}%"></i></div><h1>${q[1]}</h1>${q[0]==="size"?`<img src="../files/two-sizes.png" alt="Both sizes beside a basketball">`:""}
+  <div class="os">${q[2].map(o=>`<div class="o ${both&&a.nash===o[0]&&a.dad===o[0]?"m":""}"><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:""}</span><button class="p n ${a.nash===o[0]?"on":""}" data-w="nash" data-o="${o[0]}">Nash</button><button class="p d ${a.dad===o[0]?"on":""}" data-w="dad" data-o="${o[0]}">Dad</button></div>`).join("")}</div>
+  <div class="r">${!both?"Both of you pick one":a.nash===a.dad?"🤝 Match!":"⚔️ Different! Nash, tell Dad why yours is better."}</div><div class="t"><button class="g a" id="b" style="padding:0 22px" ${S.i?"":"disabled"}>‹</button><button class="g" id="x" ${both?"":"disabled"}>${S.i===n-1?"See how you did 🎉":"Next →"}</button></div>`;
+  $.querySelectorAll(".p").forEach(b=>b.onclick=()=>{a[b.dataset.w]=b.dataset.o;keep();draw()});const mv=d=>()=>{S.i+=d;keep();draw();scrollTo(0,0)};document.getElementById("b").onclick=mv(-1);document.getElementById("x").onclick=mv(1)}
+draw();
+</script><script src="/track.js" defer></script></body></html>
