@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Light Wall Quest">
+<title>The Light Wall Quest</title>
+<style>
+/* The Light Wall Quest (2026-12-23, Kyle): Nash, Grandpa Hoegh, Dad and Nellie build the 10 x 9 light wall in Hull, IA; guests can join.
+   Unlike the Light / Screen Quests, everything is shared: each person plays on their own phone or on the kitchen screen.
+   Supabase quiz_answers, deck 'wallquest', one row per thing (ids start wq|): p player, job, v vote, s step, a answer, lock fork result,
+   pic drawing, score, fb / fbr question to Claude and reply, step|N extra chapters Claude writes later. */
+:root{--gold:#ffd60a;--bg:#070b14;--card:#131b2c;--line:#ffffff1f;--dim:rgba(225,235,255,.76);--ok:#30d158;--spring:cubic-bezier(.2,1.25,.35,1);
+  font-family:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body{touch-action:pan-y;background:radial-gradient(circle at 50% -10%,#3a1d05 0,var(--bg) 60%)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input,textarea{font:inherit;font-size:18px;color:#fff;background:#0009;border:2px solid #ffffff2b;border-radius:14px;padding:12px;width:100%;user-select:text;-webkit-user-select:text}
+input:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.wrap{max-width:860px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px 30px}
+.kicker{font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--gold)}
+h1{font-size:clamp(34px,8vw,60px);line-height:1.02;margin:6px 0 12px;font-weight:900;letter-spacing:-.02em}
+h1 em{font-style:normal;background:linear-gradient(90deg,#ff7a00,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(26px,5.6vw,42px);line-height:1.08;margin:4px 0 10px;font-weight:900}
+h3{font-size:22px;margin:22px 0 8px}
+p,.big{font-size:clamp(17px,2.8vw,22px);line-height:1.45}
+.dim{color:var(--dim)}
+.big{background:linear-gradient(135deg,#1d2b4a,#4a2a10);border-radius:24px;padding:18px;margin:12px 0}
+.note{background:#ffd60a14;border:2px solid #ffd60a55;border-radius:20px;padding:14px 16px;font-size:clamp(16px,2.6vw,20px);line-height:1.42;margin:14px 0}
+.warn{background:#ff453a1c;border-color:#ff453a88}
+.crew{position:sticky;top:0;z-index:5;margin:0 -18px 14px;padding:8px 18px;background:#070b14ee;display:flex;gap:8px;align-items:center;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+.crew::-webkit-scrollbar{display:none}
+.crew button{touch-action:inherit}
+.who{flex:none;min-height:50px;padding:0 14px 0 8px;border-radius:25px;background:#ffffff12;border:3px solid transparent;display:flex;align-items:center;gap:7px;font-weight:800;font-size:16px;white-space:nowrap}
+.who.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 28%,transparent)}
+.av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);display:inline-grid;place-items:center;font-size:19px;line-height:1}
+.map{display:flex;gap:5px;margin:0 0 18px}
+.map button{flex:1;min-width:0;height:40px;padding:0;border-radius:10px;background:#ffffff18;font-size:14px;font-weight:800;color:#ffffffb0}
+.map .done{background:linear-gradient(90deg,#ff7a00,var(--gold));color:#241300}
+.map .now{box-shadow:0 0 0 3px #fff}
+.scr{animation:in .4s var(--spring)}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+.go{width:100%;min-height:72px;margin-top:16px;border-radius:22px;font-weight:900;font-size:22px;background:linear-gradient(135deg,#ff7a00,#ff375f);transition:transform .15s}
+.go:active,.opt:active,.step:active{transform:scale(.98)}
+.go[disabled]{opacity:.3}
+.go.alt{background:#ffffff1a;min-height:60px;font-size:19px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;margin:12px 0}
+.step{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px;margin:10px 0;font-size:clamp(17px,2.8vw,21px);line-height:1.4;transition:transform .15s}
+.step .box{flex:0 0 44px;height:44px;border-radius:13px;border:3px solid #ffffff44;display:grid;place-items:center;font-size:26px;font-weight:900}
+.step.ok{border-color:var(--ok);background:#30d15814}
+.step.ok .box{background:var(--ok);border-color:var(--ok);color:#000}
+.step>span:last-child{min-width:0;flex:1}
+.step small{display:block;color:var(--dim);font-size:.84em;margin-top:4px}
+.lead{display:inline-block;font-size:13px;font-weight:900;padding:3px 10px;border-radius:10px;background:var(--c);color:#0a0a0a;margin-bottom:5px}
+.code{display:block;font:15px/1.45 Consolas,ui-monospace,monospace;background:#000a;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;color:#9fe7ff;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+code{font-family:Consolas,ui-monospace,monospace;color:#9fe7ff}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:3px solid var(--line);border-radius:24px;padding:16px;margin:12px 0;transition:transform .15s,border-color .2s}
+.opt.mine{border-color:var(--mc)}
+.opt.won{border-color:var(--gold);box-shadow:0 0 26px #ffd60a44}
+.opt b.t{font-size:clamp(20px,3.6vw,27px);display:block}
+.opt .d{color:var(--dim);font-size:clamp(16px,2.6vw,20px);line-height:1.36;margin:4px 0 8px}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:13px;color:var(--dim)}
+.meters b{display:block;color:#fff;font-size:12px;letter-spacing:1px}
+.vs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:34px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:50px;padding:0 15px;border-radius:15px;background:#ffffff14;font-weight:800;font-size:17px;border:3px solid transparent}
+.chips button.on{border-color:var(--gold);background:#ffd60a22}
+.ans{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:#ffffff0f;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.ans b{color:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;background:#000;border-radius:18px;padding:10px;touch-action:none;max-width:560px;margin:10px auto}
+.grid i{aspect-ratio:1;border-radius:50%;background:#1b2130}
+.mini{display:grid;grid-template-columns:repeat(10,1fr);gap:1px;background:#000;border-radius:10px;padding:5px}
+.mini i{aspect-ratio:1;border-radius:50%;background:#1b2130}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.gal .c{text-align:center;font-weight:800;font-size:15px}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;max-width:560px;margin:0 auto}
+.pal button{aspect-ratio:1;padding:0;border-radius:14px;border:4px solid transparent;background:var(--c)}
+.pal button.on{border-color:#fff;transform:scale(1.08)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-weight:800;font-size:17px;margin:10px 0 6px}
+table{width:100%;border-collapse:collapse;font-size:19px}
+td{padding:10px 6px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-weight:900;font-size:24px}
+.stat{text-align:center;color:var(--dim);font-size:15px;min-height:22px;margin-top:8px}
+.stat.bad{color:#ff8a80;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Nash + Grandpa Hoegh + Dad + Nellie</div>
+  <h1>The <em>Light Wall</em> Quest</h1>
+  <div class="crew" id="crew"></div>
+  <div class="map" id="map"></div>
+  <div id="stage"></div>
+  <div class="card" style="margin-top:34px"><label for="fb">💬 Stuck, or got an idea?</label>
+    <textarea id="fb" rows="2" placeholder="Leave a note. Claude sees it the next time it checks the quest."></textarea>
+    <button class="go alt" id="fbSend">Save it for Claude</button><div id="fbList"></div></div>
+  <div class="stat" id="stat"></div>
+</div>
+<script>
+const SB = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1", KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg", DECK = "wallquest";
+const HDR = { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---------- people ----------
+const CORE = [{ id: "nash", name: "Nash", e: "🏈", c: "#3aa0ff" }, { id: "grandpa", name: "Grandpa", e: "🛠️", c: "#ff9f0a" },
+  { id: "dad", name: "Dad", e: "🧢", c: "#30d158" }, { id: "nellie", name: "Nellie", e: "🏐", c: "#ff4fa3" }];
+const QUICK = [["miles", "Miles", "😎"], ["owen", "Owen", "🎸"], ["mom", "Mom", "📚"], ["guest", "Guest", "🎯"]];   // one tap, no typing (kitchen screen)
+const GC = ["#2dd4bf", "#b58cff", "#a3e635", "#ff8a65", "#67e8f9", "#f9a8d4", "#fde047", "#94a3f8"], GE = ["🦊", "🐯", "🐸", "🦖", "🐙", "🦅", "🐺", "🚀", "⚡", "🎣", "🍕"];
+const JOBS = ["🎮 Game designer", "🪚 CNC boss", "💻 Coder", "🔌 Wiring", "🎨 Artist", "🏀 Challenge coach", "🧪 Tester", "📣 Scorekeeper", "📷 Photographer"];
+// letters match COLORS in wall.py
+const PAL = { R: "#ff0000", N: "#ff5000", O: "#ffaa00", Y: "#ffd000", L: "#80ff00", G: "#00ff00", T: "#00c896", C: "#00e5ff", B: "#0040ff", V: "#3000ff", P: "#6e00c8", M: "#ff00c8", K: "#ff4fa3", A: "#ffb070", W: "#ffffff", ".": "#1b2130" };
+const W = 10, H = 9;
+
+// ---------- the chapters. step = [who leads, text, small text] ----------
+const Q = [
+  { id: "crew", type: "crew", title: "👋 Meet the crew" },
+  { id: "look", type: "fork", title: "🪚 What does the wall look like?", sub: "The 90 lights stay the same. This decides what shape Grandpa cuts around them.", opts: [
+    { k: "gameboy", e: "🕹️", t: "Giant Game Boy", d: "A screen up top, with a big D-pad and buttons carved below. Nash's first idea.", m: [5, 3, 4, 3] },
+    { k: "backboard", e: "🏀", t: "Backboard", d: "Shaped and painted like a hoop's backboard, with the shooter's square cut in.", m: [4, 5, 4, 4] },
+    { k: "score", e: "🏟️", t: "Stadium scoreboard", d: "Wide frame with HOEGH carved across the top and spots for player names.", m: [4, 4, 4, 4] },
+    { k: "plain", e: "⬛", t: "Clean black panel", d: "A simple board, painted black so the lights pop. Quickest to cut. Add a frame later.", m: [3, 4, 5, 5] }],
+    ask: [["carve", "What should Grandpa carve into the front? A name, a logo, a joke?"]] },
+  { id: "draw", type: "draw", title: "🎨 Draw a picture for the wall" },
+  { id: "hit", type: "fork", title: "🎯 How does the wall know you hit it?", sub: "Vote before the trip, so there's time to order parts.", opts: [
+    { k: "score", e: "📣", t: "A scorekeeper taps", d: "One person presses Enter for every hit. No parts, so it works on day one.", m: [3, 4, 5, 5] },
+    { k: "hits", e: "🏀", t: "Hit sensors behind the board", d: "Small vibration sensors behind each zone, so the Pi feels the ball. A good wiring and coding project for Grandpa and Nash.", m: [5, 5, 4, 3] },
+    { k: "stomp", e: "👣", t: "Stomp pads on the floor", d: "Footwork: stomp the pad that matches the lit color. We already have starter code.", m: [4, 4, 4, 4] },
+    { k: "camera", e: "📷", t: "A camera watches the ball", d: "The Pi sees where the ball lands. This is the hardest code of the four.", m: [5, 5, 3, 2] }],
+    ask: [["first", "What's the first challenge? What lights up, what do you do, and how do you score?"]] },
+  { id: "plan", type: "task", title: "📏 Measure and plan", html: `<div class="big">Do this <b>before the trip</b>. Grandpa can fill in his part from Iowa.</div>`, steps: [
+    ["dad", "<b>Measure one light.</b> How wide is the part that has to fit in the hole? Type it below in inches.", "Check how it stays put too: a lip, a clip or a screw tab. Measure 3 lights and use the biggest."],
+    ["grandpa", "<b>Tell us about the CNC:</b> the biggest board it can cut, what it cuts, and the kind of file it wants. Answer below."],
+    ["nash", "<b>Check the strand.</b> We need 90 lights. You already proved a strand has 94, so 4 are spare."],
+    ["nellie", "<b>Pick the paint.</b> Which colors make the lights pop? Answer below."],
+    ["all", "<b>Try the board tool</b> at the bottom of this page. Does the board fit Grandpa's machine?"]],
+    ask: [["light", "How wide is one light, in inches?"], ["cnc", "CNC: biggest board, materials, file type?"], ["wood", "Does Grandpa have 1/2-inch plywood, or do we bring it?"], ["paint", "Paint colors?"], ["date", "When are we going?"]], tool: "board" },
+  { id: "pack", type: "task", title: "🎒 Pack the treasure chest", steps: [
+    ["all", "<b>Test at home first:</b> plug everything in and show one picture. Then pack it.", "If it works at home but not in Hull, the WiFi is the first thing to check."],
+    ["nash", "One <b>94-light strand</b>, coiled and tied."],
+    ["dad", "The <b>Gledopto light controller</b> and <b>one 24V power brick</b>."],
+    ["nash", "The <b>Pi with its touchscreen</b>, and the Pi's own power supply."],
+    ["nellie", "Paint, tape and velcro ties."],
+    ["dad", "Keyboard, mouse, extension cord, Wagos, wire, and the micro-HDMI cable for Grandpa's TV."]] },
+  { id: "wifi", type: "task", title: "📶 Get online at Grandpa's", html: `<div class="big">The lights only know <b>our</b> WiFi. Teach them Grandpa's, and the code finds the lights by itself.</div>`, steps: [
+    ["nash", "<b>Pi:</b> on its touchscreen, tap <b>Desktop</b>, then the WiFi icon at the top right. Pick Grandpa's WiFi and type the password."],
+    ["dad", "<b>Lights:</b> plug them in and wait a minute. On a phone, look for a WiFi called <b>WLED-AP</b> and join it.", "The usual password is <code>wled1234</code>."],
+    ["dad", "Open <code>4.3.2.1</code> in the phone's browser, go to <b>WiFi settings</b>, enter Grandpa's WiFi name and password, and save.", "If Grandpa has two networks, pick the 2.4 GHz one."],
+    ["nash", "On the Pi, open <b>Terminal</b> and run this:<span class='code'>mkdir -p ~/lights && wget -O ~/lights/wall.py https://home-hub-web-hoegh-home.vercel.app/hub/wall/wall.py && python3 ~/lights/wall.py</span>", "Says <b>Found the lights</b>? You're in. If not, check that the Pi and the lights are on the same WiFi and run it again."]] },
+  { id: "cut", type: "task", title: "🪵 Test piece, then the big cut", html: `<div class="note warn"><b>Shop rule:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, steps: [
+    ["grandpa", "Cut the <b>fit tester</b>: 4 holes, each a little different.", "The file is in the board tool below."],
+    ["nash", "Push a light into each hole. <b>Which one is snug but not forced?</b> Write its size below."],
+    ["all", "Put the winning size in the board tool and download the <b>board file</b>."],
+    ["grandpa", "Add the shape the crew voted for, check the size and the tool path, then <b>cut the board</b>.", "Board bigger than the machine? Cut it in halves and join them on the back."],
+    ["nellie", "Sand the front and paint it. <b>Let it dry</b> before any lights go in."],
+    ["guest", "Film the big cut from a safe spot."]],
+    ask: [["hole", "Which hole size won?"]], tool: "board" },
+  { id: "mount", type: "task", title: "🔌 90 lights, 90 holes", html: `<div class="big">Snake the strand: row 1 goes one way, row 2 comes back, and so on. There's a lot of extra cable, so everybody gets a job.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
+    ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
+    ["dad", "Row 2 starts right below where row 1 ended and runs back the other way. Keep snaking to row 9."],
+    ["nellie", "Tie up the extra cable behind each row with velcro. No sharp bends."],
+    ["guest", "Count out loud. Every row is exactly 10."],
+    ["grandpa", "Add a frame on the back, about 4 inches deep, so the cable has room and the wall stands up safely."]] },
+  { id: "wake", type: "task", title: "⚡ Wake up the wall", steps: [
+    ["dad", "Plug in the lights, then the Pi."],
+    ["nash", "Run the wall program:<span class='code'>python3 ~/lights/wall.py</span>"],
+    ["nash", "Choose <b>1</b>. A green dot should start at the <b>top left</b> and walk across each row.", "Starts at the top right? Change <code>MIRROR</code> near the top of wall.py. Upside down? Change <code>FLIP</code>."],
+    ["all", "Choose <b>2</b> for the <b>crew gallery</b>. Everyone's drawing shows up on the wall!"]],
+    ask: [["wow", "What did everyone say when it lit up?"]] },
+  { id: "code", type: "task", title: "💻 Code night", html: `<div class="big">Two programmers, one keyboard. <b>Nash types and Grandpa asks the questions.</b> Swap whenever you like.</div>`, steps: [
+    ["nash", "Open <code>wall.py</code> in <b>Thonny</b>. Find <code>GAME_SECONDS</code> and <code>TARGET_SIZE</code>. Change them, then play."],
+    ["grandpa", "Read <code>target_game()</code> together. Nash explains it line by line, and Grandpa finds something to improve."],
+    ["all", "Add one new rule. Ideas: a gold target worth 3, a streak bonus, or a target that shrinks."],
+    ["nellie", "Test it like an athlete. <b>Too easy? Too hard?</b> The coders fix it."],
+    ["grandpa", "Did the crew vote for sensors, pads or a camera? Wire up <b>one</b> and print a message when it's hit. Get one working before you add more."]],
+    ask: [["rule", "What rule did you add?"]] },
+  { id: "champ", type: "champ", title: "🏆 The Hull Championship" }
+];
+const LABEL = ["Fun", "Useful", "Cheap", "Doable"];
+
+// ---------- shared data: read every 5 s; saves wait in pend (kept on the device) until they reach the server ----------
+let R = {}, me = localStorage["wq.me"] || "", at = null, sig = "", offline = false;
+const pend = {};
+try { Object.assign(pend, JSON.parse(localStorage["wq.pend"] || "{}")); } catch (e) {}
+const get = (id) => R[id];
+const rows = (p) => Object.keys(R).filter((k) => k.startsWith(p)).sort();
+const keep = () => { try { localStorage["wq.pend"] = JSON.stringify(pend); } catch (e) {} };
+async function pull() {
+  try {
+    const r = await fetch(`${SB}/quiz_answers?deck=eq.${DECK}&select=id,note&order=id&limit=1000`, { headers: HDR, cache: "no-store" });
+    if (!r.ok) throw 0;
+    const n = {};
+    (await r.json()).forEach((x) => { try { n[x.id] = JSON.parse(x.note); } catch (e) {} });
+    R = { ...n, ...pend }; offline = false;
+    Object.keys(pend).forEach(send);
+  } catch (e) { offline = true; if (!Object.keys(R).length) R = { ...pend }; }
+  status();
+  const s = JSON.stringify(rows("wq|").map((k) => [k, R[k]]));
+  if (s !== sig) { sig = s; soft(); }
+}
+function status() {
+  $("stat").textContent = offline ? "No connection right now. Your taps are kept and will send when it's back." : Object.keys(pend).length ? "Saving…" : "Saved and shared with the crew.";
+  $("stat").classList.toggle("bad", offline);
+}
+async function send(id) {
+  const note = pend[id]; if (!note) return;
+  try {
+    const r = await fetch(`${SB}/quiz_answers?on_conflict=id`, { method: "POST", headers: { ...HDR, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ id, deck: DECK, card: id.split("|")[1], person: (person(note.by) || {}).name || "Crew", skipped: false, note: JSON.stringify(note) }) });
+    if (!r.ok) throw 0;
+    if (pend[id] === note) delete pend[id];
+    offline = false;
+  } catch (e) { offline = true; }
+  keep(); status();
+}
+function put(id, note, wait) { note = { ...note, by: note.by || me, at: new Date().toISOString() }; R[id] = pend[id] = note; keep(); if (!wait) send(id); }
+
+// ---------- crew ----------
+const people = () => [...CORE, ...rows("wq|p|").map((k) => R[k]).filter((p) => p && p.id && !p.gone && !CORE.some((c) => c.id === p.id)).sort((a, b) => (a.at || "") < (b.at || "") ? -1 : 1)];
+const person = (id) => people().find((p) => p.id === id);
+const col = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#2dd4bf");
+const av = (p) => `<span class="av" style="--c:${col(p.c)}">${esc(p.e)}</span>`;
+function addGuest(id, name, e) { const n = people().length - CORE.length; put("wq|p|" + id, { id, name, e, c: GC[n % GC.length], guest: true, by: me || id }); setMe(id); }
+function setMe(id) { me = id; localStorage["wq.me"] = id; draft = null; render(); }
+function need() {
+  if (person(me)) return true;
+  at = 0; screen = null; render(); $("pickme").textContent = "👇 First, tap who you are";
+  return false;
+}
+
+// ---------- progress ----------
+const extra = () => rows("wq|step|").map((k) => [+k.split("|")[2], R[k]]).filter((x) => x[1] && x[1].title).sort((a, b) => a[0] - b[0])
+  .map(([n, s]) => ({ id: "x" + n, type: s.kind === "fork" ? "fork" : "task", title: s.title, sub: s.sub || "", html: s.html || "", opts: s.opts || [], steps: s.steps || [], ask: s.ask || [] }));
+const all = () => [...Q, ...extra()];
+const stepOk = (q, n) => !!(get(`wq|s|${q.id}|${n}`) || {}).done;
+const lockOf = (q) => { const l = get("wq|lock|" + q.id); return l && l.pick ? l : null; };
+const jobs = (id) => (get("wq|job|" + id) || {}).jobs || [];
+function done(q) {
+  if (q.type === "crew") return people().filter((p) => jobs(p.id).length).length >= 2;
+  if (q.type === "fork") return !!lockOf(q);
+  if (q.type === "draw") return rows("wq|pic|").length >= 2;
+  if (q.type === "champ") return rows("wq|score|").length >= 3;
+  return q.steps.length > 0 && q.steps.every((_, n) => stepOk(q, n));
+}
+
+// ---------- the page ----------
+let draft = null, ink = "Y", screen = null, painting = false;
+function soft() { const a = document.activeElement; if (painting || (a && /INPUT|TEXTAREA/.test(a.tagName))) return drawTop(); render(); }
+function drawTop() {
+  const c = $("crew"), x = c.scrollLeft;
+  c.innerHTML = people().map((p) => `<button class="who ${p.id === me ? "on" : ""}" style="--c:${col(p.c)}" data-me="${esc(p.id)}">${av(p)}${esc(p.name)}</button>`).join("") + `<button class="who" style="padding-left:14px" data-goto="0">➕ Guest</button>`;
+  c.scrollLeft = x;
+  $("map").innerHTML = all().map((q, i) => `<button class="${done(q) ? "done" : ""} ${i === at ? "now" : ""}" data-goto="${i}" aria-label="Chapter ${i + 1}">${done(q) ? "✓" : i + 1}</button>`).join("");
+}
+function render() {
+  const L = all();
+  if (at === null) { const i = L.findIndex((q) => !done(q)); at = i < 0 ? L.length - 1 : i; }
+  at = Math.min(at, L.length - 1);
+  const q = L[at], fresh = screen !== q.id, y = scrollY;
+  drawTop();
+  let h = `<div class="${fresh ? "scr" : ""}"><div class="kicker">Chapter ${at + 1} of ${L.length}</div><h2>${q.title}</h2>`;
+  h += { crew: crewH, fork: forkH, draw: drawH, champ: champH, task: taskH }[q.type](q) + asksH(q) + (q.tool === "board" ? boardH() : "");
+  h += at < L.length - 1 ? `<button class="go" data-goto="${at + 1}">Next chapter →</button>` : `<div class="note">🔮 That's the last chapter for now. Claude can add more once the wall works.</div>`;
+  $("stage").innerHTML = h + "</div>"; screen = q.id; scrollTo(0, fresh ? 0 : y);
+  if (q.type === "draw") wireDraw();
+  if (q.tool === "board") wireBoard();
+  $("fbList").innerHTML = rows("wq|fb|").slice(-4).map((k) => { const p = person(R[k].by), a = get(k.replace("|fb|", "|fbr|"));
+    return `<div class="ans" style="--c:${p ? col(p.c) : "#fff"}"><b>${esc(p ? p.name : "Crew")}:</b> ${esc(R[k].text)}${a ? `<br>🤖 ${esc(a.text)}` : ""}</div>`; }).join("");
+}
+function crewH() {
+  const m = person(me);
+  return `<div class="big">Nash dreamed up a <b>giant Game Boy made of lights</b>. Grandpa has a <b>CNC machine</b> and writes code. Together, this crew builds a wall of <b>90 lights</b> you can draw on, throw at and set records on.<br><br>Open this page on your own phone, or take turns on one screen.</div>
+  <h3 id="pickme">Who are you?</h3><div class="chips">${people().map((p) => `<button class="${p.id === me ? "on" : ""}" data-me="${esc(p.id)}">${esc(p.e)} ${esc(p.name)}</button>`).join("")}</div>
+  <h3>Add a guest</h3><div class="chips">${QUICK.filter((g) => !person(g[0])).map((g) => `<button data-quick="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}</div>
+  <div class="two" style="grid-template-columns:1fr auto;margin-top:10px"><input id="gname" maxlength="16" placeholder="Someone else? First name" autocomplete="off"><button class="go alt" style="margin:0;padding:0 20px;width:auto;min-height:54px" data-addguest>Add</button></div>
+  <p class="dim" style="font-size:16px">Guests can vote, draw, take a job and get on the scoreboard, just like the crew.</p>
+  ${m ? `<h3>${esc(m.name)}, pick your jobs</h3><div class="chips">${JOBS.map((j, i) => `<button class="${jobs(me).includes(i) ? "on" : ""}" data-job="${i}">${j}</button>`).join("")}</div>${m.guest ? `<button class="go alt" data-gone="${esc(me)}">Take ${esc(m.name)} off the list</button>` : ""}` : ""}
+  <h3>The crew</h3>${people().map((p) => `<div class="ans" style="--c:${col(p.c)}">${av(p)} <b>${esc(p.name)}</b> ${jobs(p.id).length ? jobs(p.id).map((i) => esc(JOBS[i] || "")).join(" · ") : "<span class='dim'>no job yet</span>"}</div>`).join("")}`;
+}
+function forkH(q) {
+  const v = {}; people().forEach((p) => { const r = get(`wq|v|${q.id}|${p.id}`); if (r && r.pick) (v[r.pick] = v[r.pick] || []).push(p); });
+  const L = lockOf(q), mine = (get(`wq|v|${q.id}|${me}`) || {}).pick, m = person(me), voted = Object.values(v).flat();
+  const top = Math.max(0, ...Object.values(v).map((a) => a.length)), lead = q.opts.filter((o) => top && (v[o.k] || []).length === top);
+  const waiting = CORE.filter((c) => !voted.some((p) => p.id === c.id)).map((c) => c.name);
+  const h = `<p class="dim">${q.sub}</p>` + q.opts.map((o) => `<button class="opt ${mine === o.k ? "mine" : ""} ${L && L.pick.split("+").includes(o.k) ? "won" : ""}" style="--mc:${m ? col(m.c) : "#fff"}" data-vote="${o.k}"><b class="t">${o.e} ${o.t}</b><div class="d">${o.d}</div>
+    <div class="meters">${(o.m || []).map((x, j) => `<div>${LABEL[j]}<b>${"●".repeat(x)}${"○".repeat(5 - x)}</b></div>`).join("")}</div><div class="vs">${(v[o.k] || []).map(av).join("")}</div></button>`).join("");
+  if (L) return h + `<div class="note">🔒 <b>Locked in: ${esc(L.title)}</b></div><button class="go alt" data-unlock>Open the vote again</button>`;
+  if (voted.length < 2) return h + `<div class="note">${m ? `Tap a card to vote as <b>${esc(m.name)}</b>. ` : ""}At least 2 people vote, then lock it in.</div>`;
+  const wait = waiting.length ? `<div class="note">Still to vote: <b>${waiting.join(", ")}</b>. Wait for them, or lock it in.</div>` : "";
+  if (lead.length === 1) return h + wait + `<button class="go" data-lock="${lead[0].k}">🔒 Lock in: ${lead[0].t}</button>`;
+  const ks = lead.map((o) => o.k).join("+");
+  return h + wait + `<div class="note">🤝 <b>It's a tie!</b> Mix the ideas, or let the dice decide.</div><div class="two"><button class="go" data-lock="${ks}">🤝 Mix them</button><button class="go alt" style="min-height:72px" data-lock="dice:${ks}">🎲 Dice</button></div>`;
+}
+function taskH(q) {
+  return (q.html || "") + q.steps.map((s, n) => {
+    const ok = stepOk(q, n), p = CORE.find((c) => c.id === s[0]), by = ok && person(get(`wq|s|${q.id}|${n}`).by);
+    return `<button class="step ${ok ? "ok" : ""}" data-step="${n}"><span class="box">${ok ? "✓" : ""}</span><span><span class="lead" style="--c:${p ? p.c : s[0] === "guest" ? "#2dd4bf" : "#fff"}">${p ? p.name + " leads" : s[0] === "guest" ? "Guest job" : "Everyone"}</span><br>${s[1]}${s[2] ? `<small>${s[2]}</small>` : ""}${by ? `<small>✓ ${esc(by.name)}</small>` : ""}</span></button>`;
+  }).join("");
+}
+function asksH(q) {
+  return (q.ask || []).map(([k, t]) => `<div class="card"><label>${t}</label><textarea rows="2" data-ask="${k}" placeholder="${person(me) ? "Type your answer" : "Tap who you are first"}">${esc((get(`wq|a|${q.id}|${k}|${me}`) || {}).text)}</textarea>
+    ${people().filter((p) => p.id !== me).map((p) => [p, get(`wq|a|${q.id}|${k}|${p.id}`)]).filter((x) => x[1] && x[1].text).map(([p, r]) => `<div class="ans" style="--c:${col(p.c)}"><b>${esc(p.name)}:</b> ${esc(r.text)}</div>`).join("")}</div>`).join("");
+}
+
+// ---------- 10 x 9 drawing ----------
+const okPic = (r) => r && Array.isArray(r.rows) && r.rows.length === H && r.rows.every((x) => typeof x === "string" && x.length === W);
+const dots = (rs) => rs.map((r) => [...r].map((c) => `<i style="background:${PAL[c] || PAL["."]}"></i>`).join("")).join("");
+const empty = () => Array(H).fill(".".repeat(W));
+function drawH() {
+  const m = person(me), pics = people().map((p) => [p, get("wq|pic|" + p.id)]).filter((x) => okPic(x[1]));
+  if (!draft) { const p = get("wq|pic|" + me); draft = okPic(p) ? [...p.rows] : empty(); }
+  return `<div class="big">Every dot is <b>one real light</b>. Draw with your finger. On build day, the Pi shows everyone's picture on the wall, so cousins and uncles can draw from home.</div>
+  <div class="grid" id="grid">${dots(draft)}</div>
+  <div class="pal">${Object.entries(PAL).map(([k, c]) => `<button class="${ink === k ? "on" : ""}" style="--c:${c}" data-ink="${k}" aria-label="${k === "." ? "eraser" : "color " + k}"></button>`).join("")}</div>
+  <div class="two"><button class="go alt" data-wipe>Clear</button><button class="go" style="min-height:60px;font-size:19px" data-savepic>${m ? "Save " + esc(m.name) + "'s picture" : "Save my picture"}</button></div>
+  <h3>Crew gallery</h3>${pics.length ? `<div class="gal">${pics.map(([p, r]) => `<div class="c"><div class="mini">${dots(r.rows)}</div>${esc(p.name)}</div>`).join("")}</div>` : `<p class="dim">No pictures yet. Who's first?</p>`}`;
+}
+function wireDraw() {
+  const g = $("grid");
+  const paint = (e) => { const b = g.getBoundingClientRect(), x = Math.floor((e.clientX - b.left - 8) / ((b.width - 16) / W)), y = Math.floor((e.clientY - b.top - 8) / ((b.height - 16) / H));
+    if (x < 0 || y < 0 || x >= W || y >= H) return; draft[y] = draft[y].slice(0, x) + ink + draft[y].slice(x + 1); g.children[y * W + x].style.background = PAL[ink]; };
+  g.onpointerdown = (e) => { painting = true; try { g.setPointerCapture(e.pointerId); } catch (_) {} paint(e); };
+  g.onpointermove = (e) => { if (painting) paint(e); };
+  g.onpointerup = g.onpointercancel = () => { painting = false; };
+}
+
+// ---------- board file maker (inches) ----------
+const B = Object.assign({ d: "", s: "4", m: "2" }, JSON.parse(localStorage["wq.board"] || "{}"));
+function boardH() {
+  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. It makes the holes and the outside edge; Grandpa adds the fancy shape and checks everything before cutting.</p>
+  <div class="two"><div><label for="bd">Hole width</label><input id="bd" inputmode="decimal" placeholder="Measure first" value="${esc(B.d)}"></div><div><label for="bs">Hole to hole</label><input id="bs" inputmode="decimal" value="${esc(B.s)}"></div></div>
+  <label for="bm">Outer hole center to board edge</label><input id="bm" inputmode="decimal" value="${esc(B.m)}"><div class="note" id="bout"></div>
+  <div class="two"><button class="go alt" data-file="test-dxf">Fit tester DXF</button><button class="go alt" data-file="board-dxf">Board DXF</button><button class="go alt" style="margin-top:0" data-file="test-svg">Fit tester SVG</button><button class="go alt" style="margin-top:0" data-file="board-svg">Board SVG</button></div></div>`;
+}
+function shape(kind) {
+  const d = parseFloat(B.d), s = parseFloat(B.s), m = parseFloat(B.m), holes = [];
+  if (!(d > 0.05 && d < 6)) return null;
+  if (kind === "test") { const g = Math.max(1, d * 1.6); [-1 / 32, 0, 1 / 32, 1 / 16].forEach((k, i) => holes.push({ x: g * (i + 0.75), y: g * 0.75, d: d + k })); return { w: g * 4.5, h: g * 1.5, holes }; }
+  if (!(s > d && m > d / 2)) return null;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) holes.push({ x: m + x * s, y: m + y * s, d });
+  return { w: (W - 1) * s + 2 * m, h: (H - 1) * s + 2 * m, holes };
+}
+const f4 = (n) => (+n).toFixed(4);
+function dxf(p) {
+  const o = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "1", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"], c = [[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]];
+  c.forEach((a, i) => { const b = c[(i + 1) % 4]; o.push("0", "LINE", "8", "OUTLINE", "10", f4(a[0]), "20", f4(a[1]), "30", "0.0", "11", f4(b[0]), "21", f4(b[1]), "31", "0.0"); });
+  p.holes.forEach((h) => o.push("0", "CIRCLE", "8", "HOLES", "10", f4(h.x), "20", f4(h.y), "30", "0.0", "40", f4(h.d / 2)));
+  return o.concat("0", "ENDSEC", "0", "EOF").join("\r\n") + "\r\n";
+}
+const svg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" width="${f4(p.w)}in" height="${f4(p.h)}in" viewBox="0 0 ${f4(p.w)} ${f4(p.h)}"><g fill="none" stroke="#000" stroke-width="0.01"><rect width="${f4(p.w)}" height="${f4(p.h)}"/>${p.holes.map((h) => `<circle cx="${f4(h.x)}" cy="${f4(h.y)}" r="${f4(h.d / 2)}"/>`).join("")}</g></svg>`;
+function wireBoard() {
+  const show = () => {
+    B.d = $("bd").value; B.s = $("bs").value; B.m = $("bm").value; localStorage["wq.board"] = JSON.stringify(B);
+    const p = shape("board"), t = shape("test");
+    $("bout").innerHTML = p ? `Board: <b>${+p.w.toFixed(2)} × ${+p.h.toFixed(2)} in</b>, 90 holes, each ${+parseFloat(B.d).toFixed(4)} in wide.<br>Fit tester holes, left to right: ${t.holes.map((h) => h.d.toFixed(3)).join(", ")} in.` : "Type the hole width to make the files. The holes have to fit inside the spacing and the edge.";
+    document.querySelectorAll("[data-file]").forEach((b) => { b.disabled = !shape(b.dataset.file.split("-")[0]); });
+  };
+  ["bd", "bs", "bm"].forEach((i) => { $(i).oninput = show; }); show();
+}
+function download(k) {
+  const [what, ext] = k.split("-"), p = shape(what); if (!p) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ext === "dxf" ? dxf(p) : svg(p)], { type: ext === "dxf" ? "application/dxf" : "image/svg+xml" }));
+  a.download = `light-wall-${what === "test" ? "fit-tester" : "board"}.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// ---------- scoreboard ----------
+function champH() {
+  const best = {}; rows("wq|score|").forEach((k) => { const r = R[k]; if (r && typeof r.score === "number" && (!best[r.who] || r.score > best[r.who].score)) best[r.who] = r; });
+  const list = Object.values(best).sort((a, b) => b.score - a.score);
+  return `<div class="big">Choose <b>3 Target game</b> on the Pi and pick your name. Hit every green square before time runs out, and your score lands here by itself. <b>Guests too.</b></div>
+  ${list.length ? `<table>${list.map((r, i) => `<tr><td>${["🥇", "🥈", "🥉"][i] || i + 1}</td><td>${esc((person(r.who) || r).name)}</td><td>${r.score}</td></tr>`).join("")}</table>` : `<p class="dim">No scores yet. The board is wide open.</p>`}
+  <div class="card"><label for="sc">Score didn't show up? Add it here</label><div class="two"><input id="sc" inputmode="numeric" placeholder="Score"><button class="go alt" style="margin:0" data-score>Add it</button></div></div>`;
+}
+
+// ---------- taps ----------
+document.addEventListener("click", (e) => {
+  const t = e.target.closest(".wrap button"); if (!t) return;
+  const d = t.dataset, q = all()[at];
+  if (d.me) return setMe(d.me);
+  if (d.goto !== undefined) { at = +d.goto; screen = null; return render(); }
+  if (d.quick) return addGuest(...QUICK.find((x) => x[0] === d.quick));
+  if ("addguest" in d) {
+    const n = $("gname").value.trim().slice(0, 16); if (!n) return $("gname").focus();
+    const same = people().find((p) => p.name.toLowerCase() === n.toLowerCase()); $("gname").blur();
+    return same ? setMe(same.id) : addGuest("g" + Date.now().toString(36), n, GE[Math.floor(Math.random() * GE.length)]);
+  }
+  if (d.file) return download(d.file);
+  if (d.ink) { ink = d.ink; document.querySelectorAll("[data-ink]").forEach((b) => b.classList.toggle("on", b === t)); return; }
+  if ("wipe" in d) { draft = empty(); return render(); }
+  if (t.id === "fbSend") { const x = $("fb").value.trim(); if (!x || !need()) return; put("wq|fb|" + Date.now(), { text: x.slice(0, 1000), where: q.id }); $("fb").value = ""; return render(); }
+  if (!["job", "gone", "vote", "lock", "unlock", "step", "savepic", "score"].some((k) => k in d)) return;
+  if (d.vote && lockOf(q)) return;
+  const held = draft; if (!need()) { draft = held; return; }
+  if ("job" in d) { const i = +d.job, j = jobs(me); put("wq|job|" + me, { jobs: j.includes(i) ? j.filter((x) => x !== i) : [...j, i] }); }
+  if (d.gone) { put("wq|p|" + d.gone, { ...person(d.gone), gone: true }); return setMe(""); }
+  if (d.vote) put(`wq|v|${q.id}|${me}`, { pick: d.vote });
+  if (d.lock) { let k = d.lock; if (k.startsWith("dice:")) { const o = k.slice(5).split("+"); k = o[Math.floor(Math.random() * o.length)]; }
+    put("wq|lock|" + q.id, { pick: k, title: k.split("+").map((x) => q.opts.find((o) => o.k === x).t).join(" + ") }); }
+  if ("unlock" in d) put("wq|lock|" + q.id, { pick: "" });
+  if ("step" in d) put(`wq|s|${q.id}|${d.step}`, { done: !stepOk(q, +d.step) });
+  if ("savepic" in d) put("wq|pic|" + me, { rows: [...draft], name: person(me).name });
+  if ("score" in d) { const n = parseInt($("sc").value, 10); if (!(n >= 0 && n < 1000)) return; $("sc").blur(); put("wq|score|" + Date.now(), { who: me, name: person(me).name, score: n }); }
+  render();
+});
+const askT = {};
+document.addEventListener("input", (e) => {
+  const k = e.target.dataset && e.target.dataset.ask; if (!k || !person(me)) return;
+  const id = `wq|a|${all()[at].id}|${k}|${me}`; put(id, { text: e.target.value.slice(0, 1000) }, true);
+  clearTimeout(askT[id]); askT[id] = setTimeout(() => send(id), 700);
+});
+document.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.ask && !person(me)) { e.target.blur(); need(); } });
+render(); pull(); setInterval(pull, 5000);
+</script>
+<script src="../dock.js"></script><script src="../cc-link.js"></script>
+<script src="/track.js" defer></script>
+</body>
+</html>

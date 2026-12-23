@@ -14,7 +14,8 @@
   // ---------- the corner swipe ----------
   let start = null;
   const pt = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
-  function down(e) { const p = pt(e); start = p.clientX > innerWidth - CORNER_W && p.clientY < CORNER_H && canOpen() ? p.clientY : null; }
+  function down(e) { if (e.target.closest && e.target.closest("#grid")) { start = null; return; }   // drawing on the Light Wall page, not a swipe
+    const p = pt(e); start = p.clientX > innerWidth - CORNER_W && p.clientY < CORNER_H && canOpen() ? p.clientY : null; }
   function move(e) { if (start !== null && pt(e).clientY - start > PULL) { start = null; open(); } }
   const stop = () => { start = null; };
   const o = { capture: true, passive: true };

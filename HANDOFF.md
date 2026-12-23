@@ -477,4 +477,7 @@ Kyle bought Dave Love's **Total Shooter Transformation** (91 lessons, Week 0 to 
 - **Phone rules** = `(max-width: 600px), (max-height: 500px)` (the second part is a phone held sideways). `.kx-in` is the scroller on phones: the chore lists used to collapse to zero height there. The kitchen screen is 720 wide, so it never matches.
 - **Pi 10.1" touchscreen:** `hub/screens/menu.py` opens pages at 165% (about 727 px wide, like the kitchen).
 - Lists left the bar: it was only a "coming soon" placeholder.
-- Branch `lights-any-wifi` (not merged): light scripts find the WLED controller on any WiFi.
+- Light scripts and the Pi's Hub Menu find the WLED controller on any WiFi (`find_lights()`, merged 2026-12-23; remembers the address in `~/.lights_address`). Tested with a stand-in controller, not the real one yet.
+
+## Light Wall Quest (2026-12-23)
+`hub/wall/` = shared build quest for Nash, Grandpa Hoegh, Dad, Nellie and guests (10 x 9 light wall, Hull IA). Every device polls `quiz_answers` deck `wallquest` every 5 s; one row per thing (`wq|p|`, `job`, `v`, `lock`, `s`, `a`, `pic`, `score`, `fb`), so people never overwrite each other; unsent taps wait in localStorage. Extra chapters: `wq|step|N`. The board file maker writes DXF/SVG in inches. `wall.py` is self-contained (its COLORS and `find_lights()` are copies of the ones in `hub/lights/grid.py`; palette letters must match `PAL` in the page).

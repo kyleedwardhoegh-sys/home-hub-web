@@ -17,6 +17,7 @@
     ["knee", "🦵", "Knee PT", "#ff7eb6", "/knee/"],
     ["countdowns", "⏳", "Countdown", "#bf5af2"],
     ["lights", "💡", "Lights", "#6e4bff", "/hub/lights/"],
+    ["wall", "🧱", "Light Wall", "#ff7a00", "/hub/wall/"],
     ["screens", "📺", "Screens", "#30b0c7", "/hub/screens/"],
     ["react", "⚡", "Reaction", "#ffd60a", "/hub/react/"],
   ];
@@ -35,7 +36,7 @@
     }
     const to = { home: HUB + k(""), stars: HUB + k("?app=stars"), Nellie: HUB + k("?app=training&kid=Nellie"), Nash: HUB + k("?app=training&kid=Nash"),
       timer: HUB + k("?app=timer"), countdowns: HUB + k("?countdowns=1"), knee: ROOT + "knee/" + k(""), lights: HUB + "lights/" + k(""),
-      screens: HUB + "screens/" + k(""), react: HUB + "react/" + k("") }[id];
+      wall: HUB + "wall/" + k(""), screens: HUB + "screens/" + k(""), react: HUB + "react/" + k("") }[id];
     if (to) location.href = to;
   }
   function here() {
