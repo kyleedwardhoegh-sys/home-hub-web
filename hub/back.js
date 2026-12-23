@@ -19,6 +19,8 @@
   const isHome = (x) => !x.app && x.view === "week" && !x.filter && (!window.hub || x.anchor === window.hub.S.anchor);
   // forward (Kyle 2026-12-09: swipe back AND forward everywhere): screens left by Back wait here until a new screen is opened
   const fwd = []; let moving = 0;
+  const mark = () => document.body.classList.toggle("hub-app", !!(screen().app || (window.HubTimer && window.HubTimer.isOpen())));
+  setInterval(mark, 200);
   setInterval(() => { const c = screen(); if (!stack.length || key(stack[stack.length - 1]) !== key(c)) {
     if (Date.now() > moving && !fwd.some((f) => key(f) === key(c))) fwd.length = 0;
     stack.push(c); if (stack.length > 30) stack.shift(); } }, 400);
@@ -69,7 +71,10 @@
     font:800 38px system-ui;box-shadow:0 6px 20px #0008;transform:translateX(calc(var(--pull,0px) - 70px));pointer-events:none;opacity:0;transition:opacity .15s}
   .bk-pull.drag{opacity:1;transition:none}.bk-pull.armed{background:#30d158;color:#fff}
   .bk-toast{position:fixed;left:14px;bottom:84px;z-index:24;padding:10px 16px;border-radius:16px;background:rgba(30,30,44,.9);color:#fff;font:700 20px system-ui;
-    opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none}.bk-toast.show{opacity:1;transform:none}`;
+    opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none}.bk-toast.show{opacity:1;transform:none}
+  /* iPhone (2026-12-23): Back covered the dock, so it shows only inside an app or the timer, clear of the iPhone's home bar */
+  @media (max-width:600px){.bk-btn{bottom:calc(env(safe-area-inset-bottom) + 10px);height:52px;min-width:0;padding:0 18px 0 12px;font-size:18px}.bk-btn b{font-size:30px}
+    body:not(.hub-app) .bk-btn{display:none}}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const btn = document.createElement("button"); btn.className = "bk-btn"; btn.setAttribute("aria-label", "Back"); btn.innerHTML = "<b>‹</b>Back";
   const edge = document.createElement("div"); edge.className = "bk-edge";

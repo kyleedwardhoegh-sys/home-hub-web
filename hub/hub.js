@@ -369,7 +369,7 @@
     if (t === "home" && (dy < -30 || Math.abs(dy) < 8)) goHome();
   }, true);
   $("cc").addEventListener("click", (e) => {
-    if (e.target === $("cc") || e.target.classList.contains("cc-hint")) { $("cc").hidden = true; return; }
+    if (e.target === $("cc") || e.target.closest(".cc-hint, .cc-done")) { $("cc").hidden = true; return; }
     const b = e.target.closest("[data-cc]"); if (!b) return;
     $("cc").hidden = true;
     if (b.dataset.cc === "home") goHome();
@@ -378,24 +378,13 @@
     if (b.dataset.cc === "training" && window.HubApps && window.HubApps.training) { closeApps(); window.HubApps.training.open(); }
     if (b.dataset.cc === "reload") location.reload();
     if (b.dataset.cc === "timer" && window.HubTimer) window.HubTimer.open();   // 2026-11-29
-    if (b.dataset.cc === "voice") location.href = KIOSK ? "tour/voice.html?kiosk=1" : "tour/voice.html";   // voice tutorial → Voice Combine (2026-11-30)
-    if (b.dataset.cc === "tour") location.href = KIOSK ? "tour/?kiosk=1" : "tour/";   // family tour (2026-11-27)
     if (b.dataset.cc === "react") location.href = KIOSK ? "react/?kiosk=1" : "react/";   // Reaction Wall game (2026-11-27)
     if (b.dataset.cc === "lights") location.href = KIOSK ? "lights/?kiosk=1" : "lights/";   // Pi Light Lab (2026-12-16)
     if (b.dataset.cc === "screens") location.href = KIOSK ? "screens/?kiosk=1" : "screens/";   // Pi touchscreen build quest (2026-12-19)
-    if (b.dataset.cc === "pi") location.href = KIOSK ? "pi/?kiosk=1" : "pi/";   // Raspberry Pi build guide (2026-12-07)
-    if (b.dataset.cc === "ideas") location.href = KIOSK ? "http://localhost:8790/" : "https://home-hub-web-hoegh-home.vercel.app/hub/";
-    if (b.dataset.cc === "chorequiz") location.href = "http://localhost:8790/?deck=chores";   // kitchen PC only (2026-11-26)
-    if (b.dataset.cc === "starsquiz") location.href = "http://localhost:8790/?deck=stars";
-    if (b.dataset.cc === "checkinquiz") location.href = "http://localhost:8790/?deck=checkin";   // 2026-11-27
-    if (b.dataset.cc === "trainingquiz") location.href = "http://localhost:8790/?deck=training";
-    if (b.dataset.cc === "kitchenquiz") location.href = "http://localhost:8790/?deck=kitchen";
   });
   let ccy = null;
   $("cc").addEventListener("pointerdown", (e) => { ccy = e.clientY; });
-  $("cc").addEventListener("pointerup", (e) => { if (ccy !== null && ccy - e.clientY > 60) $("cc").hidden = true; ccy = null; });
-  if (!KIOSK) document.querySelector('[data-cc="ideas"]').hidden = true;
-  if (!KIOSK) for (const q of ["chorequiz", "starsquiz", "checkinquiz", "trainingquiz", "kitchenquiz"]) document.querySelector(`[data-cc="${q}"]`).hidden = true;
+  $("cc").addEventListener("pointerup", (e) => { if (KIOSK && ccy !== null && ccy - e.clientY > 60) $("cc").hidden = true; ccy = null; });
   // hold to close the kiosk (asks the small helper on the kitchen PC)
   let holdT = null; const ring = document.querySelector("#cc-exit .ring");
   $("cc-exit").addEventListener("pointerdown", () => { const t0 = performance.now(); holdT = setInterval(() => { const p = Math.min(1, (performance.now() - t0) / 2000); ring.style.setProperty("--p", p * 100 + "%");

@@ -27,6 +27,7 @@
     padding:40px 26px 90px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;touch-action:manipulation}
   .tm[hidden]{display:none}
   body.tm-open .homebar{z-index:23}
+  @media (max-width:600px){.tm-top{gap:6px}.tm-top button{min-width:0;padding:0 2px;font-size:13px!important}.tm-hide,.tm-how{top:calc(env(safe-area-inset-top) + 14px)}}
   .tm-top{display:flex;gap:10px;margin-top:70px}
   .tm-top button{flex:1;height:72px;border-radius:22px;border:0;background:#ffffff14;color:#fff;font:700 24px system-ui}
   .tm-top button.on{background:#fff;color:#111}

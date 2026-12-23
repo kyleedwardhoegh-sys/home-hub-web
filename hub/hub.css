@@ -207,6 +207,25 @@ body:not(.kiosk) .kiosk-only { display: none; }
   .dock { padding: 10px 6px; border-radius: 28px; }
   .fab { width: 62px; height: 62px; font-size: 36px; }
   .cc-cue { display: none; }
+  /* iPhone (2026-12-23): the side tabs covered the clock and headings. Timer = Menu, training = dock; a running timer still shows. */
+  .kt-tab, .tm-tab:not(.run):not(.done) { display: none !important; }
+  .tm-tab.run, .tm-tab.done { bottom: calc(env(safe-area-inset-bottom) + 150px); height: 56px; }
+  .app span { width: 50px; height: 50px; font-size: 25px; } .app em { font-size: 10px; }   /* six icons now that Menu is in the dock */
+  .homebar { display: none; }   /* sat on top of the iPhone's own home bar; Menu > Home does this */
+  .toast { top: calc(env(safe-area-inset-top) + 14px); font-size: 17px; }
+}
+
+@media (min-width: 601px) { .app-menu { display: none; } }   /* iPads use the floating Menu button */
+/* Control Center off the kitchen screen: opened by the Menu button (cc-link.js), scrolls, closes with Done (2026-12-23) */
+.cc-done { display: none; }
+body:not(.kiosk) .cc { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; align-items: center;
+  padding: calc(env(safe-area-inset-top) + 76px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+body:not(.kiosk) .cc > * { flex: none; }
+body:not(.kiosk) .cc-done { display: block; position: fixed; z-index: 1; top: calc(env(safe-area-inset-top) + 14px); right: 16px; height: 48px; padding: 0 22px;
+  border-radius: 24px; background: #fff; color: #111; font-size: 18px; font-weight: 700; }
+body:not(.kiosk) .cc-hint { display: none; }
+@media (max-width: 600px) {
+  body:not(.kiosk) .cc-panel { gap: 12px; } body:not(.kiosk) .cc-tile { height: 112px; border-radius: 24px; font-size: 14px; } body:not(.kiosk) .cc-tile span { font-size: 36px; }
 }
 
 /* Swipe in from the right edge to leave the hub (kiosk only). Strip stays below the top-right Control Center corner. */

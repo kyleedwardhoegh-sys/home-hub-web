@@ -25,29 +25,22 @@
   addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") stop(); }, o);
 
   // ---------- this page's own Control Center (pages other than the hub) ----------
+  // Trimmed 2026-12-23 (Kyle): quizzes, idea board, voice training, Pi build night and the tour left the menu; their pages still work.
   const TILES = [
     ["home", "🏠", "Home"], ["add", "➕", "Add event"], ["stars", "⭐", "Stars & chores"], ["training", "🏀", "Training"],
-    ["timer", "⏱", "Timer"], ["voice", "🎙️", "Voice training"], ["ideas", "💡", "Idea board", 1],
-    ["chorequiz", "🧹", "Chore quiz", 1], ["starsquiz", "🎟️", "Stars quiz", 1], ["checkinquiz", "🎡", "Check-in quiz", 1],
-    ["trainingquiz", "🏅", "Training quiz", 1], ["kitchenquiz", "🛒", "Kitchen quiz", 1],
-    ["react", "⚡", "Reaction Wall"], ["lights", "💡", "Pi Light Lab"], ["pi", "🍓", "Pi build night"], ["tour", "🎬", "How it works"], ["reload", "🔄", "Refresh"],
+    ["timer", "⏱", "Timer"], ["react", "⚡", "Reaction Wall"], ["lights", "💡", "Pi Light Lab"], ["screens", "📺", "Screen Quest"], ["reload", "🔄", "Refresh"],
   ];
   const kidHere = /\/knee\//.test(location.pathname) ? "Nellie" : (new URLSearchParams(location.search).get("p") || new URLSearchParams(location.search).get("open") || "");
   function go(id) {
-    const quiz = { chorequiz: "chores", starsquiz: "stars", checkinquiz: "checkin", trainingquiz: "training", kitchenquiz: "kitchen" }[id];
-    if (quiz) { location.href = "http://localhost:8790/?deck=" + quiz; return; }
     switch (id) {
       case "home": location.href = HUB + k(""); break;
       case "add": location.href = HUB + k("?add=1"); break;
       case "stars": location.href = HUB + k("?app=stars"); break;
       case "training": location.href = HUB + k("?app=training" + (kidHere ? "&kid=" + encodeURIComponent(kidHere) : "")); break;
       case "timer": if (window.HubTimer) window.HubTimer.open(); else location.href = HUB + k("?app=timer"); break;
-      case "voice": location.href = HUB + "tour/voice.html" + k(""); break;
-      case "ideas": location.href = "http://localhost:8790/"; break;
       case "react": location.href = HUB + "react/" + k(""); break;
       case "lights": location.href = HUB + "lights/" + k(""); break;
-      case "pi": location.href = HUB + "pi/" + k(""); break;
-      case "tour": location.href = HUB + "tour/" + k(""); break;
+      case "screens": location.href = HUB + "screens/" + k(""); break;
       case "reload": location.reload(); break;
     }
   }
@@ -64,25 +57,31 @@
   .ccx-tile span{font-size:46px;line-height:1.1}
   .ccx-tile .ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:conic-gradient(#ff3b30 var(--p,0%),#ffffff22 0)}
   .ccx-hint{width:440px;max-width:100%;text-align:center;color:rgba(235,235,245,.7);font-size:17px;margin:16px 0 30px}
-  @media (max-width:720px){.ccx{padding:70px 14px 0}.ccx-tile{height:110px;font-size:15px}.ccx-tile span{font-size:34px}}`;
+  @media (max-width:720px){.ccx{padding:70px 14px 0}.ccx-tile{height:110px;font-size:15px}.ccx-tile span{font-size:34px}}
+  .ccx-done{display:none}
+  .ccx.touch{align-items:center;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 76px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+  .ccx.touch>*{flex:none}.ccx.touch .ccx-hint{display:none}
+  .ccx.touch .ccx-done{display:block;position:fixed;z-index:1;top:calc(env(safe-area-inset-top) + 14px);right:16px;height:48px;padding:0 22px;border:0;border-radius:24px;
+    background:#fff;color:#111;font:700 18px system-ui,-apple-system,sans-serif}
+  @media (max-width:600px){.ccx.touch .ccx-panel{gap:12px}.ccx.touch .ccx-tile{height:112px;border-radius:24px;font-size:14px}}`;
   let el = null;
   const ownOpen = () => !!(el && !el.hidden);
   function build() {
     if (el) return;
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-    el = document.createElement("div"); el.className = "ccx"; el.hidden = true;
-    el.innerHTML = `<div class="ccx-panel">${TILES.filter((t) => !t[3] || KIOSK).map(([id, ic, lb]) => `<button class="ccx-tile" data-ccx="${id}"><span>${ic}</span>${lb}</button>`).join("")}
+    el = document.createElement("div"); el.className = KIOSK ? "ccx" : "ccx touch"; el.hidden = true;
+    el.innerHTML = `<button class="ccx-done">Done</button><div class="ccx-panel">${TILES.map(([id, ic, lb]) => `<button class="ccx-tile" data-ccx="${id}"><span>${ic}</span>${lb}</button>`).join("")}
       ${KIOSK ? `<button class="ccx-tile" id="ccx-exit"><span class="ring">⏻</span>Hold to close</button>` : ""}</div><p class="ccx-hint">Swipe up or tap outside to close</p>`;
     document.body.appendChild(el);
     volWire(el, el.querySelector(".ccx-panel"));
     el.addEventListener("click", (e) => {
-      if (e.target === el || e.target.classList.contains("ccx-hint")) { el.hidden = true; return; }
+      if (e.target === el || e.target.closest(".ccx-hint, .ccx-done")) { el.hidden = true; return; }
       const b = e.target.closest("[data-ccx]"); if (!b) return;
       el.hidden = true; go(b.dataset.ccx);
     });
     let y0 = null;
     el.addEventListener("pointerdown", (e) => { y0 = e.clientY; });
-    el.addEventListener("pointerup", (e) => { if (y0 !== null && y0 - e.clientY > 60) el.hidden = true; y0 = null; });
+    el.addEventListener("pointerup", (e) => { if (KIOSK && y0 !== null && y0 - e.clientY > 60) el.hidden = true; y0 = null; });
     const ex = el.querySelector("#ccx-exit");
     if (ex) {
       const ring = ex.querySelector(".ring"); let t = null;
@@ -93,6 +92,26 @@
   }
   function showOwn() { build(); el.hidden = false; }
   function cue() { const c = document.createElement("div"); c.className = "ccx-cue"; document.body.appendChild(c); if (!document.getElementById("ccx-css")) { const st = document.createElement("style"); st.id = "ccx-css"; st.textContent = css; document.head.appendChild(st); } }
+
+  // ---------- Menu button for phones and iPads (Kyle 2026-12-23) ----------
+  // On an iPhone the top-right swipe belongs to the iPhone's own Control Center, so ours gets a button you can see.
+  // Hub: bottom right, across from Back (on the home screen it's the last dock icon). Other pages: a round ☰ low on the right, clear of titles and bottom bars.
+  function menuButton() {
+    if (KIOSK) return;
+    const st = document.createElement("style");
+    st.textContent = `.mn-btn{position:fixed;right:14px;z-index:24;height:52px;padding:0 18px;border-radius:26px;border:1px solid rgba(255,255,255,.22);background:rgba(30,30,44,.82);
+      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:700 18px system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 20px #0006;touch-action:manipulation}
+      .mn-btn.hubpg{bottom:calc(env(safe-area-inset-bottom) + 10px)}.mn-btn.page{right:10px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:29;width:54px;min-width:0;height:54px;min-height:0;padding:0;font-size:26px}.mn-btn:active{transform:scale(.94)}
+      @media (max-width:600px){body:not(.hub-app) .mn-btn.hubpg{display:none}.kt-tab,.tm-tab:not(.run):not(.done){display:none!important}}`;
+    document.head.appendChild(st);
+    const b = document.createElement("button"); b.className = "mn-btn " + (window.HubCCInHub ? "hubpg" : "page"); b.textContent = window.HubCCInHub ? "☰ Menu" : "☰"; b.setAttribute("aria-label", "Menu");
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (canOpen()) open(); });
+    document.body.appendChild(b);
+    const dock = window.HubCCInHub && document.querySelector(".dock");
+    if (dock) { const d = document.createElement("button"); d.className = "app app-menu"; d.innerHTML = `<span style="--c:#636366">☰</span><em>Menu</em>`;
+      d.addEventListener("click", (e) => { e.stopPropagation(); if (canOpen()) open(); }); dock.appendChild(d); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", menuButton); else menuButton();
 
   // ---------- swipe back / forward from the left / right edge (pages other than the hub; the hub has back.js) ----------
   // Kyle 2026-12-09. Back = the browser's previous page, or the hub's home screen when there's nothing to go back to.
