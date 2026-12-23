@@ -382,7 +382,7 @@ function boardH() {
     <li>File → Import → Import Vectors, and pick the DXF. <b>Check the size</b>, then center it.</li>
     <li>Select the circles and make a <b>Pocket</b> toolpath, all the way through. A pocket clears out the whole hole, so no loose plugs get thrown.</li>
     <li>Select the outer rectangle and make a <b>Profile</b> toolpath, <b>outside</b> the line, all the way through, <b>with tabs</b>. Run this one last.</li>
-    <li>Preview it on screen, save it with your usual CNC Shark post-processor, and dry-run it above the wood.</li></ol></details>
+    <li>Preview it on screen, then save the toolpath as a <b>.tap</b> file with your usual CNC Shark post-processor (inches). Dry-run it above the wood.</li></ol></details>
   <div class="two"><div><label for="bd">Hole width</label><input id="bd" inputmode="decimal" placeholder="Measure first" value="${esc(B.d)}"></div><div><label for="bs">Hole to hole</label><input id="bs" inputmode="decimal" value="${esc(B.s)}"></div></div>
   <div class="note" id="bout"></div>
   ${[["test", "Fit tester (cut 1)"], ["a", "Panel A, 5 × 5 holes (cut 2)"], ["b", "Panel B, 5 × 4 holes (cut 2)"]].map(([k, l]) => `<label>${l}</label><div class="two"><button class="go alt" style="margin:0" data-file="${k}-dxf">DXF</button><button class="go alt" style="margin:0" data-file="${k}-svg">SVG</button></div>`).join("")}</div>`;
