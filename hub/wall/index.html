@@ -116,9 +116,30 @@ const PAL = { R: "#ff0000", N: "#ff5000", O: "#ffaa00", Y: "#ffd000", L: "#80ff0
 const W = 10, H = 9;
 
 // ---------- the chapters. step = [who leads, text, small text] ----------
+const CUT_FOUR = [
+    ["grandpa", "Cut the <b>fit tester</b>: 4 holes, each a little different.", "The file is in the board tool below."],
+    ["nash", "Push a light into each hole. <b>Which one is snug but not forced?</b> Write its size below."],
+    ["all", "Put the winning size in the board tool and download <b>Panel A</b> and <b>Panel B</b>."],
+    ["grandpa", "Cut the wood into 4 blanks: <b>two 22 × 22</b> and <b>two 22 × 18</b> inches.", "All four fit on one 4 × 4 ft sheet of 1/2-inch plywood."],
+    ["grandpa", "Cut <b>all 90 holes</b>: Panel A twice, then Panel B twice.", "Put a scrap board underneath, because the holes go all the way through. Keep clamps out of the bit's path, and do a dry run above the wood."],
+    ["nellie", "Sand the fronts and paint them. <b>Let them dry</b> before any lights go in."],
+    ["guest", "Film the big cut from a safe spot."],
+    ["all", "Join the panels on a wood frame: <b>two Panel A's on top, two Panel B's below</b>. Check that holes stay evenly spaced across the seams."]];
+const CUT_ONE = [
+    ["grandpa", "Cut the <b>fit tester</b>: 4 holes, each a little different.", "The file is in the board tool below."],
+    ["nash", "Push a light into each hole. <b>Which one is snug but not forced?</b> Write its size below."],
+    ["all", "If a size other than 1.100 won, <b>tell Claude</b> before cutting, so the big file can be changed to match."],
+    ["grandpa", "Cut the wood to exactly <b>24 × 22 inches</b>. Then jog the CNC across the full width to check it can reach.", "The holes need about 21.1 inches of side-to-side travel with a 1/4-inch bit."],
+    ["grandpa", "Cut <b>all 90 holes</b> in one run with the <b>one-board file</b>.", "It's on the files page in the board tool below. Put a scrap board underneath, because the holes go all the way through. Keep clamps out of the bit's path, and do a dry run above the wood."],
+    ["nellie", "Sand the front and paint it. <b>Let it dry</b> before any lights go in."],
+    ["guest", "Film the big cut from a safe spot."]];
 const Q = [
   { id: "story", type: "story", title: "📖 The story so far" },
   { id: "crew", type: "crew", title: "👋 Meet the crew" },
+  { id: "size", type: "fork", nomix: true, title: "📏 How big is the wall?", sub: "Both have 90 lights, 10 wide and 9 tall. The picture is to scale.<br><img src='files/two-sizes.png' alt='One board and four panels, to scale beside a basketball' style='width:100%;border-radius:16px;margin-top:10px'>", opts: [
+    { k: "one", e: "🎮", t: "One board: 24 × 22 inches", d: "Lights sit close together, so pictures look sharp. Grandpa cuts all 90 holes in one run. Targets are about 6 inches, so throw a tennis ball or a soft mini ball.", m: [4, 4, 5, 5] },
+    { k: "four", e: "🏀", t: "Four panels: 40 × 36 inches", d: "Much bigger, with targets about 9 inches wide, so it's better for a basketball. Grandpa cuts four panels, and we join them on a frame.", m: [5, 5, 3, 3] }],
+    ask: [["ball", "What do you want to throw at it most?"]] },
   { id: "look", type: "fork", title: "🪚 What does the wall look like?", sub: "The 90 lights stay the same. This decides what shape Grandpa cuts around them.", opts: [
     { k: "gameboy", e: "🕹️", t: "Giant Game Boy", d: "A screen up top, with a big D-pad and buttons carved below. Nash's first idea.", m: [5, 3, 4, 3] },
     { k: "backboard", e: "🏀", t: "Backboard", d: "Shaped and painted like a hoop's backboard, with the shooter's square cut in.", m: [4, 5, 4, 4] },
@@ -137,7 +158,7 @@ const Q = [
     ["grandpa", "<b>Tell us about the CNC Shark HD4.</b> How far does it really travel, side to side and front to back? What program do you use to make cutting files? Answer below.", "Sharks this size usually travel about 25 × 25 inches. We need at least 21 × 21."],
     ["nash", "<b>Check the strand.</b> We need 90 lights. You already proved a strand has 94, so 4 are spare."],
     ["nellie", "<b>Pick the paint.</b> Which colors make the lights pop? Answer below."],
-    ["all", "<b>Try the board tool</b> at the bottom of this page. The wall is cut as <b>4 panels</b>, so it fits the Shark and the car."]],
+    ["all", "<b>Try the board tool</b> at the bottom of this page. It has the files for the size you voted for."]],
     ask: [["light", "How wide is one light, in inches?"], ["cnc", "CNC Shark: real travel, and which program?"], ["wood", "Does Grandpa have 1/2-inch plywood, or do we need to buy it?"], ["paint", "Paint colors?"], ["date", "How long do we have in Hull?"]], tool: "board" },
   { id: "pack", type: "task", title: "🎒 Open the treasure chest", html: `<div class="big">Find each thing and check it off. <b>Missing something?</b> Write it below, and we'll change the plan to fit.</div>`, steps: [
     ["nash", "One <b>94-light strand</b>."],
@@ -152,15 +173,7 @@ const Q = [
     ["dad", "<b>Lights:</b> plug them in and wait a minute. On a phone, look for a WiFi called <b>WLED-AP</b> and join it.", "The usual password is <code>wled1234</code>."],
     ["dad", "Open <code>4.3.2.1</code> in the phone's browser, go to <b>WiFi settings</b>, enter Grandpa's WiFi name and password, and save.", "If Grandpa has two networks, pick the 2.4 GHz one."],
     ["nash", "On the Pi, open <b>Terminal</b> and run this:<span class='code'>mkdir -p ~/lights && wget -O ~/lights/wall.py https://home-hub-web-hoegh-home.vercel.app/hub/wall/wall.py && python3 ~/lights/wall.py</span>", "Says <b>Found the lights</b>? You're in. If not, check that the Pi and the lights are on the same WiFi and run it again."]] },
-  { id: "cut", type: "task", title: "🪵 Test piece, then the big cut", html: `<div class="note warn"><b>Shop rule:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, steps: [
-    ["grandpa", "Cut the <b>fit tester</b>: 4 holes, each a little different.", "The file is in the board tool below."],
-    ["nash", "Push a light into each hole. <b>Which one is snug but not forced?</b> Write its size below."],
-    ["all", "Put the winning size in the board tool and download <b>Panel A</b> and <b>Panel B</b>."],
-    ["grandpa", "Cut the wood into 4 blanks: <b>two 22 × 22</b> and <b>two 22 × 18</b> inches.", "All four fit on one 4 × 4 ft sheet of 1/2-inch plywood."],
-    ["grandpa", "Cut <b>all 90 holes</b>: Panel A twice, then Panel B twice.", "Put a scrap board underneath, because the holes go all the way through. Keep clamps out of the bit's path, and do a dry run above the wood."],
-    ["nellie", "Sand the fronts and paint them. <b>Let them dry</b> before any lights go in."],
-    ["guest", "Film the big cut from a safe spot."],
-    ["all", "Join the panels on a wood frame: <b>two Panel A's on top, two Panel B's below</b>. Check that holes stay evenly spaced across the seams."]],
+  { id: "cut", type: "task", title: "🪵 Test piece, then the big cut", html: `<div class="note warn"><b>Shop rule:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, get steps() { return (lockOf({ id: "size" }) || {}).pick === "one" ? CUT_ONE : CUT_FOUR; },
     ask: [["hole", "Which hole size won?"]], tool: "board" },
   { id: "mount", type: "task", title: "🔌 90 lights, 90 holes", html: `<div class="big">Snake the strand: row 1 goes one way, row 2 comes back, and so on. There's a lot of extra cable, so everybody gets a job.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
     ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
@@ -323,7 +336,7 @@ function forkH(q) {
   const wait = waiting.length ? `<div class="note">Still to vote: <b>${waiting.join(", ")}</b>. Wait for them, or lock it in.</div>` : "";
   if (lead.length === 1) return h + wait + `<button class="go" data-lock="${lead[0].k}">🔒 Lock in: ${lead[0].t}</button>`;
   const ks = lead.map((o) => o.k).join("+");
-  return h + wait + `<div class="note">🤝 <b>It's a tie!</b> Mix the ideas, or let the dice decide.</div><div class="two"><button class="go" data-lock="${ks}">🤝 Mix them</button><button class="go alt" style="min-height:72px" data-lock="dice:${ks}">🎲 Dice</button></div>`;
+  return h + wait + `<div class="note">🤝 <b>It's a tie!</b> ${q.nomix ? "Talk it over and change a vote, or let the dice decide." : "Mix the ideas, or let the dice decide."}</div><div class="two" ${q.nomix ? `style="grid-template-columns:1fr"` : ""}>${q.nomix ? "" : `<button class="go" data-lock="${ks}">🤝 Mix them</button>`}<button class="go alt" style="min-height:72px" data-lock="dice:${ks}">🎲 Dice</button></div>`;
 }
 function taskH(q) {
   return (q.html || "") + q.steps.map((s, n) => {
@@ -363,7 +376,7 @@ const TRAVEL = 25;   // CNC Shark HD4, inches; Grandpa to confirm
 const B = Object.assign({ d: "1.1", s: "4" }, JSON.parse(localStorage["wq.board"] || "{}"));   // 1.1 in = Kyle measured one light, 2026-12-23
 if (!B.d) B.d = "1.1";
 function boardH() {
-  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><a href="files/" style="display:block;background:#ff7a00;border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;font-weight:800;text-decoration:none">🖼️ See both designs and get the ready-made files, including all 90 holes on one board →</a><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. The wall is 4 panels that join into one. These files have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
+  return `<div class="card"><h3 style="margin-top:0">📐 Board file maker</h3><a href="files/" style="display:block;background:#ff7a00;border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;font-weight:800;text-decoration:none">🖼️ See both designs and get the ready-made files, including all 90 holes on one board →</a><p class="dim" style="font-size:16px;margin:0">All sizes are in inches. For <b>four panels</b>, use the files here. For <b>one board</b>, use the orange button above. They have the holes and the finished outside edge. Grandpa opens them in his CNC program, picks the bit and checks everything before cutting.</p>
   <details style="margin-top:12px"><summary style="font-weight:800;font-size:18px;min-height:36px">🪚 Steps for VCarve Desktop</summary><ol style="font-size:17px;line-height:1.45;padding-left:22px;margin:6px 0">
     <li>New job, one-sided, in <b>inches</b>. Job size = your wood, about 1 inch bigger than the panel all around. Thickness = <b>measure the real wood</b>.</li>
     <li>File → Import → Import Vectors, and pick the DXF. <b>Check the size</b>, then center it.</li>
