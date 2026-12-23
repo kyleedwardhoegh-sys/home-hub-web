@@ -436,7 +436,7 @@ function boardH() {
 function shape(kind) {
   const d = parseFloat(B.d), s = parseFloat(B.s), m = s / 2, holes = [];   // half a space at each edge keeps the spacing even across the seams
   if (!(d > 0.05 && d < 6)) return null;
-  if (kind === "test") { const g = Math.max(1, d * 1.6); [-1 / 32, 0, 1 / 32, 1 / 16].forEach((k, i) => holes.push({ x: g * (i + 0.75), y: g * 0.75, d: d + k })); return { w: g * 4.5, h: g * 1.5, holes }; }
+  if (kind === "test") { const g = Math.max(1, d * 1.6); [0, 1 / 32, 1 / 16, 3 / 32].forEach((k, i) => holes.push({ x: g * (i + 0.75), y: g * 0.75, d: d + k })); return { w: g * 4.5, h: g * 1.5, holes }; }
   if (!(s > d)) return null;
   const nx = 5, ny = kind === "a" ? 5 : 4;
   for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) holes.push({ x: m + x * s, y: m + y * s, d });
