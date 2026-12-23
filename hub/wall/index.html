@@ -173,7 +173,7 @@ const Q = [
     ["dad", "<b>Lights:</b> plug them in and wait a minute. On a phone, look for a WiFi called <b>WLED-AP</b> and join it.", "The usual password is <code>wled1234</code>."],
     ["dad", "Open <code>4.3.2.1</code> in the phone's browser, go to <b>WiFi settings</b>, enter Grandpa's WiFi name and password, and save.", "If Grandpa has two networks, pick the 2.4 GHz one."],
     ["nash", "On the Pi, open <b>Terminal</b> and run this:<span class='code'>mkdir -p ~/lights && wget -O ~/lights/wall.py https://home-hub-web-hoegh-home.vercel.app/hub/wall/wall.py && python3 ~/lights/wall.py</span>", "Says <b>Found the lights</b>? You're in. If not, check that the Pi and the lights are on the same WiFi and run it again."]] },
-  { id: "cut", type: "task", title: "🪵 Test piece, then the big cut", html: `<div class="note warn"><b>Shop rule:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, get steps() { return (lockOf({ id: "size" }) || {}).pick === "one" ? CUT_ONE : CUT_FOUR; },
+  { id: "cut", type: "task", title: "🪵 Test piece, then the big cut", html: `<div class="note warn"><b>Shop rule:</b> Grandpa runs the machine. Everyone nearby wears eye and ear protection, ties back long hair, and keeps hands away until it has fully stopped.</div>`, get steps() { return sizeNow() === "one" ? CUT_ONE : CUT_FOUR; },
     ask: [["hole", "Which hole size won?"]], tool: "board" },
   { id: "mount", type: "task", title: "🔌 90 lights, 90 holes", html: `<div class="big">Snake the strand: row 1 goes one way, row 2 comes back, and so on. There's a lot of extra cable, so everybody gets a job.</div><div class="note"><b>Unplug the power</b> while you work on the lights.</div>`, steps: [
     ["nash", "Light 1 goes in the <b>top right</b> corner, looking at the front. Row 1 runs <b>right to left</b>.", "Working from the back? Then it's top left, running left to right."],
@@ -280,7 +280,7 @@ function render() {
   const q = L[at], fresh = screen !== q.id, y = scrollY;
   drawTop();
   let h = `<div class="${fresh ? "scr" : ""}"><div class="kicker">${at ? `Chapter ${at} of ${L.length - 1}` : "Start here"}</div><h2>${q.title}</h2>`;
-  h += { story: storyH, crew: crewH, fork: forkH, draw: drawH, champ: champH, task: taskH }[q.type](q) + asksH(q) + (q.tool === "board" ? boardH() : "");
+  h += tips(q) + { story: storyH, crew: crewH, fork: forkH, draw: drawH, champ: champH, task: taskH }[q.type](q) + asksH(q) + (q.tool === "board" ? boardH() : "");
   h += q.type === "story" ? "" : at < L.length - 1 ? `<button class="go" data-goto="${at + 1}">Next chapter →</button>` : `<div class="note">🔮 That's the last chapter for now. Claude can add more once the wall works.</div>`;
   $("stage").innerHTML = h + "</div>"; screen = q.id; scrollTo(0, fresh ? 0 : y);
   if (q.type === "draw") wireDraw();
@@ -317,7 +317,31 @@ function storyH() {
 // one-time Nash vs. Dad quiz (quiz/): a link until it's done, then a summary for Grandpa and everyone else
 function quizH() { const z = get("wq|quiz|nashdad");
   if (!z || !Array.isArray(z.list)) return `<a class="go" style="display:grid;place-items:center;color:#fff;text-decoration:none" href="quiz/">🔵🟢 Nash vs. Dad quiz →</a>`;
-  return `<details class="card"><summary style="font-weight:800;font-size:18px;min-height:32px">🔵🟢 What Nash and Dad decided</summary>${z.list.map((x) => `<div class="ans" style="--c:#ffd60a"><b>${esc(x.q)}</b><br>${x.nash === x.dad ? "🤝 " + esc(x.nash) : `🔵 ${esc(x.nash)}<br>🟢 ${esc(x.dad)}`}</div>`).join("")}</details>`; }
+  return `<details class="card"><summary style="font-weight:800;font-size:18px;min-height:32px">🔵🟢 What Nash and Dad are leaning toward</summary>${z.list.map((x) => `<div class="ans" style="--c:#ffd60a"><b>${esc(x.q)}</b><br>${x.nash === x.dad ? "🤝 " + esc(x.nash) : `🔵 ${esc(x.nash)}<br>🟢 ${esc(x.dad)}`}</div>`).join("")}${z.more ? `<div class="ans">💬 ${esc(z.more)}</div>` : ""}<p class="dim" style="font-size:16px">First guesses, not votes. <a style="color:#9fe7ff" href="quiz/">Open the quiz</a></p></details>`; }
+// Quiz answers are leanings: they show as 💭 on the vote cards and as tips, and never count as votes (Kyle 2026-12-23).
+const lean = (k, who) => { const z = get("wq|quiz|nashdad"), v = z && z.raw && z.raw[k] && z.raw[k][who]; return v === "idk" ? "" : v || ""; };
+const likes = (k, v) => ["nash", "dad"].filter((w) => lean(k, w) === v).map((w) => (w === "nash" ? "Nash" : "Dad"));
+const sizeNow = () => { const l = lockOf({ id: "size" }); return l ? l.pick : lean("size", "nash") && lean("size", "nash") === lean("size", "dad") ? lean("size", "nash") : ""; };
+const GAMES = { clock: ["Beat the clock", "It's already in wall.py as the target game, so make it your own."], simon: ["Copy the pattern", "Start small: light 3 squares in a row, then have the player hit them in the same order."],
+  race: ["Head to head", "Start small: give each player half the wall and their own color."], world: ["Around the world", "Start small: split the wall into zones and turn each one off when it's hit."] };
+const WINS = { fire: "fireworks", skol: "Vikings purple and gold", big: "a giant score", art: "the winner's own drawing" };
+function tips(q) {
+  const o = [], T = (s) => o.push(s), ball = likes("throw", "bball"), size = sizeNow();
+  if (q.id === "size" && ball.length) T(`${ball.join(" and ")} would like to throw a <b>basketball</b>, which is about 9.5 inches wide. Targets are about 6 inches on one board and 9 on four panels. One board can still work with bigger targets.`);
+  if (q.id === "size" && !ball.length && likes("throw", "tennis").length + likes("throw", "soft").length === 2) T("You're both leaning toward a <b>smaller ball</b>, which works with either size.");
+  if (q.id === "look" && size === "one" && !lockOf(q)) T("On one board, the big shapes would go on a <b>separate frame</b> around it, because the lights fill nearly the whole board.");
+  if (q.id === "hit" && ["hits", "stomp", "camera"].some((k) => likes("hit", k).length)) T("Sensors, pads and a camera all need parts. <b>Play with a scorekeeper first</b>, then add the fancy version later.");
+  if (q.id === "cut" && !lockOf({ id: "size" })) T(`The <b>size isn't locked in yet</b>. The fit tester works for both, so cut that now. The rest of these steps are for <b>${size === "one" ? "one board" : "four panels"}</b> and will change if the vote does.`);
+  if (q.id === "cut" && likes("home", "drive").length) T("It might live <b>outside</b>. Ask Grandpa about exterior plywood and sealing the edges.");
+  if (q.id === "mount" && likes("home", "roll").length) T("It might go on <b>wheels</b>. Leave room at the bottom of the frame for casters and a wide base so it can't tip.");
+  if (q.id === "mount" && likes("home", "drive").length) T("It might live <b>outside</b>. Keep the controller, power brick and Pi somewhere dry.");
+  if (q.id === "code") {
+    [...new Set([lean("game", "nash"), lean("game", "dad")])].filter((g) => GAMES[g]).forEach((g) => T(`${likes("game", g).join(" and ")} picked <b>${GAMES[g][0]}</b> as the first game. ${GAMES[g][1]}`));
+    const w = [...new Set([lean("win", "nash"), lean("win", "dad")])].filter((x) => WINS[x]).map((x) => WINS[x]); if (w.length) T(`When someone beats their record, show <b>${w.join("</b> or <b>")}</b>.`);
+  }
+  return o.length ? `<div class="note">💭 <b>From the Nash and Dad quiz</b><ul style="margin:6px 0 0;padding-left:20px">${o.map((s) => `<li style="margin:5px 0">${s}</li>`).join("")}</ul></div>` : "";
+}
+
 function crewH() {
   const m = person(me);
   return `<div class="big">Nash dreamed up a <b>giant Game Boy made of lights</b>. Grandpa has a <b>CNC Shark</b> and writes code. Together, this crew builds a wall of <b>90 lights</b> you can draw on, throw at and set records on.<br><br>Open this page on your own phone, or take turns on one screen.</div>
@@ -335,7 +359,7 @@ function forkH(q) {
   const top = Math.max(0, ...Object.values(v).map((a) => a.length)), lead = q.opts.filter((o) => top && (v[o.k] || []).length === top);
   const waiting = CORE.filter((c) => !voted.some((p) => p.id === c.id)).map((c) => c.name);
   const h = `<p class="dim">${q.sub}</p>` + q.opts.map((o) => `<button class="opt ${mine === o.k ? "mine" : ""} ${L && L.pick.split("+").includes(o.k) ? "won" : ""}" style="--mc:${m ? col(m.c) : "#fff"}" data-vote="${o.k}"><b class="t">${o.e} ${o.t}</b><div class="d">${o.d}</div>
-    <div class="meters">${(o.m || []).map((x, j) => `<div>${LABEL[j]}<b>${"●".repeat(x)}${"○".repeat(5 - x)}</b></div>`).join("")}</div><div class="vs">${(v[o.k] || []).map(av).join("")}</div></button>`).join("");
+    <div class="meters">${(o.m || []).map((x, j) => `<div>${LABEL[j]}<b>${"●".repeat(x)}${"○".repeat(5 - x)}</b></div>`).join("")}</div>${likes(q.id, o.k).length ? `<div class="dim" style="font-size:15px;margin-top:8px">💭 ${likes(q.id, o.k).join(" and ")} leaning this way</div>` : ""}<div class="vs">${(v[o.k] || []).map(av).join("")}</div></button>`).join("");
   if (L) return h + `<div class="note">🔒 <b>Locked in: ${esc(L.title)}</b></div><button class="go alt" data-unlock>Open the vote again</button>`;
   if (voted.length < 2) return h + `<div class="note">${m ? `Tap a card to vote as <b>${esc(m.name)}</b>. ` : ""}At least 2 people vote, then lock it in.</div>`;
   const wait = waiting.length ? `<div class="note">Still to vote: <b>${waiting.join(", ")}</b>. Wait for them, or lock it in.</div>` : "";
