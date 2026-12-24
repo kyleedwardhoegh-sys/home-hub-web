@@ -14,7 +14,7 @@ def find_lights(first="192.168.40.79"):
     def check(ip, wait=1.5):
         try:
             info = json.load(urllib.request.urlopen("http://" + ip + "/json/info", timeout=wait))
-            return (ip, info.get("name", "")) if info.get("brand") == "WLED" else None
+            return (ip, info.get("name", "")) if "leds" in info and "ver" in info else None
         except Exception:
             return None
 

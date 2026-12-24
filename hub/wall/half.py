@@ -21,9 +21,21 @@ MEMO = os.path.expanduser("~/.lights_address")      # remembers where the lights
 LIGHTS = ""
 
 def is_wled(ip, wait=3):
+    """WLED controllers answer with their version and their lights. Some makers change the brand name, so don't rely on it."""
     try:
-        return ip if json.load(urllib.request.urlopen("http://" + ip + "/json/info", timeout=wait)).get("brand") == "WLED" else None
+        info = json.load(urllib.request.urlopen("http://" + ip + "/json/info", timeout=wait))
+        return ip if "leds" in info and "ver" in info else None
     except Exception:
+        return None
+
+def why_not(ip):
+    """Say exactly what happens when we knock on one address."""
+    try:
+        info = json.load(urllib.request.urlopen("http://" + ip + "/json/info", timeout=8))
+        print(f"  {ip} answered: brand {info.get('brand')}, version {info.get('ver')}, lights {info.get('leds', {}).get('count')}")
+        return ip if "leds" in info else None
+    except Exception as e:
+        print(f"  {ip} did not answer: {type(e).__name__} {e}")
         return None
 
 def my_address():
@@ -68,7 +80,7 @@ def find_lights():
             print(f"Search {tries}: this Pi is {me}. Checking {net}1 to {net}254...")
             with ThreadPoolExecutor(50) as pool:
                 hits = [h for h in pool.map(is_wled, [net + str(n) for n in range(1, 255)]) if h]
-            found = hits[0] if hits else try_home_address(me)
+            found = hits[0] if hits else why_not(net + "44") or try_home_address(me)   # .44 = where Kyle's phone sees them at his parents' house
             if found == HOME_ADDRESS:
                 print("They joined this WiFi but kept their HOME address. That works for now.")
         if found:
