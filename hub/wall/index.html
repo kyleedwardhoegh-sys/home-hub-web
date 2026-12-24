@@ -162,6 +162,7 @@ const Q = [
     ask: [["first", "What should happen the moment you hit it?"]] },
   { id: "size", type: "fork", when: "Wednesday · decide first", nomix: true, title: "📏 How big is the wall?", sub: "Use what you learned from the tape test. Both have 90 lights, 10 wide and 9 tall, and the picture is to scale.<br><img src='files/two-sizes.png' alt='One board and four panels, to scale beside a basketball' style='width:100%;border-radius:16px;margin-top:10px'>", opts: [
     { k: "one", e: "🎮", t: "One board: 24 × 22 inches", d: "Lights sit close together, so pictures look sharp. Grandpa cuts all 90 holes in one run. Targets are about 6 inches, so throw a tennis ball or a soft mini ball.", m: [4, 4, 5, 5] },
+    { k: "grid", e: "👾", t: "Two halves: 48 × 48 inches", d: "256 holes, 16 by 16, the size of old video game characters. Start with 90 lights in the middle and add more later. Made from two 24 × 48 boards with one seam.", m: [5, 5, 5, 4] },
     { k: "six", e: "🏈", t: "Six panels: 40 × 36 inches", d: "Six identical panels, each its own target about 20 × 12 inches. One cut file, cut six times. You all hit the 9 inch square 14 times out of 15, so smaller targets are more fun.", m: [5, 5, 4, 4] },
     { k: "four", e: "🏀", t: "Four panels: 40 × 36 inches", d: "Much bigger. Each panel can be its own target, about 20 inches wide, so it suits a football. Grandpa cuts four panels, and they mount on one frame.", m: [5, 5, 3, 3] }],
     ask: [["ball", "What do you want to throw at it most?"]] },
@@ -361,7 +362,7 @@ function tips(q) {
     if (h && h.pick === "hits") T("You picked <b>one sensor per panel</b>. Six panels gives you 6 targets, and four gives you 4. One board would only know that it got hit somewhere.");
   }
   if (q.id === "day1" && !(lockOf({ id: "size" }) && lockOf({ id: "hit" }))) T("<b>Hold off on the wood</b> until the hit and size votes are locked in.");
-  if (["day1", "cut"].includes(q.id) && l && l.pick === "one") T("The crew picked one board, but these steps are for panels. <b>Tell Claude</b> before cutting.");
+  if (["day1", "cut", "day3"].includes(q.id) && !(l && ["four", "six"].includes(l.pick))) T("The plan is now <b>two 24 × 48 halves</b>, so Dad's fast list has the up-to-date steps: <a style=\"color:#9fe7ff\" href=\"me/\">open it here</a>.");
   if (q.id === "hit") T("Dad picked <b>light beams</b>: they find the exact spot, and a tough clear cover protects the lights. The wood and the holes stay the same. Thump sensors are the backup.");
   if (q.id === "mount" && (lockOf({ id: "hit" }) || {}).pick === "hits") T("For the thump sensors, <b>don't screw the panels tight together</b>. Leave a 1/8 inch gap and mount each one on soft rubber, like the feet on Grandpa's clock.");
   if (q.id === "mount" && likes("home", "roll").length) T("It might go on <b>wheels</b>. Leave room at the bottom of the frame for casters and a wide base so it can't tip.");
