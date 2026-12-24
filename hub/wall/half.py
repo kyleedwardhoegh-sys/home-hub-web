@@ -12,53 +12,53 @@ MESSAGE = "MERRY CHRISTMAS!"          # Nash: change this one!
 
 GREEN, YELLOW, RED, BLUE, WHITE, DIM, OFF = "00FF60", "FFC000", "FF0000", "0060FF", "FFFFFF", "0A0A0A", "000000"
 
-# ---------- FIND THE LIGHTS (works on any WiFi: home, Grandpa's, anywhere) ----------
-def find_lights(first="192.168.40.79"):
-    """Try the last address that worked, then look for a WLED controller on this WiFi."""
-    import json, os, socket, urllib.request
-    from concurrent.futures import ThreadPoolExecutor
-    memo = os.path.expanduser("~/.lights_address")     # remembers where the lights were last time
+# ---------- FIND THE LIGHTS: keeps looking until they show up ----------
+import os
+import socket
+from concurrent.futures import ThreadPoolExecutor
 
-    def check(ip, wait=1.5):
-        try:
-            info = json.load(urllib.request.urlopen("http://" + ip + "/json/info", timeout=wait))
-            return (ip, info.get("name", "")) if info.get("brand") == "WLED" else None
-        except Exception:
-            return None
+MEMO = os.path.expanduser("~/.lights_address")      # remembers where the lights were last time
+LIGHTS = ""
 
-    tries = [first]
+def is_wled(ip, wait=3):
     try:
-        tries.insert(0, open(memo).read().strip())
+        return ip if json.load(urllib.request.urlopen("http://" + ip + "/json/info", timeout=wait)).get("brand") == "WLED" else None
+    except Exception:
+        return None
+
+def my_address():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))                  # sends nothing; just asks "what's my address?"
+        return s.getsockname()[0]
     except OSError:
-        pass
-    found = None
-    for ip in dict.fromkeys(tries):
-        found = found or (ip and check(ip, 3))
-    if not found:
-        print("Looking for the lights on this WiFi...")
+        return ""
+
+def find_lights():
+    global LIGHTS
+    tries = 0
+    while True:
+        tries += 1
+        me = my_address()
         try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.connect(("8.8.8.8", 80))                 # sends nothing; just asks "what's my address?"
-            net = s.getsockname()[0].rsplit(".", 1)[0]
-            s.close()
-            with ThreadPoolExecutor(64) as pool:
-                hits = [h for h in pool.map(check, [net + "." + str(n) for n in range(1, 255)]) if h]
-            hits.sort(key=lambda h: h[1] != "New lights")   # ours first, if there are two controllers
-            found = hits[0] if hits else None
+            last = open(MEMO).read().strip()
         except OSError:
-            pass
-    if not found:
-        print("Can't find the lights. Are they plugged in, and on the same WiFi as this Pi?")
-        return "http://" + first
-    print("Found the lights at " + found[0])
-    try:
-        with open(memo, "w") as f:
-            f.write(found[0])
-    except OSError:
-        pass
-    return "http://" + found[0]
-
-LIGHTS = find_lights()
+            last = ""
+        found = last and is_wled(last)
+        if not found and me:
+            net = me.rsplit(".", 1)[0] + "."
+            print(f"Search {tries}: this Pi is {me}. Checking {net}1 to {net}254...")
+            with ThreadPoolExecutor(50) as pool:
+                hits = [h for h in pool.map(is_wled, [net + str(n) for n in range(1, 255)]) if h]
+            found = hits[0] if hits else None
+        if found:
+            print("FOUND THE LIGHTS at " + found)
+            with open(MEMO, "w") as f:
+                f.write(found)
+            LIGHTS = "http://" + found
+            return
+        print("Not here yet. Are the lights plugged in and on the SAME WiFi as this Pi? Looking again in 5 seconds.")
+        time.sleep(5)
 
 # Every letter is 5 rows tall. # = on
 FONT = {
@@ -114,7 +114,10 @@ def light_number(x, y):
         x = WIDTH - 1 - x
     return y * WIDTH + x
 
+misses = 0
+
 def show(pic):
+    global misses
     data = []
     for y in range(HEIGHT):
         for x in range(WIDTH):
@@ -125,8 +128,13 @@ def show(pic):
         body = json.dumps({"on": True, "bri": BRIGHT, "transition": 0, "seg": {"fx": 0, "i": data}}).encode()
         urllib.request.urlopen(urllib.request.Request(LIGHTS + "/json/state", data=body, headers={"Content-Type": "application/json"}), timeout=3).read()
     except Exception:
-        print("Can't reach the lights. Trying again...")
-        time.sleep(2)
+        misses += 1
+        if misses >= 3:                                    # one hiccup is fine; three in a row means go find them
+            print("Lost the lights. Looking for them...")
+            find_lights()
+            misses = 0
+        return
+    misses = 0
 
 def test_rows():
     """Fill one row at a time, left to right. A jumbled row means a light is in the wrong hole."""
@@ -154,6 +162,7 @@ def scroll(text):
         time.sleep(0.09)
 
 if __name__ == "__main__":
+    find_lights()
     print("Row test first: every row should fill from left to right.")
     test_rows()
     print("Now the show: clock, Grandpa's binary clock, message. Ctrl+C stops it.")
