@@ -34,6 +34,24 @@ def my_address():
     except OSError:
         return ""
 
+HOME_ADDRESS = "192.168.40.79"                       # where the lights live at home
+
+def try_home_address(me):
+    """The lights may have joined this WiFi but kept their address from home. Give the Pi a second,
+    temporary address in that range (it goes away when the Pi restarts) and knock on the old door."""
+    import subprocess
+    if me.startswith("192.168.40."):
+        return None
+    try:
+        route = subprocess.run(["ip", "route", "get", "8.8.8.8"], capture_output=True, text=True, timeout=5).stdout.split()
+        card = route[route.index("dev") + 1]
+        subprocess.run(["sudo", "-n", "ip", "addr", "add", "192.168.40.250/24", "dev", card], capture_output=True, timeout=5)
+    except Exception as e:
+        print("  (couldn't check the home address: " + str(e) + ")")
+        return None
+    print("  Also trying their old address from home, " + HOME_ADDRESS + "...")
+    return is_wled(HOME_ADDRESS)
+
 def find_lights():
     global LIGHTS
     tries = 0
@@ -50,7 +68,9 @@ def find_lights():
             print(f"Search {tries}: this Pi is {me}. Checking {net}1 to {net}254...")
             with ThreadPoolExecutor(50) as pool:
                 hits = [h for h in pool.map(is_wled, [net + str(n) for n in range(1, 255)]) if h]
-            found = hits[0] if hits else None
+            found = hits[0] if hits else try_home_address(me)
+            if found == HOME_ADDRESS:
+                print("They joined this WiFi but kept their HOME address. That works for now.")
         if found:
             print("FOUND THE LIGHTS at " + found)
             with open(MEMO, "w") as f:
