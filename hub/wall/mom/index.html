@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>What are they doing in the shop?</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#fbf6ee;color:#2b2118;font:20px/1.55 Georgia,"Times New Roman",serif}.w{max-width:680px;margin:0 auto;padding:26px 20px 60px}h1{font-size:36px;line-height:1.12;margin:0 0 10px}h2{font-size:25px;margin:38px 0 6px;color:#8a4b14}p{margin:10px 0}
+.wall{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;background:#15110d;border:12px solid #b98245;border-radius:8px;padding:12px;margin:22px 0 6px;box-shadow:0 10px 26px #0003}.wall i{aspect-ratio:1;border-radius:50%;background:#2c251e}
+img{width:100%;border-radius:12px;display:block;margin-top:14px}.s{font-size:16px;color:#6d5c4b;margin-top:6px}.b{background:#fff;border:1px solid #e6d8c3;border-radius:14px;padding:14px 18px;margin:18px 0}ol,ul{padding-left:24px}li{margin:7px 0}</style></head><body><div class="w">
+<h1>What are they doing in the shop?</h1><p>Hi Mom! Here's what Dad and I have been up to, with Nash's help.</p>
+<div class="wall" id="w" role="img" aria-label="A wall of lights that says HI MOM with a heart"></div><p class="s">This is a pretend version. The real one will be 4 feet wide.</p>
+<h2>The short version</h2><p>We're building a <b>wall of colored lights</b>, like a giant video game screen made of wood. Each light can be any color, so it can show pictures, a clock or a score.</p><p>Nash dreamed it up as a "giant Game Boy." I want it to make sports practice more fun: a target lights up, you throw a football at it, and the wall keeps score.</p>
+<h2>Why we need Dad</h2><p>The wood needs <b>256 perfectly spaced holes</b>, one for each light. That's a job for Dad's computer-controlled cutting machine. And since he's a programmer, he and Nash can work on the code together, too.</p>
+<img src="light.jpg" alt="A clear round light fitted into the first of four test holes in a board"><p class="s">We cut four test holes, each a tiny bit bigger than the last. The smallest one fit just right.</p>
+<h2>Dad's clock</h2><p>The best part of the day was when Dad brought out the <b>binary clock he built when he was young</b>. It still runs! Each column of lights stands for one number.</p>
+<img src="clock.jpg" alt="Dad's oak clock with green, yellow and red lights glowing"><p class="s">It says 4:56 here, once you know how to read it. (It needed to be set.)</p><img src="inside.jpg" alt="Inside the clock, with rows of tiny gold pins wired by hand"><p class="s">He wired all of this by hand.</p>
+<p>So the first thing we want our new wall to show is <b>Dad's clock</b>. We may also borrow his idea of a dark front that hides the lights until they glow.</p>
+<div class="b"><b>You can try reading it.</b> There's a live copy with a little quiz: <a href="../clock/">open Dad's clock</a></div>
+<h2>What's happened so far</h2><ul><li>Our first try cut one hole instead of four. The computer and the machine disagreed about where to start.</li><li>We tested footballs against taped targets. Nash, Dad and I hit even the small one <b>14 times out of 15</b>.</li><li>We found a nice piece of plywood, and the plan for the holes is done.</li></ul>
+<h2>What's next</h2><ol><li><b>This week in the shop:</b> cut the holes.</li><li><b>At home:</b> put in the lights, starting with about 90, and get Dad's clock running on them.</li><li><b>After that:</b> a frame, a clear cover and the football game.</li></ol>
+<div class="b"><b>One question for you:</b> we'd like to carve a sign for the top. What should it say?</div>
+<p>Love,<br>Kyle</p></div>
+<script>
+const F={H:["101","101","111","101","101"],I:["111","010","010","010","111"],M:["10001","11011","10101","10001","10001"],O:["111","101","101","101","111"],"@":["01010","11111","11111","01110","00100"]," ":["00","00","00","00","00"]},T=" HI MOM @ ",C=["#ff5a5f","#ffb400","#34c759","#4aa8ff","#c77dff"],cols=[];
+[...T].forEach((c,n)=>{for(let x=0;x<F[c][0].length;x++)cols.push(F[c].map(r=>r[x]==="1"?(c==="@"?"#ff375f":C[n%5]):""));cols.push(["","","","",""])});for(let i=0;i<8;i++)cols.push(["","","","",""]);
+const w=document.getElementById("w");w.innerHTML="<i></i>".repeat(128);const L=[...w.children];let t=0;
+function d(){for(let y=0;y<8;y++)for(let x=0;x<16;x++){const c=y>=1&&y<=5?cols[(t+x)%cols.length][y-1]:"",e=L[y*16+x];e.style.background=c||"";e.style.boxShadow=c?"0 0 9px "+c:""}t++}d();setInterval(d,190);
+</script></body></html>
