@@ -10,7 +10,7 @@ BRIGHT = 90           # 0 to 255
 SECONDS = 20          # how long each clock stays up
 MESSAGE = "MERRY CHRISTMAS!"          # Nash: change this one!
 
-GREEN, YELLOW, RED, BLUE, WHITE, DIM, OFF = "00FF60", "FFC000", "FF0000", "0060FF", "FFFFFF", "0A0A0A", "000000"
+GREEN, YELLOW, RED, BLUE, WHITE, DIM, OFF = "00FF00", "FFC000", "FF0000", "0060FF", "FFFFFF", "0A0A0A", "000000"
 
 # ---------- FIND THE LIGHTS: keeps looking until they show up ----------
 import os
