@@ -8,7 +8,7 @@ WIDTH, HEIGHT = 15, 6
 MIRROR = True         # True = light 1 is at the top RIGHT from the front (top LEFT from the back)
 BRIGHT = 90           # 0 to 255
 SECONDS = 20          # how long each clock stays up
-MESSAGE = "DO NOT FEAR, NELLIE, FOR UNTO YOU TODAY A SAVIOR IS BORN"      # Nash: change this one!
+MESSAGE = "DO NOT FEAR, NELLIE, FOR UNTO YOU A SAVIOR IS BORN"      # Nash: change this one!
 GOLD_WORDS = ["SAVIOR"]                 # these words are gold; the others take turns red and green
 
 GREEN, YELLOW, RED, BLUE, WHITE, DIM, OFF = "00FF00", "FFC000", "FF0000", "0060FF", "FFFFFF", "0A0A0A", "000000"
