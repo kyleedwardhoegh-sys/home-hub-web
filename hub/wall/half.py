@@ -8,7 +8,8 @@ WIDTH, HEIGHT = 15, 6
 MIRROR = True         # True = light 1 is at the top RIGHT from the front (top LEFT from the back)
 BRIGHT = 90           # 0 to 255
 SECONDS = 20          # how long each clock stays up
-MESSAGE = "MERRY CHRISTMAS!"          # Nash: change this one!
+MESSAGE = "DO NOT FEAR, NELLIE, FOR UNTO YOU TODAY A SAVIOR IS BORN"      # Nash: change this one!
+GOLD_WORDS = ["SAVIOR"]                 # these words are gold; the others take turns red and green
 
 GREEN, YELLOW, RED, BLUE, WHITE, DIM, OFF = "00FF00", "FFC000", "FF0000", "0060FF", "FFFFFF", "0A0A0A", "000000"
 
@@ -101,7 +102,7 @@ FONT = {
     "K": "#.# #.# ##. #.# #.#", "L": "#.. #.. #.. #.. ###", "M": "#...# ##.## #.#.# #...# #...#", "N": "#..# ##.# #.## #..# #..#", "O": "### #.# #.# #.# ###",
     "P": "### #.# ### #.. #..", "Q": "### #.# #.# ### ..#", "R": "##. #.# ##. #.# #.#", "S": ".## #.. .#. ..# ##.", "T": "### .#. .#. .#. .#.",
     "U": "#.# #.# #.# #.# ###", "V": "#.# #.# #.# #.# .#.", "W": "#...# #...# #.#.# ##.## #...#", "X": "#.# #.# .#. #.# #.#", "Y": "#.# #.# .#. .#. .#.",
-    "Z": "### ..# .#. #.. ###", "!": "# # # . #", ".": ". . . . #", " ": ".. .. .. .. ..",
+    "Z": "### ..# .#. #.. ###", "!": "# # # . #", ".": ". . . . #", ",": ".. .. .. .# #.", " ": ".. .. .. .. ..",
 }
 
 def blank():
@@ -183,12 +184,35 @@ def run_clock(picture):
         show(picture(time.localtime()))
         time.sleep(1 - time.time() % 1)
 
+STAR = "...#... ...#... ####### .#####. ..###.. .##.##.".split()
+
+def word_colors(text):
+    """One color for each letter, so a whole word matches."""
+    colors, turn = [], 0
+    for word in text.split(" "):
+        if word.strip(",.!") in GOLD_WORDS:
+            color = YELLOW
+        else:
+            color, turn = (RED, GREEN)[turn % 2], turn + 1
+        colors += [color] * (len(word) + 1)               # +1 for the space after it
+    return colors
+
+def star():
+    pic = blank()
+    for y, row in enumerate(STAR):
+        for x, dot in enumerate(row):
+            if dot == "#":
+                pic[y][x + (WIDTH - 7) // 2] = YELLOW
+    show(pic)
+    time.sleep(5)
+
 def scroll(text):
+    colors = word_colors(text)
     length = sum(len(FONT.get(c, FONT[" "]).split()[0]) + 1 for c in text)
     for step in range(WIDTH + length):
         pic, x = blank(), WIDTH - step
         for n, c in enumerate(text):
-            draw(pic, c, x, (RED, GREEN)[n % 2])
+            draw(pic, c, x, colors[n])
             x += len(FONT.get(c, FONT[" "]).split()[0]) + 1
         show(pic)
         time.sleep(0.09)
@@ -202,3 +226,4 @@ if __name__ == "__main__":
         run_clock(clock_picture)
         run_clock(binary_picture)
         scroll(MESSAGE.upper())
+        star()
