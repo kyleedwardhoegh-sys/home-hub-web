@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Draw on the light wall</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0b0f1a;color:#f4f1e8;font:18px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;padding:max(12px,env(safe-area-inset-top)) 8px 20px}
+h1{font-size:26px;margin:4px 0}p{margin:4px 0 10px;color:#b9c0d0}
+#grid{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;background:#c9a56b;padding:4px;border-radius:8px;max-width:min(900px,125vh);margin:0 auto;touch-action:none;cursor:pointer}#grid i{aspect-ratio:1;border-radius:50%;background:#2b261e;pointer-events:none}
+#colors{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px auto;max-width:520px}#colors button{width:50px;height:50px;border-radius:50%;border:3px solid #333c55;font-size:20px;color:#fff}#colors .on{outline:4px solid #fff;outline-offset:2px}
+.b{font:600 20px system-ui,"Segoe UI",sans-serif;color:#fff;background:#1a2236;border:1px solid #46506a;border-radius:12px;min-height:58px;padding:0 20px;margin:4px}#send{background:#1f9d49;border-color:#1f9d49;min-width:200px}#send:disabled{opacity:.5}#msg{min-height:1.5em;color:#ffd76a}
+</style></head><body><h1>Draw on the light wall</h1><p>Pick a color, then draw with your finger.</p><div id="grid"></div><div id="colors"></div>
+<div><button class="b" id="clear">Start over</button><button class="b" id="send">Send to the wall</button></div><p id="msg"></p>
+<script>
+const KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",P={R:"#ff2a1f",O:"#ff7a18",Y:"#ffc000",G:"#1fff3a",B:"#1f78ff",V:"#a040ff",P:"#ff4db8",W:"#ffffff",".":"#2b261e"},N={R:"Red",O:"Orange",Y:"Yellow",G:"Green",B:"Blue",V:"Purple",P:"Pink",W:"White",".":"Eraser"};
+const $=i=>document.getElementById(i),G=$("grid"),px=Array(90).fill(".");let pen="R",down=false,last=null;
+for(let i=0;i<90;i++)G.append(document.createElement("i"));
+function dot(i){px[i]=pen;const e=G.children[i];e.style.background=P[pen];e.style.boxShadow=pen==="."?"":"0 0 10px "+P[pen]}
+function at(e){const a=G.children[0].getBoundingClientRect(),z=G.children[89].getBoundingClientRect(),x=Math.floor((e.clientX-a.left)/(z.right-a.left)*15),y=Math.floor((e.clientY-a.top)/(z.bottom-a.top)*6);return x>=0&&x<15&&y>=0&&y<6?[x,y]:null}
+function move(e){const p=at(e);if(!p){last=null;return}const q=last||p,n=Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]),1);for(let k=0;k<=n;k++)dot(Math.round(q[1]+(p[1]-q[1])*k/n)*15+Math.round(q[0]+(p[0]-q[0])*k/n));last=p}
+G.addEventListener("pointerdown",e=>{e.preventDefault();down=true;last=null;try{G.setPointerCapture(e.pointerId)}catch(x){}move(e)});G.addEventListener("pointermove",e=>{if(down)move(e)});["pointerup","pointercancel"].forEach(n=>G.addEventListener(n,()=>{down=false}));
+for(const k in P){const b=document.createElement("button");b.style.background=P[k];b.setAttribute("aria-label",N[k]);if(k===".")b.textContent="✕";b.onclick=()=>{pen=k;document.querySelectorAll("#colors button").forEach(o=>o.classList.toggle("on",o===b))};if(k==="R")b.className="on";$("colors").append(b)}
+$("clear").onclick=()=>{const k=pen;pen=".";for(let i=0;i<90;i++)dot(i);pen=k;$("msg").textContent=""};
+$("send").onclick=async()=>{if(px.every(c=>c===".")){$("msg").textContent="Draw something first!";return}
+  $("send").disabled=true;$("msg").textContent="Sending…";const t=Date.now(),id="ls|pic|"+t+"|"+Math.random().toString(36).slice(2,7);let ok=false;
+  try{ok=(await fetch("https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({id,deck:"lightshow",card:"pic",person:"Family",skipped:false,note:JSON.stringify({pic:px.join(""),t})})})).ok}catch(e){}
+  $("msg").textContent=ok?"Sent! Look at the wall.":"That didn't send. Try again.";setTimeout(()=>{$("send").disabled=false},1500)};
+</script></body></html>

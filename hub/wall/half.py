@@ -1,5 +1,5 @@
 # THE FIRST HALF: 15 across x 6 down = 90 lights, on one 48 x 24 board lying on its side.
-# Shows the time, Grandpa's binary clock and a message, over and over. Ctrl+C stops it.
+# A light show with acts. Kyle's phone picks the act; with no phone it plays the names. Ctrl+C stops it.
 import json
 import time
 import urllib.request
@@ -184,12 +184,6 @@ def test_rows():
             show(pic)
     time.sleep(2)
 
-def run_clock(picture):
-    end = time.time() + SECONDS
-    while time.time() < end:
-        show(picture(time.localtime()))
-        time.sleep(1 - time.time() % 1)
-
 STAR = "...#... ...#... ####### .#####. ..###.. .##.##.".split()
 
 def word_colors(text):
@@ -203,16 +197,15 @@ def word_colors(text):
         colors += [color] * (len(word) + 1)               # +1 for the space after it
     return colors
 
-def star():
+def star_picture():
     pic = blank()
     for y, row in enumerate(STAR):
         for x, dot in enumerate(row):
             if dot == "#":
                 pic[y][x + (WIDTH - 7) // 2] = YELLOW
-    show(pic)
-    time.sleep(5)
+    return pic
 
-def scroll(text):
+def scroll_frames(text):
     colors = word_colors(text)
     length = sum(len(FONT.get(c, FONT[" "]).split()[0]) + 1 for c in text)
     for step in range(WIDTH + length):
@@ -220,24 +213,262 @@ def scroll(text):
         for n, c in enumerate(text):
             draw(pic, c, x, colors[n])
             x += len(FONT.get(c, FONT[" "]).split()[0]) + 1
-        show(pic)
-        time.sleep(0.09)
+        yield pic, 0.09
 
-if __name__ == "__main__":
-    find_lights()
-    print("Row test first: every row should fill from left to right.")
-    test_rows()
-    print("Now the show: clock, Grandpa's binary clock, message. Ctrl+C stops it.")
-    turn = 0
+# ---------- THE SHOW: Kyle's phone picks the act ----------
+# Remote:  https://home-hub-web-hoegh-home.vercel.app/hub/wall/party/
+# Drawing: https://home-hub-web-hoegh-home.vercel.app/hub/wall/draw/
+# Each act hands out (picture, seconds) pairs forever. Tapping Next on the phone stops it and starts another.
+import colorsys
+import math
+import random
+import threading
+
+DATABASE = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?deck=eq.lightshow&select=id,note&order=id.desc&limit=12"
+KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg"
+TOO_OLD = 6 * 3600                      # after 6 quiet hours, forget the phone and just play the names
+WANT = {"act": "names", "key": 0}       # what the phone asked for last
+DRAWINGS = []                           # family drawings, newest first
+playing = 0
+
+PAINT = {".": OFF, "R": RED, "G": GREEN, "Y": YELLOW, "B": BLUE, "W": WHITE, "O": "FF5000", "P": "FF20A0", "V": "8000FF"}
+
+class NextAct(Exception):
+    """The phone asked for something new."""
+
+def wait(seconds):
+    end = time.time() + seconds
     while True:
-        run_clock(clock_picture)
-        run_clock(binary_picture)
+        if WANT["key"] != playing:
+            raise NextAct
+        left = end - time.time()
+        if left <= 0:
+            return
+        time.sleep(min(left, 0.1))
+
+def read_phone():
+    """Look once for what the phone wants and for new drawings."""
+    global DRAWINGS
+    ask = urllib.request.Request(DATABASE, headers={"apikey": KEY, "Authorization": "Bearer " + KEY})
+    fresh, now = [], time.time()
+    for row in json.load(urllib.request.urlopen(ask, timeout=5)):
+        try:
+            note = json.loads(row["note"])
+            if now - note["t"] / 1000 > TOO_OLD:
+                continue
+            if row["id"] == "ls|remote":
+                WANT.update(act=note["act"], key=note["t"])
+            elif len(note["pic"]) == WIDTH * HEIGHT and set(note["pic"]) <= set(PAINT):
+                fresh.append((row["id"], note["pic"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    DRAWINGS = fresh
+
+def listen():
+    while True:
+        try:
+            read_phone()
+        except Exception:
+            pass                        # no internet for a moment? Keep playing.
+        time.sleep(0.7)
+
+def rainbow(n):
+    r, g, b = colorsys.hsv_to_rgb(n % 24 / 24, 1, 1)
+    return "%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255))
+
+def art(rows, left=None):
+    """Turn letters (R G Y B W O P V) into a picture, centered."""
+    rows, pic = rows.split(), blank()
+    left = (WIDTH - len(rows[0])) // 2 if left is None else left
+    for y, row in enumerate(rows):
+        for x, dot in enumerate(row):
+            pic[y][left + x] = PAINT[dot]
+    return pic
+
+def act_dark():
+    while True:
+        yield blank(), 1
+
+def act_light():
+    """One light walks the whole cable, picks up friends, and fills the wall."""
+    path = [None] * (WIDTH * HEIGHT)
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            path[light_number(x, y)] = (x, y)
+    while True:
+        pic = blank()
+        yield pic, 0.8
+        spot, tail, step = 0, 1, 1
+        while spot < len(path) + tail:
+            pic = blank()
+            for n in range(tail):
+                if 0 <= spot - n < len(path):
+                    x, y = path[spot - n]
+                    pic[y][x] = WHITE if tail == 1 else rainbow(n * 2)
+            yield pic, 0.06
+            if spot >= 2 * WIDTH:
+                tail, step = min(tail + 1, 12), 2
+            spot += step
+        pic = blank()
+        for x in range(WIDTH):
+            for y in range(HEIGHT):
+                pic[y][x] = rainbow(x * 24 // WIDTH)
+            yield pic, 0.06
+        yield pic, 3
+
+def act_color():
+    """Rainbow waves, then rings from the middle."""
+    while True:
+        for t in range(48):
+            yield [[rainbow(x + y * 2 - t) for x in range(WIDTH)] for y in range(HEIGHT)], 0.08
+        for t in range(48):
+            yield [[rainbow(int(math.hypot(x - 7, (y - 2.5) * 1.6) * 2) - t) for x in range(WIDTH)] for y in range(HEIGHT)], 0.08
+
+TREE = "....Y.... ...GGG... ..GGGGG.. .GGGGGGG. GGGGGGGGG ....O...."
+PICTURES = [
+    ".RR.RR. RRRRRRR RRRRRRR .RRRRR. ..RRR.. ...R...",
+    ".YYYYYY. YY.YY.YY YYYYYYYY Y.YYYY.Y YY....YY .YYYYYY.",
+    "...OOOOO... .OOOOOOOOO. OOOWOWOWOOO .OOOOOOOOO. ...OOOOO...",
+    ".Y...Y. ..YYY.. RRRYRRR YYYYYYY RRRYRRR RRRYRRR",
+]
+
+def act_pictures():
+    """A tree with snow, a heart, a smiley, a football and a present."""
+    while True:
+        snow = [(random.randrange(WIDTH), random.randrange(HEIGHT)) for _ in range(9)]
+        for t in range(28):
+            pic, tree = blank(), art(TREE)
+            for x, y in snow:
+                pic[(y + t // 2) % HEIGHT][x] = WHITE
+            for y in range(HEIGHT):
+                for x in range(WIDTH):
+                    if tree[y][x] != OFF:
+                        pic[y][x] = tree[y][x]
+            for n, (x, y) in enumerate([(6, 2), (8, 2), (5, 3), (7, 3), (9, 3), (4, 4), (6, 4), (8, 4), (10, 4)]):
+                if (n + t // 2) % 3 == 0:
+                    pic[y][x] = (RED, BLUE, YELLOW)[n % 3]
+            yield pic, 0.2
+        for rows in PICTURES:
+            yield art(rows), 3.5
+
+def act_grandpa():
+    """The time, then the same time on Grandpa's binary clock."""
+    while True:
+        for picture, seconds in ((clock_picture, 8), (binary_picture, 15)):
+            for _ in range(seconds):
+                yield picture(time.localtime()), 1 - time.time() % 1
+
+def act_draw():
+    """Family drawings. A new one jumps to the front."""
+    newest, spot = None, 0
+    while True:
+        if not DRAWINGS:
+            for frame in scroll_frames("DRAW A PICTURE!"):
+                yield frame
+                if DRAWINGS:
+                    break
+            continue
+        drawings = list(DRAWINGS)
+        if drawings[0][0] != newest:
+            newest, spot = drawings[0][0], 0
+        dots = drawings[spot % len(drawings)][1]
+        pic = [[PAINT[dots[y * WIDTH + x]] for x in range(WIDTH)] for y in range(HEIGHT)]
+        for _ in range(12):                                 # 6 seconds, unless a new one shows up
+            yield pic, 0.5
+            if DRAWINGS and DRAWINGS[0][0] != newest:
+                break
+        else:
+            spot += 1
+
+def act_fireworks():
+    """10, 9, 8... then fireworks until the phone says Next."""
+    for n in range(10, 0, -1):
+        pic, color = blank(), GREEN if n > 6 else YELLOW if n > 3 else RED
+        for i, digit in enumerate(str(n)):
+            draw(pic, digit, 6 if n < 10 else 4 + i * 4, color)
+        for x in range(round(WIDTH * n / 10)):
+            pic[5][x] = color
+        yield pic, 0.9
+    while True:
+        cx, cy, hue = random.randrange(3, WIDTH - 3), random.choice((1, 2)), random.randrange(24)
+        for y in range(HEIGHT - 1, cy, -1):
+            pic = blank()
+            pic[y][cx] = WHITE
+            yield pic, 0.05
+        for size in range(1, 6):
+            pic = blank()
+            for y in range(HEIGHT):
+                for x in range(WIDTH):
+                    if abs(math.hypot(x - cx, y - cy) - size) < 0.6:
+                        pic[y][x] = rainbow(hue + size)
+            yield pic, 0.08
+        yield blank(), 0.15
+
+turn = 0
+
+def act_names():
+    """The message for everyone, one name at a time. This is the one to leave running."""
+    global turn
+    while True:
         for _ in range(NAMES_PER_CLOCK):
             name = NAMES[turn % len(NAMES)]
             turn += 1
             print("Now showing:", name)
-            scroll(MESSAGE.replace("{NAME}", name).upper())
-            star()
-            if turn % len(NAMES) == 0:                     # that was the last name
-                scroll(ENDING.upper())
-                star()
+            yield from scroll_frames(MESSAGE.replace("{NAME}", name).upper())
+            yield star_picture(), 5
+            if turn % len(NAMES) == 0:                      # that was the last name
+                yield from scroll_frames(ENDING.upper())
+                yield star_picture(), 5
+        for picture in (clock_picture, binary_picture):
+            for _ in range(SECONDS):
+                yield picture(time.localtime()), 1 - time.time() % 1
+
+def act_test():
+    """Fill one row at a time, left to right. A jumbled row means a light is in the wrong hole."""
+    while True:
+        pic = blank()
+        for y, color in enumerate((RED, YELLOW, GREEN, BLUE, WHITE, RED)):
+            for x in range(WIDTH):
+                pic[y][x] = color
+                yield pic, 0
+        yield pic, 4
+
+ACTS = {"dark": act_dark, "light": act_light, "color": act_color, "pictures": act_pictures, "grandpa": act_grandpa,
+        "draw": act_draw, "fireworks": act_fireworks, "names": act_names, "test": act_test}
+AUTO = [("light", 22), ("color", 18), ("pictures", 22), ("grandpa", 23), ("fireworks", 30)]     # hands-free: act, seconds
+
+def play(act, limit=None):
+    print("Act:", act)
+    start = time.time()
+    for pic, seconds in ACTS.get(act, act_names)():
+        show(pic)
+        wait(seconds)
+        if limit and time.time() - start > limit:
+            return
+
+def run():
+    global playing, turn
+    while True:
+        playing, act = WANT["key"], WANT["act"]
+        turn = 0
+        try:
+            if act == "auto":
+                for name, seconds in AUTO:
+                    play(name, seconds)
+                act = "names"
+            play(act)
+        except NextAct:
+            pass
+
+if __name__ == "__main__":
+    find_lights()
+    try:
+        read_phone()
+    except Exception:
+        print("Can't reach the phone remote yet. Playing the names.")
+    if not WANT["key"]:
+        print("Row test first: every row should fill from left to right.")
+        test_rows()
+    threading.Thread(target=listen, daemon=True).start()
+    print("The show is on. Kyle's phone picks the act. Ctrl+C stops it.")
+    run()
