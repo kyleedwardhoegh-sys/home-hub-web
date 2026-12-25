@@ -157,6 +157,9 @@ misses = 0
 
 def show(pic):
     global misses
+    level = BRIGHT
+    if not level:                                          # lights are off: a picture would wake them back up
+        return
     data = []
     for y in range(HEIGHT):
         for x in range(WIDTH):
@@ -164,7 +167,7 @@ def show(pic):
     for spare in range(WIDTH * HEIGHT, 94):                # the 4 lights we don't use stay dark
         data += [spare, OFF]
     try:
-        body = json.dumps({"on": True, "bri": BRIGHT, "transition": 0, "seg": {"fx": 0, "i": data}}).encode()
+        body = json.dumps({"on": True, "bri": level, "transition": 0, "seg": {"fx": 0, "i": data}}).encode()
         urllib.request.urlopen(urllib.request.Request(LIGHTS + "/json/state", data=body, headers={"Content-Type": "application/json"}), timeout=3).read()
     except Exception:
         misses += 1
@@ -267,8 +270,9 @@ def read_phone():
                     choose(note["act"])
             elif row["id"] == "ls|sun":
                 if note["t"] != LAST_SUN:
-                    LAST_SUN = note["t"]
-                    set_brightness(float(note["v"]))
+                    first, LAST_SUN = not LAST_SUN, note["t"]
+                    if not (first and float(note["v"]) < 0):             # an old Off must not keep the wall dark after a restart
+                        set_brightness(float(note["v"]))
             elif len(note["pic"]) == WIDTH * HEIGHT and set(note["pic"]) <= set(PAINT):
                 fresh.append((row["id"], note["pic"]))
         except (KeyError, TypeError, ValueError):
@@ -735,6 +739,8 @@ def ddp_packet(pic, count):
 
 def show_fast(pic):
     """Use the fast language if the lights say they hear it. Otherwise use the regular one."""
+    if not BRIGHT:                                          # lights are off: a picture would wake them back up
+        return
     if FAST["works"] is False:
         return show(pic)
     if FAST["n"] % 250 == 0:
@@ -1614,7 +1620,12 @@ BRIGHT_FILE = os.path.expanduser("~/.light_brightness")
 BRIGHT_JOB = threading.Event()
 
 def set_brightness(percent):
+    """0 to 100. Anything below 0 turns the lights off; the show keeps going, so turning them up picks it right back up."""
     global BRIGHT
+    if percent < 0:
+        BRIGHT = 0
+        BRIGHT_JOB.set()
+        return                                              # not saved, so a restart always comes back lit
     BRIGHT = max(4, round(BRIGHT_TOP * max(0, min(100, percent)) / 100))
     BRIGHT_JOB.set()
     try:
@@ -1627,7 +1638,7 @@ def bright_says(msg):
     value = msg.get("value")
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value:
         set_brightness(value)
-    return {"value": round(BRIGHT / BRIGHT_TOP * 100)}
+    return {"value": -5 if not BRIGHT else 0 if BRIGHT <= 4 else round(BRIGHT / BRIGHT_TOP * 100)}      # -5 means off
 
 def bright_load():
     global BRIGHT
@@ -1638,20 +1649,23 @@ def bright_load():
 
 def bright_worker():
     """Tell the lights about a new brightness right away, but only the latest one while a finger is sliding."""
+    offs = 0                                                # say "off" a few times, in case one last picture was already on its way
     while True:
-        BRIGHT_JOB.wait()
+        if BRIGHT_JOB.wait(1 if offs else None):
+            offs = 0 if BRIGHT else 4
         BRIGHT_JOB.clear()
+        offs, level = max(0, offs - 1), BRIGHT
         try:
-            body = json.dumps({"bri": BRIGHT, "transition": 0}).encode()
+            body = json.dumps({"on": True, "bri": level, "transition": 0} if level else {"on": False, "transition": 0}).encode()
             urllib.request.urlopen(urllib.request.Request(LIGHTS + "/json/state", data=body, headers={"Content-Type": "application/json"}), timeout=3).read()
         except Exception:
             pass
         time.sleep(0.08)
 
-BRIGHT_BAR = r"""<div id="lb"><button id="lbd" aria-label="Dimmer">−</button><input id="lbr" type="range" min="0" max="100" step="5" value="70" aria-label="Light brightness"><button id="lbu" aria-label="Brighter">+</button><span id="lbn">☀ 70%</span></div>
+BRIGHT_BAR = r"""<div id="lb"><button id="lbd" aria-label="Dimmer">−</button><input id="lbr" type="range" min="-5" max="100" step="5" value="70" aria-label="Light brightness"><button id="lbu" aria-label="Brighter">+</button><span id="lbn">☀ 70%</span></div>
 <style>#lb{position:fixed;top:0;left:0;right:0;z-index:50;height:calc(54px + env(safe-area-inset-top));padding:calc(env(safe-area-inset-top) + 5px) 10px 5px;display:flex;align-items:center;gap:8px;background:#05070d;border-bottom:1px solid #2c3650;box-sizing:border-box}#lb button{flex:0 0 52px;width:52px;min-height:44px;height:44px;margin:0;padding:0;font:700 26px system-ui,"Segoe UI",sans-serif;color:#fff;background:#1a2236;border:1px solid #46506a;border-radius:10px}#lb input{flex:1;min-width:0;width:auto;height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:#ffc000;touch-action:none}#lb span{flex:0 0 68px;text-align:right;color:#ffd76a;font:600 16px system-ui,"Segoe UI",sans-serif}body{padding-top:calc(54px + env(safe-area-inset-top))!important}section{padding-top:10px!important}#set{top:calc(54px + env(safe-area-inset-top))!important}@media(orientation:landscape) and (max-height:520px){.playing #lb{transform:translateY(-105%);transition:transform .25s}.playing.lbshow #lb{transform:none}.playing{padding-top:8px!important}}</style>
-<script>(()=>{const q=i=>document.getElementById(i),r=q("lbr");let touch=0,busy=false,want=null;const show=v=>{q("lbn").textContent="☀ "+v+"%"};async function talk(v){if(busy){if(v!==null)want=v;return}busy=true;try{const m={do:"bright"};if(v!==null)m.value=v;const c=new AbortController(),k=setTimeout(()=>c.abort(),2500),a=await(await fetch("/say",{method:"POST",body:JSON.stringify(m),signal:c.signal})).json();clearTimeout(k);if(Date.now()-touch>1500&&want===null){r.value=a.value;show(a.value)}}catch(e){}busy=false;if(want!==null){const w=want;want=null;talk(w)}}
-function set(v){v=Math.max(0,Math.min(100,v));touch=Date.now();r.value=v;show(v);talk(v)}r.addEventListener("input",()=>set(+r.value));q("lbd").onclick=()=>set(+r.value-10);q("lbu").onclick=()=>set(+r.value+10);let hide=0;document.addEventListener("pointerdown",()=>{document.body.classList.add("lbshow");clearTimeout(hide);hide=setTimeout(()=>document.body.classList.remove("lbshow"),5000)});talk(null);setInterval(()=>{if(Date.now()-touch>1500)talk(null)},4000)})();</script>"""
+<script>(()=>{const q=i=>document.getElementById(i),r=q("lbr");let touch=0,busy=false,want=null;const show=v=>{q("lbn").textContent=v<0?"Off":"☀ "+v+"%"};async function talk(v){if(busy){if(v!==null)want=v;return}busy=true;try{const m={do:"bright"};if(v!==null)m.value=v;const c=new AbortController(),k=setTimeout(()=>c.abort(),2500),a=await(await fetch("/say",{method:"POST",body:JSON.stringify(m),signal:c.signal})).json();clearTimeout(k);if(Date.now()-touch>1500&&want===null){r.value=a.value;show(a.value)}}catch(e){}busy=false;if(want!==null){const w=want;want=null;talk(w)}}
+function set(v){v=Math.max(-5,Math.min(100,v));touch=Date.now();r.value=v;show(v);talk(v)}r.addEventListener("input",()=>set(+r.value));q("lbd").onclick=()=>set(+r.value>0?Math.max(0,+r.value-10):-5);q("lbu").onclick=()=>set(+r.value<0?0:+r.value+10);let hide=0;document.addEventListener("pointerdown",()=>{document.body.classList.add("lbshow");clearTimeout(hide);hide=setTimeout(()=>document.body.classList.remove("lbshow"),5000)});talk(null);setInterval(()=>{if(Date.now()-touch>1500)talk(null)},4000)})();</script>"""
 
 bright_load()
 
