@@ -8,7 +8,10 @@ WIDTH, HEIGHT = 15, 6
 MIRROR = True         # True = light 1 is at the top RIGHT from the front (top LEFT from the back)
 BRIGHT = 90           # 0 to 255
 SECONDS = 20          # how long each clock stays up
-MESSAGE = "DO NOT FEAR, NELLIE, FOR UNTO YOU A SAVIOR IS BORN"      # Nash: change this one!
+MESSAGE = "DO NOT FEAR, {NAME}, FOR UNTO YOU A SAVIOR IS BORN"      # Nash: change this one!
+NAMES = ["NELLIE", "LOGAN", "KYLE", "NASH", "BRENT", "OWEN", "NANCY", "LEAH", "LISA", "MITCH", "NORA", "MILES",
+         "ELOUISE", "CLARA", "ELSIE", "ADA", "GRETA", "SILAS"]      # {NAME} in the message becomes each of these in turn
+NAMES_PER_CLOCK = 6                     # how many names between the clocks
 GOLD_WORDS = ["SAVIOR"]                 # these words are gold; the others take turns red and green
 
 GREEN, YELLOW, RED, BLUE, WHITE, DIM, OFF = "00FF00", "FFC000", "FF0000", "0060FF", "FFFFFF", "0A0A0A", "000000"
@@ -222,8 +225,13 @@ if __name__ == "__main__":
     print("Row test first: every row should fill from left to right.")
     test_rows()
     print("Now the show: clock, Grandpa's binary clock, message. Ctrl+C stops it.")
+    turn = 0
     while True:
         run_clock(clock_picture)
         run_clock(binary_picture)
-        scroll(MESSAGE.upper())
-        star()
+        for _ in range(NAMES_PER_CLOCK):
+            name = NAMES[turn % len(NAMES)]
+            turn += 1
+            print("Now showing:", name)
+            scroll(MESSAGE.replace("{NAME}", name).upper())
+            star()
