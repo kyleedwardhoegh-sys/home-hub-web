@@ -447,7 +447,7 @@ def play(act, limit=None):
     print("Act:", act)
     start = time.time()
     for pic, seconds in ACTS.get(act, act_names)():
-        (show_fast if act in ("game", "hymns") else show)(pic)
+        (show_fast if act in ("game", "hymns", "pingpong") else show)(pic)
         wait(seconds)
         if limit and time.time() - start > limit:
             return
@@ -510,6 +510,8 @@ def phone_says(msg):
     """One message from a phone. The answer tells the phone what to show."""
     if msg.get("do") == "hymn":
         return hymn_says(msg)
+    if msg.get("do") == "pp":
+        return pp_says(msg)
     who = str(msg.get("id", ""))[:40]
     with LOCK:
         drop_quiet_players()
@@ -787,7 +789,8 @@ class Door(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        self.answer((hymn_page() if self.path.startswith("/hymns") else PAGE).encode(), "text/html; charset=utf-8")
+        pages = {"/hymns": hymn_page, "/byheart": lambda: HEART_PAGE, "/pingpong": lambda: PP_PAGE}
+        self.answer(next((make() for path, make in pages.items() if self.path.startswith(path)), PAGE).encode(), "text/html; charset=utf-8")
 
     def do_POST(self):
         try:
@@ -1050,7 +1053,7 @@ def hymn_picture(name, t, notes):
 def hymn_says(msg):
     """The phone reports what it is playing and how far along it is."""
     song, at = msg.get("song"), msg.get("at")
-    if song in HYMNS and isinstance(at, (int, float)):
+    if (song in HYMNS or song == "byheart") and isinstance(at, (int, float)):
         with LOCK:
             zero, go = time.time() - at, bool(msg.get("go"))
             if HYMN["song"] != song or not HYMN["go"] or abs(zero - HYMN["zero"]) > 0.25:
@@ -1068,7 +1071,10 @@ def act_hymns():
     ready, notes, quiet = None, [], time.time()
     while True:
         name, t = HYMN["song"], time.time() - HYMN["zero"]
-        if HYMN["go"] and name and t < HYMNS[name]["length"] + 1:
+        if HYMN["go"] and name == "byheart" and t < HEART_LENGTH + 1:
+            quiet = time.time()
+            yield heart_picture(t), 0.03
+        elif HYMN["go"] and name in HYMNS and t < HYMNS[name]["length"] + 1:
             if ready != name:
                 ready, notes = name, hymn_notes(name)
             quiet = time.time()
@@ -1107,6 +1113,486 @@ def hymn_page():
         lines = [[round(h["lead"] + v * (h["verse"] + h["gap"]) + beat * h["beat"], 2), text] for v in (0, 1) for beat, text in zip(h["at"], h["words"][v])]
         words[k] = {"title": h["title"], "words": lines}
     return HYMN_PAGE.replace("__HYMNS__", json.dumps(words))
+
+# ---------- BY HEART: lights for the family's hymn video ----------
+# Start here: https://home-hub-web-hoegh-home.vercel.app/hub/wall/byheart/
+# One small gold light never goes out. Everything else comes and goes around it, until "for you."
+HEART_SCENES = [0, 31.04, 76.95, 111.36, 155.59, 207.6, 247.07, 297.66, 347.79, 370.49, 390.96, 444.67, 459.87, 468.6]
+HEART_LINES = [
+    (5.51, 16.78, "H"), (16.93, 18.61, "M"), (18.76, 20.82, "H"), (20.97, 23.38, "M"), (23.53, 30.32, "H"), (33.64, 41.33, "H"), (41.53, 43.08, "M"),
+    (43.23, 44.29, "H"), (44.63, 46.46, "L"), (46.65, 48.89, "K"), (49.29, 58.51, "L"), (58.66, 61.32, "K"), (61.64, 63.75, "L"),
+    (63.90, 67.35, "K"), (67.59, 71.82, "H"), (71.98, 74.54, "M"), (74.72, 76.02, "H"), (79.35, 93.31, "H"), (93.46, 94.89, "M"),
+    (95.48, 105.04, "H"), (105.54, 106.95, "M"), (107.28, 110.75, "H"), (113.96, 123.39, "H"), (123.82, 129.94, "L"), (130.16, 132.23, "K"),
+    (132.55, 134.66, "L"), (134.85, 139.14, "C"), (139.46, 142.36, "L"), (142.53, 143.60, "C"), (143.95, 149.55, "L"), (149.74, 150.93, "C"),
+    (151.08, 154.20, "K"), (158.59, 175.19, "H"), (175.88, 186.11, "H"), (186.26, 194.88, "G"), (195.03, 198.13, "M"), (198.33, 205.69, "G"),
+    (209.00, 209.80, "M"), (210.18, 210.98, "H"), (211.13, 219.44, "M"), (219.59, 221.60, "H"), (221.94, 224.34, "M"), (224.73, 236.29, "H"),
+    (236.44, 237.80, "M"), (238.28, 241.49, "H"), (241.64, 244.67, "M"), (249.47, 266.46, "H"), (268.32, 274.94, "A"), (275.11, 276.72, "M"),
+    (277.07, 289.69, "H"), (289.84, 291.57, "M"), (291.79, 295.81, "H"), (299.56, 301.61, "M"), (301.76, 302.78, "H"), (302.93, 305.89, "M"),
+    (306.04, 307.59, "H"), (307.74, 309.68, "M"), (309.84, 311.43, "H"), (311.58, 313.43, "M"), (313.58, 329.08, "H"), (329.23, 330.84, "M"),
+    (331.22, 334.20, "H"), (334.35, 337.68, "M"), (338.39, 339.72, "H"), (339.87, 342.37, "M"), (342.52, 346.40, "H"), (349.69, 353.29, "C"),
+    (354.21, 356.24, "L"), (356.42, 357.80, "C"), (358.57, 360.65, "L"), (360.80, 362.25, "C"), (362.51, 369.63, "L"), (372.39, 376.84, "M"),
+    (377.25, 384.53, "H"), (384.73, 387.02, "M"), (387.27, 390.25, "H"), (393.66, 396.96, "M"), (397.11, 410.52, "H"), (410.67, 412.76, "M"),
+    (412.91, 421.30, "H"), (422.15, 424.46, "M"), (425.88, 427.29, "H"), (428.34, 429.49, "M"), (434.61, 440.31, "H"), (445.97, 452.28, "H"),
+    (452.62, 458.32, "L"), (461.47, 463.71, "M"), (464.17, 467.84, "H"),
+]
+HEART_LOUD = (
+    "00066554443334444455555544655566544554554445555544455545887553332227886664226758753222333332777666775865336788765663378778574777788686433222"
+    "27788888437748767886766542323387756586538874333377787886455685787543324984668655898575465444433366543333358764663453323333348543277468456435"
+    "33222248868863274756421000000000776677666777677657776777788686778787656766777788677777577888876776677776876655855662100568564856655555434655"
+    "65666576324557768765545533246855445777887655445875555554445574655555444555765555555555443322110000068763168554100047275877577742074636867576"
+    "42000387575642007878775320066646834156775205540532000000043000275788577576674104367663268744431230000000057743110000536003458558758858878544"
+    "57578852864685224200520046753000063836763331000657786588675410000000000555443654335665556555457567888655677679977655468887876577777755766444"
+    "44444458876876576875564554344774778645747764544444444777468777688644443777744868888766676654544443456766475544444446648888777764665644334444"
+    "86677646645756656644443444447758857658776755444445755777657544465644444444444444557545444444447676656765455444436756666875764331000000067766"
+    "77667766666665567766688868857766677777666555644586788676778688778778677547865887664543446678867876867688666868844433344786577776876347387546"
+    "55665444437789768688765446447668767554444466896764256654444543234478488877768657876553333657734544453667577646765555565444667554464344438687"
+    "44325655444458636776332000676664100300003698776410000000003674778677777767621008884764676865553000198467788683211387468773657752220635795874"
+    "52100000000000046655555444443333333444443334557875685666764333757665346656555545555554334555558848777666774786554377588654675665664334555545"
+    "88777447766745755476445555433346868766865555442687678554457666677666544354321355886887765557788754217867855666656564420000000076865732276666"
+    "53241000000000006868786541000000276526354333444487888878754767867767655455554438776886644578877778775544456686764677766655444455554464747546"
+    "45445555444455564554445587785588788777765566666545555444477865544545555543777688688754555546655555544465555666666666655444456543365676666555"
+    "44787665421000786374301585867476641138766887521103687774644456666227745514677658764477748885321000077632047778887654000078756699758776477598"
+    "65544554777687625310000000766866433888788553177468420000008786774877588578564876874226568887421000476788777742300056686754300005645077575410"
+    "00078878576435200003774307585868543100007963431000000004103130010000000000000000000000000000001122222333444444444446775588775676666776564556"
+    "54445444444444766676477755644454444444444478787776466756544444444458877755654444444457566344444446666544444444444468887544444367767656556665"
+    "44444444444455554554444455665567777788776775445665544444544558999988777656554456654444454454574544554544444444446667655454556555554444444445"
+    "77666446456554444444446687676466656644444444435546564444444444444444687554444477585686675447544544457674555664444444447864554444444444444444"
+    "78544437666564654444444445667776665556666777766666556777777666777666666676666554678977431100764546777673653320000245662000006507686686410000"
+    "45675555447651575102000504668677621111563477786545455644444478665565444444478887545444788888786856765555666687857865555555554555488878676555"
+    "55886687886546874785444476786878638875765444444456677655544444456566644444444766745665444444476577788877885444687777887444444444444544544544"
+    "55444554544444444444444466675864467544444444545664444444455545644553444678897445444578876786443336857765211000000000000000000000123333223474"
+    "76444344474776646457754355666533334444443357855776334458675454444464744665755434454443778774443334767765344444445734466787444767669434456657"
+    "54344444378648777666644444433347877776444544436667476553345554565556555665565435555566556654443546544533444433334444445434444443333457686898"
+    "74787577544587868767766358586667788886776586875764643878888564444444555667654554433554433334447778888767644333577888788764433222225654332443"
+    "46556665544666555555644786456335644374442565567655446665888887887466565556577646542223665553888868886533113879864675758654322155858768754433"
+    "47863214448777665555548877476665557767748765332344436544433654553872444333777857365676423444366688885778675435433337647757667653255444334443"
+    "33247767767543333443334342246765433663575744654332343265566686668868886543322211000000000065521000112334776654787665576577656654327765546876"
+    "66687557788664556548578875453664454455434767587663687775775554587644356554347757767887655776543332132103310000000000000078788777657673776544"
+    "77467454445656768576444443765456375864644344444579854476366544443444444444468887475577457654433335655311100002333333344432233333333332137666"
+    "66533333655465642100006557586445541000000005876686424467710000000000000004654444544566666555456666666666666666666665544444456666555546666666"
+    "66666666666666666666555555666666666666666555566666666666666666665566666666555444443334444444666666666666677777776666666665666666777766555454"
+    "45666665554566666666666666666666666666666666777777776666666656666666777665554544466666555456666666666666666666666666655555566666666666666666"
+    "66667766666666666666655666555666666666666666666666666666666565567777666555445445666666655666555555555555555555433223321000444333215655555544"
+    "44433333222222111110000000000000000000"
+)
+HEART_LENGTH = 521.8
+GOLD, WARM, SOFT = (255, 190, 0), (255, 130, 20), (255, 235, 190)
+VOICES = {"H": GOLD, "L": (255, 60, 0), "K": (0, 200, 60), "C": (255, 60, 150), "G": (150, 60, 255), "A": SOFT}
+
+def ramp(t, a, b):
+    """0 before a, 1 after b, a smooth slide between."""
+    p = min(1, max(0, (t - a) / (b - a)))
+    return p * p * (3 - 2 * p)
+
+def during(t, a, b, fade=0.5):
+    return ramp(t, a - fade, a) * (1 - ramp(t, b, b + fade))
+
+def loudness(t):
+    n = int(t * 10)
+    return int(HEART_LOUD[n]) / 9 if 0 <= n < len(HEART_LOUD) else 0
+
+def wash(pic, color, part):
+    if part > 0:
+        for y in range(HEIGHT):
+            for x in range(WIDTH):
+                glow(pic, x, y, color, part)
+
+def dim(pic, part):
+    for row in pic:
+        for x in range(WIDTH):
+            row[x] = tuple(c * part for c in row[x])
+
+def spark(pic, x, y, color, part, arms=0.35):
+    glow(pic, x, y, color, part)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        glow(pic, x + dx, y + dy, color, part * arms)
+
+def ring(pic, size, color, part, cx=7, cy=2.5):
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            glow(pic, x, y, color, part * max(0, 1 - abs(math.hypot(x - cx, (y - cy) * 1.3) - size) / 0.9))
+
+def candle(pic, t, part):
+    """The light that never goes out."""
+    flick = 0.82 + 0.1 * math.sin(t * 9.1) + 0.08 * math.sin(t * 13.7 + 1)
+    glow(pic, 7, 3, SOFT, part * flick)
+    glow(pic, 7, 4, GOLD, part)
+    glow(pic, 7, 2, WARM, part * 0.45 * flick)
+    glow(pic, 7, 5, WARM, part * 0.5)
+
+def snow(pic, t, part, count=12):
+    for n in range(count):
+        y = (t * (0.7 + n % 4 * 0.16) + n * 1.7) % (HEIGHT + 2) - 1
+        glow(pic, (n * 4 + n // 4 + round(math.sin(t * 0.5 + n))) % WIDTH, round(y), (170, 200, 255), part * (0.4 + n % 3 * 0.2))
+
+def mouse(pic, t, part, color=(200, 200, 220)):
+    """Pip. He can't hold still, and he hops when he's loud."""
+    x = 7.5 + 5.5 * math.sin(t * 1.9) + 0.8 * math.sin(t * 5.3)
+    way = 1 if math.cos(t * 1.9) > 0 else -1
+    y = HEIGHT - 1 - (1 if loudness(t) > 0.72 else 0)
+    glow(pic, round(x), y, color, part)
+    glow(pic, round(x) - way, y, color, part * 0.55)
+    glow(pic, round(x) - 2 * way, y, (255, 90, 120), part * 0.25)
+
+def speaking(pic, t, who, part=1.0):
+    """Each voice has its own light, and it moves with how loud they are."""
+    loud = loudness(t)
+    if who == "H":
+        ring(pic, 0.5 + loud * 2.2, WARM, part * loud * 0.4, 7, 3.5)
+    elif who == "L":
+        for x in range(WIDTH):
+            tall = loud * 6.5 - abs(x - 7) * 0.55 + 0.6 * math.sin(t * 11 + x * 1.7)
+            for n in range(HEIGHT):
+                glow(pic, x, HEIGHT - 1 - n, VOICES["L"] if n < 3 else WARM, part * min(1, tall - n) * 0.85)
+    elif who in ("K", "G"):
+        for n, x in enumerate((11, 12, 13) if who == "K" else (1, 2, 3)):
+            for y in range(HEIGHT):
+                glow(pic, x, HEIGHT - 1 - y, VOICES[who], part * min(1, loud * 5 - y - n % 2 * 0.7) * 0.8)
+    elif who == "C":
+        spark(pic, 11, round(1.6 - loud * 1.6), VOICES["C"], part * (0.45 + loud * 0.55))
+    elif who == "M":
+        mouse(pic, t, part)
+
+def tune_stars(pic, t, start, eighth, stop=1e9, last=999, part=1.0):
+    """Silent Night, note by note, as gold stars across the wall."""
+    for begin, length, pitch, voice in HYMNS["silent"]["notes"]:
+        if voice != 0 or begin / 2 >= last:
+            continue
+        age = t - (start + begin / 2 * eighth)
+        lasts = length / 2 * eighth
+        if 0 <= age < lasts + 1.5 and t < stop + 1.5:
+            up = (pitch - 60) / 17
+            bright = 1 if age < lasts else 0.5 * (1 - (age - lasts) / 1.5)
+            spark(pic, round(up * (WIDTH - 1)), round((1 - up) * (HEIGHT - 1)), GOLD, bright * part, 0.3 if age < lasts else 0)
+
+def art_glow(pic, rows, color, part):
+    for y, row in enumerate(rows.split()):
+        for x, dot in enumerate(row):
+            if dot != ".":
+                glow(pic, x + (WIDTH - len(row)) // 2, y, color or tuple(int(PAINT[dot][i:i + 2], 16) for i in (0, 2, 4)), part)
+
+def heart_picture(t):
+    pic = [[(0, 0, 0)] * WIDTH for _ in range(HEIGHT)]
+    scene = max((n for n, s in enumerate(HEART_SCENES) if t >= s), default=0)
+    who = next((w for a, b, w in HEART_LINES if a - 0.05 <= t <= b + 0.15), None)
+    talk, flame = 1.0, 0.75
+
+    if scene == 0:                                              # an empty church, one lamp
+        for bell in (0.3, 2.6):
+            if 0 <= t - bell < 2.5:
+                ring(pic, (t - bell) * 3.2, (60, 90, 255), 0.4 * (1 - (t - bell) / 2.5), 7, 3)
+    elif scene == 1:                                            # Luther and the lute
+        for n in range(8):                                      # "only eight songs"
+            on = ramp(t, 69.2 + n * 0.28, 69.5 + n * 0.28) * (1 - ramp(t, 77.8, 79))
+            glow(pic, n * 2 if n < 4 else n * 2 - 1 + 1, 1, GOLD, on)
+        if t > 74.9:                                            # "It was a START."
+            for y in range(HEIGHT):
+                for x in range(WIDTH):
+                    glow(pic, x, y, WARM if (x + y) % 2 else GOLD, 0.6 * during(t, 75.2 + (abs(x - 7) + y) * 0.13, 77.6, 0.3))
+    elif scene == 2:                                            # Elisabeth writes it down
+        for n in range(3):
+            pen = (t - 84 - n * 3) / 3 * 11
+            for x in range(11):
+                if x <= pen:
+                    glow(pic, 2 + x, n, SOFT, 0.9 if pen - x < 1 else 0.22 * (1 - ramp(t, 94, 95.3)))
+        if 95.4 < t < 112:                                      # "The only Son from heaven..."
+            y = 5 * ramp(t, 95.5, 103.5)
+            spark(pic, 7, round(y * 0.6), SOFT, 0.95 * (1 - ramp(t, 110, 112)), 0.3 + 0.4 * ramp(t, 102, 104))
+            wash(pic, WARM, 0.16 * during(t, 102.4, 110, 1.2))
+    elif scene == 3:                                            # Christmas at the Luthers'
+        tree = 0.32 * (1 - during(t, 123.8, 130.5, 0.6)) * (1 - during(t, 142.4, 150.9, 0.5))
+        art_glow(pic, TREE, None, tree)
+        for n in range(7):
+            glow(pic, (n * 5 + 2) % WIDTH, (n * 3) % HEIGHT, PARTS[n % 4], tree * (0.7 if int(t * 1.5 + n) % 3 == 0 else 0))
+        if 123.5 < t < 131:                                     # "From heaven above to earth I come"
+            for n in range(17):
+                age = t - (123.9 + n * 0.36)
+                x = (n * 4 + 3) % WIDTH
+                if 0 <= age < 0.8:
+                    for tail in range(3):
+                        glow(pic, x, round(age / 0.8 * 5) - tail, SOFT, (1, 0.4, 0.15)[tail])
+                elif 0.8 <= age < 3.4:
+                    glow(pic, x, HEIGHT - 1, GOLD, 1 - (age - 0.8) / 2.6)
+        if t > 143.9:                                           # "For you."
+            wash(pic, GOLD, 0.42 * during(t, 144.3, 145.2, 0.4))
+        if 147.4 < t < 153:                                     # fifteen verses, fifteen columns
+            for x in range(WIDTH):
+                for y in range(HEIGHT):
+                    glow(pic, x, y, PARTS[x % 3], 0.65 * during(t, 147.7 + x * 0.12, 150.8, 0.12))
+    elif scene == 4:                                            # winter
+        left = 1 - ramp(t, 165, 171)
+        snow(pic, t, 0.55 * left + 0.12)
+        flame = 0.75 - 0.5 * ramp(t, 163, 170) + 0.3 * ramp(t, 186, 192)
+        talk = 0.55
+        if t > 172:                                             # "a song about the morning star"
+            spark(pic, 7, 0, SOFT, ramp(t, 172.3, 174.6), 0.35 + 0.15 * math.sin(t * 2))
+        for n in range(9):                                      # thirty years of war: embers
+            glow(pic, (n * 5 + 1) % WIDTH, 5 - n % 2, (150, 20, 0), during(t, 177.5, 184, 1.5) * (0.35 + 0.3 * math.sin(t * 6 + n * 2)))
+        if t > 186:                                             # "All my heart this night rejoices"
+            for n in range(18):
+                y = HEIGHT - ((t - 186.3) * 1.1 - n * 0.42)
+                if -1 < y < HEIGHT:
+                    glow(pic, (n * 4 + 1) % WIDTH, round(y), GOLD if n % 2 else VOICES["G"], 0.8 * (1 - ramp(t, 196, 198)))
+        if 203 < t < 208:                                       # "It was sung to me... first."
+            fall = ramp(t, 203.3, 204.6) * 4
+            glow(pic, 7, round(fall), GOLD, 1)
+            wash(pic, WARM, 0.22 * during(t, 204.6, 206, 0.6))
+    elif scene == 5:                                            # Austria, 1818
+        sky(pic, t, 0.6)
+        snow(pic, t, 0.25, 8)
+        pipes = during(t, 214.6, 217.4, 0.3)                    # the organ, until a mouse gets blamed
+        for x in range(1, WIDTH, 2):
+            for y in range(1 + abs(x - 7) // 2, HEIGHT):
+                glow(pic, x, y, GOLD, 0.6 * pipes)
+        if 221.9 < t < 224.5:                                   # "There is NO EVIDENCE of a mouse!"
+            ring(pic, 2 + loudness(t) * 5, (255, 40, 40), 0.55, 7, 5)
+        tune_stars(pic, t, 234.95, 0.36, stop=237.5, last=12)
+    elif scene == 6:                                            # the window
+        flame, talk = 0.3, 0.45
+        for n in range(30):                                     # the names go, one by one, and the song brings them back
+            gone = ramp(t, 256.5 + n * 0.23, 257.3 + n * 0.23) * (1 - ramp(t, 269 + n * 0.62, 270.5 + n * 0.62))
+            x, y = (n * 7 + 2) % WIDTH, (n * 5 + n // 6) % HEIGHT
+            glow(pic, x, y, (150, 170, 255) if t < 268 else (255, 200, 110), 0.42 * (1 - gone) * (0.8 + 0.2 * math.sin(t * 1.3 + n)))
+        tune_stars(pic, t, 268.35, 0.6, last=12)
+        if t > 291.6:                                           # "He held on to her."
+            dim(pic, 1 - 0.65 * ramp(t, 291.7, 293.5))
+            spark(pic, 7, 2, SOFT, ramp(t, 291.8, 293), 0.2)
+            ring(pic, 6 - 4.2 * ramp(t, 293.8, 295.4), GOLD, 0.95 * ramp(t, 293.7, 294.3), 7, 2)
+    elif scene == 7:                                            # the shepherds
+        flame, talk = 0.35, 0.8
+        sky(pic, t, 0.45)
+        for n, x in enumerate((2, 3, 11)):                      # sheep
+            glow(pic, x + round(0.5 * math.sin(t * 0.4 + n * 2)), HEIGHT - 1, (200, 200, 200), 0.35)
+        for x in range(WIDTH):                                  # good tidings, to ALL people, unto YOU
+            for y in range(HEIGHT):
+                reach = ramp(t, 320.8 + y * 0.35 + abs(x - 7) * 0.42, 322.2 + y * 0.35 + abs(x - 7) * 0.42)
+                glow(pic, x, y, SOFT if y < 2 else GOLD, reach * (0.45 + 0.5 * ramp(t, 327.7, 328.2)) * (1 - 0.8 * ramp(t, 329.2, 331.5)))
+                glow(pic, x, y, GOLD, 0.85 * ramp(t, 345.6 + ((x * 7 + y * 4) % 23) * 0.05, 346 + ((x * 7 + y * 4) % 23) * 0.05))   # "Every seat."
+        if t > 338.3:                                           # "Unto him, too."
+            mouse(pic, t, during(t, 338.6, 341.5, 0.6), GOLD)
+    elif scene == 8:                                            # the gift
+        flame = 0.5
+        art_glow(pic, PICTURES[3], None, 0.5 * during(t, 361.5, 364.5, 0.6))
+        spark(pic, 7, 2, SOFT, ramp(t, 364.8, 366), 0.5)        # "He is already given."
+        art_glow(pic, PICTURES[0], (255, 20, 30), 0.75 * ramp(t, 367.8, 369.2))
+        spark(pic, 7, 2, GOLD, ramp(t, 367.8, 369.2), 0.6)      # "...and you have Him."
+        talk = 1 - 0.8 * ramp(t, 364.5, 365.5)
+    elif scene == 9:                                            # the same songs, every year
+        for n in range(5):                                      # etched a little deeper each time
+            age = t - (378.5 + n * 1.25)
+            if age > 0:
+                ring(pic, min(1.5 + n * 1.4, age * 4), GOLD, 0.5 * (1 - ramp(t, 387, 388.6)))
+        spark(pic, 7, 4, SOFT, ramp(t, 388.9, 389.9), 0.6)      # "Same new baby."
+    elif scene == 10:                                           # his mother's piano
+        flame, talk = 0.45, 0.4
+        for x in range(WIDTH):
+            glow(pic, x, HEIGHT - 1, (120, 120, 130), 0.18 if x % 7 not in (2, 6) else 0.05)
+        for again in range(2):
+            tune_stars(pic, t, 391.06 + again * 49 * 0.68, 0.68, stop=426.7, last=27, part=0.85)
+        meet = ramp(t, 424.8, 427.2)                            # "He is telling her now."
+        near = during(t, 422.2, 429.2, 0.8)
+        spark(pic, round(1 + 5 * meet), 2, (90, 140, 255), near, 0.2)
+        spark(pic, round(13 - 5 * meet), 2, (255, 110, 170), near, 0.2)
+        if t > 429.6:                                           # her granddaughter at the piano, for real
+            loud = loudness(t)
+            for n in range(26):
+                beat = math.sin(t * (1.1 + n % 5 * 0.21) + n * 2.4)
+                glow(pic, (n * 11 + 4) % WIDTH, (n * 7 + n // 5) % HEIGHT, (GOLD, (255, 110, 170), SOFT)[n % 3], during(t, 430.2, 443.5, 1.2) * max(0, beat) * (0.25 + loud))
+    elif scene == 11:                                           # Christmas Day
+        flame, talk = 0.5 * (1 - ramp(t, 452, 453)), 0.4 * (1 - ramp(t, 452, 452.6))
+        spark(pic, 7, 2, SOFT, ramp(t, 452.5, 453.4), 0.2 + 0.7 * ramp(t, 455.2, 456.8))      # "Christ is born."
+        for y in range(HEIGHT):                                 # "...for YOU."
+            for x in range(WIDTH):
+                far = math.hypot(x - 7, (y - 2) * 1.3) * 0.13
+                glow(pic, x, y, GOLD, 0.95 * ramp(t, 457 + far, 457.5 + far) * (1 - 0.75 * ramp(t, 459.3, 461)))
+    elif scene == 12:                                           # the door opens
+        for n in range(14):                                     # people coming in from both sides
+            come = ramp(t, 460.6 + n * 0.3, 463.6 + n * 0.3)
+            x = (come * (n % 7)) if n % 2 else WIDTH - 1 - come * (n % 7)
+            glow(pic, round(x), 1 + (n * 3) % 5, (GOLD, (255, 0, 0), (0, 255, 0), (0, 90, 255), VOICES["C"])[n % 5], 0.75 * come)
+        wash(pic, WARM, 0.2 * ramp(t, 465.9, 467))
+    else:                                                       # everyone sings Silent Night
+        out = 1 - ramp(t, 518, 521.3)
+        sky(pic, t, 0.9 * out)
+        flame = 0.35 * (1 - ramp(t, 508, 512))
+        tune_stars(pic, t, 469.344, 0.66)
+        for x in range(WIDTH):                                  # the whole wall warms up a little with every line
+            glow(pic, x, HEIGHT - 1, WARM, 0.4 * ramp(t, 470 + abs(x - 7) * 3.5, 474 + abs(x - 7) * 3.5) * out)
+        if t > 516:
+            for y, row in enumerate(star_picture()):
+                for x, color in enumerate(row):
+                    if color != OFF:
+                        glow(pic, x, y, GOLD, ramp(t, 516.6, 517.8) * out)
+
+    if who:
+        speaking(pic, t, who, talk)
+    candle(pic, t, flame)
+    return [["%02X%02X%02X" % tuple(int(min(255, c)) for c in spot) for spot in row] for row in pic]
+
+HEART_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>By Heart, with lights</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b0705;color:#fdf3e0;font:18px/1.45 system-ui,"Segoe UI",sans-serif;padding:max(10px,env(safe-area-inset-top)) 12px 30px}main{max-width:560px;margin:0 auto}video{width:100%;max-height:72vh;background:#000;border-radius:12px;display:block}h1{font-size:27px;margin:14px 0 4px}p{margin:8px 0;color:#e3d3b8}#msg{color:#ffb39a;min-height:1.4em}
+#fix{display:flex;gap:10px;align-items:center;margin:10px 0}button{flex:1;font:600 17px system-ui,"Segoe UI",sans-serif;color:#fff;background:#33261a;border:1px solid #7a5b39;border-radius:12px;min-height:54px}#fix span{min-width:92px;text-align:center}</style></head><body><main>
+<video id="a" controls playsinline preload="metadata" poster="https://home-hub-web-hoegh-home.vercel.app/by-heart/poster.jpg" src="https://home-hub-web-hoegh-home.vercel.app/by-heart/by-heart.mp4"></video><p id="msg"></p><h1>By Heart, with lights</h1><p>Turn the room lights down, then press play. The wall follows the story.</p>
+<div id="fix"><button id="early">Lights sooner</button><span id="off"></span><button id="late">Lights later</button></div><p>On the TV, use <b>Screen Mirroring</b> in Control Center. If the lights run ahead of the TV, tap <b>Lights later</b>.</p></main>
+<script>const $=i=>document.getElementById(i),a=$("a");let off=0,bad=0;try{off=+localStorage.getItem("hymnoff")||0}catch(e){}
+function shown(){$("off").textContent=off?(off>0?"+":"−")+Math.abs(off).toFixed(1)+" sec":"No change"}shown();
+async function tell(){try{const c=new AbortController(),k=setTimeout(()=>c.abort(),3000);await fetch("/say",{method:"POST",body:JSON.stringify({do:"hymn",song:"byheart",at:a.currentTime-off,go:!a.paused&&!a.ended&&a.readyState>2}),signal:c.signal});clearTimeout(k);bad=0}catch(e){bad++}$("msg").textContent=bad>2?"Can't reach the wall. Is this phone on the same WiFi as the Pi?":""}
+for(const e of["playing","pause","seeked","ended","waiting"])a.addEventListener(e,tell);setInterval(()=>{if(!a.paused)tell()},1000);
+function save(){shown();try{localStorage.setItem("hymnoff",off)}catch(e){}tell()}$("early").onclick=()=>{off=Math.max(-3,Math.round((off-.1)*10)/10);save()};$("late").onclick=()=>{off=Math.min(3,Math.round((off+.1)*10)/10);save()};
+</script></body></html>"""
+
+# ---------- PING PONG SCOREBOARD ----------
+# Start here: https://home-hub-web-hoegh-home.vercel.app/hub/wall/pingpong/
+# Two digits, a gap, two digits: exactly 15 lights wide. The bottom row shows who serves and games won.
+PP_FILE = os.path.expanduser("~/.pingpong")
+PP_NEW = {"score": [0, 0], "games": [0, 0], "names": ["BLUE", "ORANGE"], "first": 0, "to": 11, "best": 3, "won": None, "match": None, "v": 0}
+PP = {"now": dict(PP_NEW), "past": [], "seen": [], "touched": 0.0}
+
+def pp_load():
+    try:
+        saved = json.load(open(PP_FILE))
+        if set(PP_NEW) <= set(saved):
+            PP["now"] = saved
+    except (OSError, ValueError, TypeError):
+        pass
+
+def pp_serving(s):
+    """0 = left, 1 = right. Two serves each in a game to 11, five each to 21, then one each at the end."""
+    total, turns = sum(s["score"]), 2 if s["to"] == 11 else 5
+    if min(s["score"]) >= s["to"] - 1:
+        return (s["first"] + total) % 2
+    return (s["first"] + total // turns) % 2
+
+def pp_says(msg):
+    """One tap from a phone. Every phone gets the same board back."""
+    with LOCK:
+        what, s = msg.get("what"), PP["now"]
+        tap = str(msg.get("tap", ""))[:40]
+        if what and tap and tap not in PP["seen"]:                      # the same tap sent twice only counts once
+            PP["seen"] = (PP["seen"] + [tap])[-60:]
+            PP["touched"] = time.time()
+            new, side = json.loads(json.dumps(s)), msg.get("side")
+            side = side if side in (0, 1) else None
+            if what == "undo":
+                if PP["past"]:
+                    v = s["v"]
+                    new = PP["past"].pop()
+                    new["v"] = v
+                else:
+                    new = None
+            elif what == "point" and side is not None and s["won"] is None:
+                new["score"][side] += 1
+                mine, other = new["score"][side], new["score"][1 - side]
+                if mine >= s["to"] and mine - other >= 2:
+                    new["won"] = side
+                    new["games"][side] += 1
+                    if new["games"][side] > s["best"] // 2:
+                        new["match"] = side
+            elif what == "next" and s["won"] is not None:
+                if s["match"] is not None:
+                    new["games"] = [0, 0]
+                new.update(score=[0, 0], won=None, match=None, first=1 - s["first"])
+            elif what == "reset":
+                new.update(score=[0, 0], games=[0, 0], won=None, match=None)
+            elif what == "serve" and sum(s["score"]) == 0:
+                new["first"] = 1 - s["first"]
+            elif what == "swap":
+                for k in ("score", "games", "names"):
+                    new[k] = new[k][::-1]
+                new["first"] = 1 - s["first"]
+                for k in ("won", "match"):
+                    new[k] = None if s[k] is None else 1 - s[k]
+            elif what == "setup":
+                if msg.get("to") in (11, 21) and sum(s["score"]) == 0:
+                    new["to"] = msg["to"]
+                if msg.get("best") in (1, 3, 5) and sum(s["score"]) + sum(s["games"]) == 0:
+                    new["best"] = msg["best"]
+                for n, name in enumerate((msg.get("names") or [])[:2]):
+                    name = "".join(c for c in str(name).upper() if c in FONT and c not in ",.!").strip()[:10]
+                    new["names"][n] = name or PP_NEW["names"][n]
+            else:
+                new = None
+            if new is not None and new != s:
+                if what != "undo":
+                    PP["past"] = (PP["past"] + [s])[-80:]
+                new["v"] = s["v"] + 1
+                PP["now"] = new
+                try:
+                    with open(PP_FILE, "w") as f:
+                        json.dump(new, f)
+                except OSError:
+                    pass
+            if WANT["act"] != "pingpong":
+                choose("pingpong")
+        return dict(PP["now"], serving=pp_serving(PP["now"]), undo=bool(PP["past"]), on=WANT["act"] == "pingpong")
+
+def pp_picture(s, t):
+    pic, colors = blank(), (SIDES["L"], SIDES["R"])
+    for side, left in ((0, 0), (1, 8)):
+        text = str(min(99, s["score"][side]))
+        x = left + (7 - (4 * len(text) - 1)) // 2 + (0 if len(text) == 2 or side == 0 else 0)
+        for n, c in enumerate(text):
+            draw(pic, c, x + 4 * n, colors[side])
+    pic[1][7] = pic[3][7] = "303030"
+    if s["won"] is None:                                    # three lights under whoever serves
+        mid = 3 if pp_serving(s) == 0 else 11
+        for x in (mid - 1, mid, mid + 1):
+            pic[5][x] = WHITE
+    for n in range(min(3, s["games"][0])):                  # gold lights = games won, from the outside in
+        pic[5][n] = YELLOW
+    for n in range(min(3, s["games"][1])):
+        pic[5][WIDTH - 1 - n] = YELLOW
+    return pic
+
+def act_pingpong():
+    pp_load()
+    shown, party = None, None
+    PP["touched"] = time.time()
+    while True:
+        s = PP["now"]
+        if s["won"] is not None and party != s["v"]:        # a new winner: color sweep, then the name
+            party, side = s["v"], s["won"]
+            pic = blank()
+            for x in (range(WIDTH) if side == 0 else range(WIDTH - 1, -1, -1)):
+                for y in range(HEIGHT):
+                    pic[y][x] = (SIDES["L"], SIDES["R"])[side]
+                yield pic, 0.03
+            for frame in scroll_frames(s["names"][side] + (" WINS THE MATCH!" if s["match"] is not None else " WINS!")):
+                yield frame
+                if PP["now"]["v"] != s["v"]:
+                    break
+            continue
+        if time.time() - PP["touched"] > 3600:
+            choose("names")
+        yield pp_picture(s, time.time()), 0.1
+
+ACTS["pingpong"] = act_pingpong
+
+PP_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Ping pong</title>
+<style>*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:#0b0f1a;color:#fff;font:18px/1.3 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 max(10px,env(safe-area-inset-bottom))}
+#board{flex:1;display:flex;gap:6px;padding:6px;min-height:0}.side{flex:1;border:0;border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 22px system-ui,"Segoe UI",sans-serif;touch-action:manipulation;min-width:0;padding:6px}#s0{background:#1d5fc4}#s1{background:#d4560c}.side:active{filter:brightness(1.25)}.n{font-size:120px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.name{max-width:100%;overflow:hidden;text-overflow:ellipsis}.srv{min-height:1.4em;font-size:18px;color:#fff}.g{min-height:1.3em;color:#ffe08a;font-size:20px}
+#msg{text-align:center;min-height:1.6em;padding:2px 10px;color:#ffd76a;font-weight:600}.row{display:flex;gap:8px;padding:4px 8px}.row button,#set button{flex:1;min-height:56px;border-radius:12px;border:1px solid #46506a;background:#1a2236;color:#fff;font:600 17px system-ui,"Segoe UI",sans-serif}.row button:disabled{opacity:.35}#next{background:#1f9d49!important;border-color:#1f9d49!important}
+#set{position:fixed;inset:0;background:#0b0f1a;padding:max(18px,env(safe-area-inset-top)) 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}#set[hidden],[hidden]{display:none!important}input{width:100%;font-size:22px;padding:12px;border-radius:12px;border:2px solid #46506a;background:#141b2e;color:#fff;-webkit-user-select:text;user-select:text}.pick{display:flex;gap:8px}#set .pick .on{background:#ffc000;color:#221800;border-color:#ffc000}h1{margin:0;font-size:28px}label{color:#cdd4e4}@media(orientation:landscape) and (max-height:520px){.n{font-size:21vh}.side{gap:0;font-size:18px}.srv,.g{font-size:15px;min-height:0;line-height:1.2}.row{padding:3px 8px}.row button{min-height:42px}#msg{min-height:1.3em;font-size:16px}}</style></head><body>
+<div id="board"><button class="side" id="s0"><span class="name"></span><span class="n">0</span><span class="srv"></span><span class="g"></span></button><button class="side" id="s1"><span class="name"></span><span class="n">0</span><span class="srv"></span><span class="g"></span></button></div>
+<div id="msg">Tap a side to give it a point.</div><div class="row"><button id="undo">Undo</button><button id="serve">Switch server</button><button id="next" hidden>Next game</button><button id="swap">Swap sides</button></div><div class="row"><button id="talk">Voice: off</button><button id="open">Set up</button></div>
+<div id="set" hidden><h1>Set up</h1><label>Left (blue)<input id="a" maxlength="10" autocomplete="off"></label><label>Right (orange)<input id="b" maxlength="10" autocomplete="off"></label><label>Game to</label><div class="pick" id="to"><button data-v="11">11</button><button data-v="21">21</button></div><label>Match</label><div class="pick" id="best"><button data-v="1">1 game</button><button data-v="3">Best of 3</button><button data-v="5">Best of 5</button></div><p id="note" style="margin:0;color:#aab2c5">Win by 2. Change these before the first point.</p><button id="reset">Start a new match</button><button id="done" style="background:#1f9d49">Done</button></div>
+<script>const $=i=>document.getElementById(i);let S=null,voice=false,bad=0,busy=Promise.resolve(),old=null;
+function send(m){busy=busy.then(()=>go(m));return busy}
+async function go(m){const b=JSON.stringify(Object.assign({do:"pp",tap:m.what?Math.random().toString(36).slice(2)+Date.now():""},m));for(let n=0;n<(m.what?4:1);n++){try{const c=new AbortController(),k=setTimeout(()=>c.abort(),2500),r=await fetch("/say",{method:"POST",body:b,signal:c.signal});S=await r.json();clearTimeout(k);bad=0;draw();return}catch(e){bad++;await new Promise(d=>setTimeout(d,300))}}if(bad>2)$("msg").textContent="Can't reach the wall. Is this phone on the same WiFi as the Pi?"}
+const nice=n=>n.charAt(0)+n.slice(1).toLowerCase();
+function draw(){for(const i of[0,1]){const e=$("s"+i);e.querySelector(".name").textContent=nice(S.names[i]);e.querySelector(".n").textContent=S.score[i];e.querySelector(".srv").textContent=S.won===null&&S.serving===i?"Serving":"";e.querySelector(".g").textContent=S.games[i]?"Games: "+S.games[i]:""}
+const z=S.score[0]+S.score[1]===0;$("serve").hidden=!z||S.won!==null;$("next").hidden=S.won===null;$("next").textContent=S.match===null?"Next game":"New match";$("undo").disabled=!S.undo;
+let m="Tap a side to give it a point.";const [p,q]=S.score,hi=Math.max(p,q),lo=Math.min(p,q);if(S.won!==null)m=nice(S.names[S.won])+(S.match!==null?" wins the match!":" wins the game!");else if(p===q&&p>=S.to-1)m="Deuce! Win by 2.";else if(hi>=S.to-1&&hi>lo){const g=p>q?0:1;m=(S.games[g]+1>S.best/2?"Match point: ":"Game point: ")+nice(S.names[g])}$("msg").textContent=m;
+document.querySelectorAll("#to button").forEach(b=>{b.classList.toggle("on",+b.dataset.v===S.to);b.disabled=!z});document.querySelectorAll("#best button").forEach(b=>{b.classList.toggle("on",+b.dataset.v===S.best);b.disabled=!z||S.games[0]+S.games[1]>0});
+if(old!==null&&old!==S.v&&voice&&!z||voice&&old!==null&&old!==S.v&&S.won!==null)say(S.won!==null?m:S.score[S.serving]+", "+S.score[1-S.serving]+". "+(m.startsWith("Tap")?nice(S.names[S.serving])+" to serve.":m));old=S.v}
+function say(t){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}
+for(const i of[0,1])$("s"+i).onclick=()=>{if(navigator.vibrate)navigator.vibrate(20);send({what:"point",side:i})};for(const w of["undo","serve","next","swap"])$(w).onclick=()=>send({what:w});
+$("talk").onclick=()=>{voice=!voice;$("talk").textContent="Voice: "+(voice?"on":"off");if(voice)say("I'll call the score.")};$("open").onclick=()=>{$("a").value=S?nice(S.names[0]):"";$("b").value=S?nice(S.names[1]):"";$("set").hidden=false};
+$("done").onclick=()=>{send({what:"setup",names:[$("a").value,$("b").value]});$("set").hidden=true};$("reset").onclick=()=>{send({what:"setup",names:[$("a").value,$("b").value]});send({what:"reset"});$("set").hidden=true};
+document.querySelectorAll("#to button").forEach(b=>b.onclick=()=>send({what:"setup",to:+b.dataset.v,names:[$("a").value,$("b").value]}));document.querySelectorAll("#best button").forEach(b=>b.onclick=()=>send({what:"setup",best:+b.dataset.v,names:[$("a").value,$("b").value]}));
+send({});setInterval(()=>send({}),900);</script></body></html>"""
+
+pp_load()
 
 def about_lights():
     """What can this light controller do? Goes to Claude with the Pi's address."""
