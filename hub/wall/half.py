@@ -227,7 +227,8 @@ import threading
 DATABASE = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?deck=eq.lightshow&select=id,note&order=id.desc&limit=12"
 KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg"
 TOO_OLD = 6 * 3600                      # after 6 quiet hours, forget the phone and just play the names
-WANT = {"act": "names", "key": 0}       # what the phone asked for last
+WANT = {"act": "names", "key": 0}       # what to play; the key goes up every time someone asks for something
+LAST_PRESS = 0                          # the newest button press we have already obeyed
 DRAWINGS = []                           # family drawings, newest first
 playing = 0
 
@@ -235,6 +236,9 @@ PAINT = {".": OFF, "R": RED, "G": GREEN, "Y": YELLOW, "B": BLUE, "W": WHITE, "O"
 
 class NextAct(Exception):
     """The phone asked for something new."""
+
+def choose(act):
+    WANT.update(act=act, key=WANT["key"] + 1)
 
 def wait(seconds):
     end = time.time() + seconds
@@ -248,7 +252,7 @@ def wait(seconds):
 
 def read_phone():
     """Look once for what the phone wants and for new drawings."""
-    global DRAWINGS
+    global DRAWINGS, LAST_PRESS
     ask = urllib.request.Request(DATABASE, headers={"apikey": KEY, "Authorization": "Bearer " + KEY})
     fresh, now = [], time.time()
     for row in json.load(urllib.request.urlopen(ask, timeout=5)):
@@ -257,7 +261,9 @@ def read_phone():
             if now - note["t"] / 1000 > TOO_OLD:
                 continue
             if row["id"] == "ls|remote":
-                WANT.update(act=note["act"], key=note["t"])
+                if note["t"] != LAST_PRESS:
+                    LAST_PRESS = note["t"]
+                    choose(note["act"])
             elif len(note["pic"]) == WIDTH * HEIGHT and set(note["pic"]) <= set(PAINT):
                 fresh.append((row["id"], note["pic"]))
         except (KeyError, TypeError, ValueError):
@@ -441,7 +447,7 @@ def play(act, limit=None):
     print("Act:", act)
     start = time.time()
     for pic, seconds in ACTS.get(act, act_names)():
-        show(pic)
+        (show_fast if act == "game" else show)(pic)
         wait(seconds)
         if limit and time.time() - start > limit:
             return
@@ -460,6 +466,368 @@ def run():
         except NextAct:
             pass
 
+# ---------- LIGHT BALL: two phones, one wall ----------
+# The Pi hands the controller page straight to the phones (same WiFi), so there is no internet lag.
+# Players start here: https://home-hub-web-hoegh-home.vercel.app/hub/wall/play/
+import socket as net
+import struct
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 8090
+PADDLE = 2                              # lights tall
+WIN = 5                                 # points to win a battle
+LIVES = 3                               # misses allowed when teaming up
+FIRST_SPEED, TOP_SPEED = 6.0, 15.0      # lights per second
+SIDES = {"L": BLUE, "R": "FF5000"}      # left is blue, right is orange (seen from the front)
+SIDE_NAMES = {"L": "blue", "R": "orange"}
+BEST_FILE = os.path.expanduser("~/.light_ball_best")
+
+LOCK = threading.RLock()
+PLAYERS = {"L": None, "R": None}
+GAME = {"phase": "lobby", "mode": "", "score": {"L": 0, "R": 0}, "rally": 0, "lives": LIVES, "say": "", "start": None}
+
+def best_rally(new=None):
+    try:
+        best = int(open(BEST_FILE).read())
+    except (OSError, ValueError):
+        best = 0
+    if new is not None and new > best:
+        try:
+            with open(BEST_FILE, "w") as f:
+                f.write(str(new))
+        except OSError:
+            pass
+    return best
+
+def drop_quiet_players():
+    """A phone that has been silent for 15 seconds gives up its seat."""
+    with LOCK:
+        for side, p in PLAYERS.items():
+            if p and time.time() - p["seen"] > 15:
+                PLAYERS[side] = None
+
+def phone_says(msg):
+    """One message from a phone. The answer tells the phone what to show."""
+    who = str(msg.get("id", ""))[:40]
+    with LOCK:
+        drop_quiet_players()
+        side = next((s for s, p in PLAYERS.items() if p and p["id"] == who), None)
+        do = msg.get("do")
+        if do == "join" and not side and who:
+            side = next((s for s in "LR" if not PLAYERS[s]), None)
+            if side:
+                name = "".join(c for c in str(msg.get("name", "")).upper() if c in FONT and c not in ",.!").strip()[:10]
+                PLAYERS[side] = {"id": who, "name": name or SIDE_NAMES[side].upper(), "y": 0.5, "smash": 0, "seen": time.time()}
+                if WANT["act"] != "game":
+                    choose("game")
+        if side:
+            me = PLAYERS[side]
+            me["seen"] = time.time()
+            if isinstance(msg.get("y"), (int, float)):
+                me["y"] = min(1.0, max(0.0, float(msg["y"])))
+            if msg.get("smash"):
+                me["smash"] = time.time()
+            if do == "leave":
+                PLAYERS[side] = None
+                side = None
+            elif do in ("battle", "team", "practice") and GAME["phase"] == "lobby":
+                if do == "practice" or all(PLAYERS.values()):
+                    GAME["start"] = do
+        return {"side": side, "color": SIDE_NAMES.get(side), "phase": GAME["phase"], "mode": GAME["mode"], "score": GAME["score"], "rally": GAME["rally"],
+                "lives": GAME["lives"], "say": GAME["say"], "best": best_rally(), "names": {s: p["name"] if p else None for s, p in PLAYERS.items()}}
+
+class Ball:
+    """The ball and both paddles. Positions are in lights; x = 0 is the left edge from the front."""
+    def __init__(self, toward):
+        self.x, self.y = (WIDTH - 1) / 2, random.uniform(1, HEIGHT - 2)
+        self.way, self.vy, self.speed, self.hot, self.hits = toward, random.choice((-1, 1)) * random.uniform(0.8, 2), FIRST_SPEED, False, 0
+
+    def step(self, dt, tops, smashed):
+        """Move. Answers 'hit' after a save, 'L' or 'R' when that side missed, or None."""
+        self.x += self.way * self.speed * (1.6 if self.hot else 1) * dt
+        self.y += self.vy * dt
+        if self.y < 0:
+            self.y, self.vy = -self.y, abs(self.vy)
+        elif self.y > HEIGHT - 1:
+            self.y, self.vy = 2 * (HEIGHT - 1) - self.y, -abs(self.vy)
+        self.y = min(HEIGHT - 1, max(0, self.y))
+        side = "L" if self.way < 0 else "R"
+        depth = self.x if side == "L" else WIDTH - 1 - self.x        # how far the ball is from that player's edge
+        if depth <= 1:
+            off = self.y - (tops[side] + (PADDLE - 1) / 2)
+            if abs(off) <= PADDLE / 2 + 0.35:
+                self.way, self.hits = -self.way, self.hits + 1
+                self.x = 1 if side == "L" else WIDTH - 2
+                self.speed = min(TOP_SPEED, self.speed * 1.07)
+                self.vy = max(-7, min(7, off * 4 + random.uniform(-0.8, 0.8)))
+                self.hot = smashed[side]
+                return "hit"
+            if depth <= -0.5:
+                return side
+        return None
+
+class Robot:
+    """The practice partner. It is late and a little sloppy on purpose."""
+    def __init__(self):
+        self.top, self.aim = (HEIGHT - PADDLE) / 2, 0
+    def step(self, dt, ball, side):
+        coming = (side == "L") == (ball.way < 0)
+        if random.random() < dt * 1.5:
+            self.aim = random.uniform(-2.2, 2.2)
+        goal = (ball.y - 0.5 + self.aim if coming else (HEIGHT - PADDLE) / 2)
+        self.top += max(-3.6 * dt, min(3.6 * dt, goal - self.top))
+        self.top = max(0, min(HEIGHT - PADDLE, self.top))
+        return self.top
+
+def fade(color, part):
+    return "".join("%02X" % int(int(color[i:i + 2], 16) * part) for i in (0, 2, 4))
+
+def court(tops, ball=None, trail=()):
+    pic = blank()
+    for y in range(0, HEIGHT, 2):
+        pic[y][WIDTH // 2] = "101010"
+    for n, (x, y) in enumerate(trail):
+        if 0 <= x < WIDTH:
+            pic[y][x] = fade(YELLOW if ball and ball.hot else WHITE, 0.05 + 0.08 * n)
+    if ball:
+        x, y = round(ball.x), round(ball.y)
+        if 0 <= x < WIDTH:
+            pic[y][x] = YELLOW if ball.hot else WHITE
+    for side, x in (("L", 0), ("R", WIDTH - 1)):
+        if side in tops:
+            for n in range(PADDLE):
+                pic[max(0, min(HEIGHT - PADDLE, round(tops[side]))) + n][x] = SIDES[side]
+    return pic
+
+def paddle_top(side):
+    p = PLAYERS[side]
+    return p["y"] * (HEIGHT - PADDLE) if p else (HEIGHT - PADDLE) / 2
+
+def score_picture():
+    pic = blank()
+    if GAME["mode"] == "team":
+        text = str(GAME["rally"])
+        left = (WIDTH - 4 * len(text) + 1) // 2
+        for n, c in enumerate(text):
+            draw(pic, c, left + 4 * n, YELLOW)
+        for n in range(GAME["lives"]):
+            pic[HEIGHT - 1][WIDTH // 2 - 2 + n * 2] = RED
+    else:
+        draw(pic, str(GAME["score"]["L"]), 2, SIDES["L"])
+        draw(pic, str(GAME["score"]["R"]), WIDTH - 5, SIDES["R"])
+        pic[2][WIDTH // 2] = WHITE
+    return pic
+
+def one_ball(toward, robot):
+    """Play one ball. Pictures come out; the side that missed comes back at the end."""
+    ball, trail, last = Ball(toward), [], time.time()
+    tops = {s: paddle_top(s) for s in "LR"}
+    for n in range(6):                                      # blink so everybody sees where it starts
+        tops = {s: paddle_top(s) for s in "LR"}
+        yield court(tops, ball if n % 2 == 0 else None), 0.15
+    last = time.time()
+    while True:
+        now = time.time()
+        dt, last = min(now - last, 0.12), now
+        with LOCK:
+            tops = {s: robot[1].step(dt, ball, s) if robot and robot[0] == s else paddle_top(s) for s in "LR"}
+            smashed = {s: bool(PLAYERS[s] and now - PLAYERS[s]["smash"] < 0.35) for s in "LR"}
+        result = ball.step(dt, tops, smashed)
+        if result == "hit":
+            GAME["rally"] += 1
+        spot = (round(ball.x), round(ball.y))
+        if not trail or trail[-1] != spot:
+            trail = (trail + [spot])[-4:]
+        yield court(tops, ball, trail[:-1]), 0.04
+        if result in ("L", "R"):
+            return result
+
+def seats_ok(robot):
+    drop_quiet_players()
+    return all(PLAYERS[s] or (robot and robot[0] == s) for s in "LR")
+
+def match(mode):
+    human = next((s for s in "LR" if PLAYERS[s]), "L")
+    robot = ("R" if human == "L" else "L", Robot()) if mode == "practice" else None
+    GAME.update(phase="play", mode=mode, score={"L": 0, "R": 0}, rally=0, lives=LIVES, say="")
+    for n in "321":
+        pic = blank()
+        draw(pic, n, 6, YELLOW)
+        yield pic, 0.7
+    toward = random.choice((-1, 1))
+    while True:
+        missed = yield from one_ball(toward, robot)
+        if not seats_ok(robot):
+            GAME["say"] = "A phone left the game."
+            return
+        toward = -1 if missed == "L" else 1                 # the next ball goes to whoever just missed
+        if mode == "team":
+            GAME["lives"] -= 1
+            yield score_picture(), 1.6
+            if GAME["lives"] <= 0:
+                best = best_rally()
+                best_rally(GAME["rally"])
+                saves = f"{GAME['rally']} SAVE" + ("" if GAME["rally"] == 1 else "S")
+                GAME["say"] = saves.lower() + " together!" + (" New record!" if GAME["rally"] > best else f" Record: {best}")
+                yield from scroll_frames(saves + "!" + (" NEW RECORD!" if GAME["rally"] > best else ""))
+                return
+        else:
+            winner = "R" if missed == "L" else "L"
+            GAME["score"][winner] += 1
+            yield score_picture(), 1.6
+            if GAME["score"][winner] >= WIN:
+                name = PLAYERS[winner]["name"] if PLAYERS[winner] else "ROBOT"
+                GAME["say"] = name.title() + " wins!"
+                order = range(WIDTH) if winner == "L" else range(WIDTH - 1, -1, -1)
+                pic = blank()
+                for x in order:                             # the winner's color sweeps across
+                    for y in range(HEIGHT):
+                        pic[y][x] = SIDES[winner]
+                    yield pic, 0.04
+                yield from scroll_frames(name + " WINS!")
+                return
+
+def act_game():
+    """Waits for phones, plays, and goes back to the names after 2 quiet minutes."""
+    quiet = time.time()
+    GAME.update(phase="lobby", start=None, say="")
+    try:
+        while True:
+            GAME.update(phase="lobby", start=None)
+            t = 0
+            while not GAME["start"]:
+                drop_quiet_players()
+                if any(PLAYERS.values()):
+                    quiet = time.time()
+                elif time.time() - quiet > 120:
+                    choose("names")
+                pic = court({s: paddle_top(s) for s in "LR" if PLAYERS[s]})
+                x = abs((t // 2) % (2 * (WIDTH - 5)) - (WIDTH - 5)) + 2         # a ball drifts back and forth while we wait
+                pic[abs((t // 3) % 10 - 5)][x] = "505050"
+                t += 1
+                yield pic, 0.05
+            mode, GAME["start"] = GAME["start"], None
+            yield from match(mode)
+    finally:
+        GAME.update(phase="lobby", start=None)
+
+# ---------- a faster way to send pictures: DDP, a light language WLED understands ----------
+FAST = {"works": None, "tries": 0, "socket": net.socket(net.AF_INET, net.SOCK_DGRAM), "n": 0}
+
+def ddp_packet(pic, count):
+    lights = bytearray(94 * 3)
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            at = light_number(x, y) * 3
+            lights[at:at + 3] = bytes.fromhex(pic[y][x])
+    return struct.pack("!BBBBIH", 0x41, count % 15 + 1, 0x0B, 1, 0, len(lights)) + bytes(lights)
+
+def show_fast(pic):
+    """Use the fast language if the lights say they hear it. Otherwise use the regular one."""
+    if FAST["works"] is False:
+        return show(pic)
+    try:
+        FAST["n"] += 1
+        FAST["socket"].sendto(ddp_packet(pic, FAST["n"]), (LIGHTS.split("//")[1].split(":")[0], DDP_PORT))
+        if FAST["works"] is None and FAST["n"] % 12 == 0:
+            info = json.load(urllib.request.urlopen(LIGHTS + "/json/info", timeout=2))
+            FAST["tries"] += 1
+            if info.get("live"):
+                FAST["works"] = True
+                print("Fast pictures: yes")
+            elif FAST["tries"] >= 3:
+                FAST["works"] = False
+                print("Fast pictures: no. Using the regular way.")
+    except Exception:
+        FAST["tries"] += 1
+        if FAST["tries"] >= 3:
+            FAST["works"] = False
+
+DDP_PORT = 4048
+
+PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>Light Ball</title>
+<style>*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#0b0f1a;color:#fff;font:20px/1.35 system-ui,"Segoe UI",sans-serif;--me:#2f7de0}section{height:100%;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto}section[hidden]{display:none}
+h1{font-size:36px;margin:8px 0 0}p{margin:0;color:#cdd4e4}input{font-size:24px;padding:14px;border-radius:12px;border:2px solid #46506a;background:#141b2e;color:#fff;width:100%;-webkit-user-select:text;user-select:text}
+button{font:700 22px system-ui,"Segoe UI",sans-serif;color:#fff;background:#1a2236;border:2px solid #46506a;border-radius:14px;min-height:64px;padding:8px 16px}button:disabled{opacity:.4}.go{background:#1f9d49;border-color:#1f9d49}.quiet{font-size:17px;min-height:48px;margin-top:auto}
+#you{color:var(--me)}#say{color:#ffd76a;min-height:1.4em}#top{display:flex;justify-content:space-between;font-size:26px;font-weight:800}
+#pad{flex:1;border-radius:18px;background:#141b2e;border:3px solid var(--me);position:relative;touch-action:none;overflow:hidden}#bar{position:absolute;left:8%;right:8%;height:33.33%;top:33.33%;border-radius:14px;background:var(--me);pointer-events:none}#pad span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:16px;color:#aab2c5;pointer-events:none}
+#smash{min-height:110px;font-size:32px;background:#c98a00;border-color:#ffc000;touch-action:none}#smash.on{background:#ffc000;color:#221800}#lost{position:fixed;left:0;right:0;bottom:0;background:#a32020;text-align:center;padding:10px;font-size:17px}#lost[hidden]{display:none}</style></head><body>
+<section id="join"><h1>Light Ball</h1><p>Your phone moves a paddle on the light wall. Keep the ball from getting past you.</p><input id="name" maxlength="10" placeholder="Your name" autocomplete="off" autocapitalize="words" aria-label="Your name"><button class="go" id="go">Join</button><p id="full"></p></section>
+<section id="lobby" hidden><h1>You are <span id="you"></span></h1><p id="where"></p><p id="who"></p><p id="say"></p><button class="go" id="battle">Battle: first to 5</button><button class="go" id="team">Team up: longest rally</button><button id="practice">Practice with the robot</button><p id="best"></p><button class="quiet" id="leave">Leave</button></section>
+<section id="play" hidden><div id="top"><span id="a"></span><span id="b"></span></div><div id="pad"><div id="bar"></div><span>Slide up and down</span></div><button id="smash">SMASH</button><p style="text-align:center;font-size:16px">Tap SMASH just as the ball reaches you.</p></section>
+<div id="lost" hidden>Lost the wall. Is this phone on the same WiFi as the Pi?</div>
+<script>
+const $=i=>document.getElementById(i),id=Math.random().toString(36).slice(2)+Date.now().toString(36);let y=.5,smash=false,todo=null,name="",S=null,bad=0,joined=false;
+try{$("name").value=localStorage.getItem("lb")||""}catch(e){}
+function view(){const j=S&&S.side;$("join").hidden=!!j;$("lobby").hidden=!j||S.phase!=="lobby";$("play").hidden=!j||S.phase!=="play";if(!j){if(joined){joined=false;$("full").textContent="You were away for a bit. Tap Join to get back in."}return}joined=true;
+document.body.style.setProperty("--me",S.side==="L"?"#2f7de0":"#f26a1b");$("you").textContent=S.color;$("where").textContent="You have the "+(S.side==="L"?"left":"right")+" side of the wall, looking at the front.";const o=S.names[S.side==="L"?"R":"L"];
+$("who").textContent=o?"Playing with "+o+".":"Waiting for a second player to join.";$("battle").disabled=$("team").disabled=!o;$("say").textContent=S.say;$("best").textContent=S.best?"Best rally on this wall: "+S.best:"";
+if(S.mode==="team"){$("a").textContent="Saves: "+S.rally;$("b").textContent="Misses left: "+S.lives}else{const n=s=>S.names[s]||"ROBOT";$("a").textContent=n("L")+" "+S.score.L;$("b").textContent=S.score.R+" "+n("R")}}
+async function loop(){for(;;){const m={id,y,smash,do:todo,name};const t=todo;smash=false;todo=null;let ok=false;if(S&&S.side||t){try{const c=new AbortController(),k=setTimeout(()=>c.abort(),2500),r=await fetch("/say",{method:"POST",body:JSON.stringify(m),signal:c.signal});S=await r.json();clearTimeout(k);ok=true;if(t==="join")$("full").textContent=S.side?"":"Two people are already playing. Try again in a minute.";view()}catch(e){if(t&&!todo)todo=t;if(m.smash)smash=true}
+bad=ok?0:bad+1;$("lost").hidden=bad<3}await new Promise(d=>setTimeout(d,!ok&&bad?400:S&&S.phase==="play"?25:150))}}
+$("go").onclick=()=>{name=$("name").value.trim();try{localStorage.setItem("lb",name)}catch(e){}$("name").blur();todo="join"};for(const b of["battle","team","practice"])$(b).onclick=()=>todo=b;$("leave").onclick=()=>{joined=false;$("full").textContent="";todo="leave"};
+const pad=$("pad");function slide(e){const r=pad.getBoundingClientRect();y=Math.min(1,Math.max(0,((e.clientY-r.top)/r.height-1/6)/(2/3)));$("bar").style.top=y*66.67+"%"}
+pad.addEventListener("pointerdown",e=>{e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(x){}slide(e)});pad.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="touch")slide(e)});
+$("smash").addEventListener("pointerdown",e=>{e.preventDefault();smash=true;$("smash").classList.add("on");setTimeout(()=>$("smash").classList.remove("on"),150);if(navigator.vibrate)navigator.vibrate(20)});loop();
+</script></body></html>"""
+
+class Door(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 30
+
+    def answer(self, body, kind):
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self.answer(PAGE.encode(), "text/html; charset=utf-8")
+
+    def do_POST(self):
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size <= 2000:
+                raise ValueError
+            msg = json.loads(self.rfile.read(size))
+            reply = phone_says(msg if isinstance(msg, dict) else {})
+        except (ValueError, TypeError):
+            self.close_connection = True
+            return self.send_error(400)
+        self.answer(json.dumps(reply).encode(), "application/json")
+
+    def log_message(self, *args):
+        pass
+
+def open_door():
+    """Let phones in, and tell the website where to find this Pi."""
+    try:
+        server = ThreadingHTTPServer(("", PORT), Door)
+    except OSError as e:
+        print("The game can't start:", e)
+        return
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    told = ""
+    while True:
+        me = my_address()
+        if me and me != told:
+            row = {"id": "ls|pi", "deck": "lightshow", "card": "pi", "person": "Pi", "skipped": False,
+                   "note": json.dumps({"url": f"http://{me}:{PORT}/", "at": int(time.time() * 1000)})}
+            try:
+                urllib.request.urlopen(urllib.request.Request(DATABASE.split("?")[0] + "?on_conflict=id", data=json.dumps(row).encode(), method="POST", headers={
+                    "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal"}), timeout=5).read()
+                told = me
+                print("Light Ball is ready for phones at http://" + me + ":" + str(PORT))
+            except Exception:
+                pass
+        time.sleep(20)
+
+ACTS["game"] = act_game
+
 if __name__ == "__main__":
     find_lights()
     try:
@@ -470,5 +838,6 @@ if __name__ == "__main__":
         print("Row test first: every row should fill from left to right.")
         test_rows()
     threading.Thread(target=listen, daemon=True).start()
+    threading.Thread(target=open_door, daemon=True).start()
     print("The show is on. Kyle's phone picks the act. Ctrl+C stops it.")
     run()
