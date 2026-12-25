@@ -228,6 +228,7 @@ DATABASE = "https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers?deck=e
 KEY = "sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg"
 TOO_OLD = 6 * 3600                      # after 6 quiet hours, forget the phone and just play the names
 WANT = {"act": "names", "key": 0}       # what to play; the key goes up every time someone asks for something
+LAST_SUN = 0                            # the newest brightness from the website remote
 LAST_PRESS = 0                          # the newest button press we have already obeyed
 DRAWINGS = []                           # family drawings, newest first
 playing = 0
@@ -252,7 +253,7 @@ def wait(seconds):
 
 def read_phone():
     """Look once for what the phone wants and for new drawings."""
-    global DRAWINGS, LAST_PRESS
+    global DRAWINGS, LAST_PRESS, LAST_SUN
     ask = urllib.request.Request(DATABASE, headers={"apikey": KEY, "Authorization": "Bearer " + KEY})
     fresh, now = [], time.time()
     for row in json.load(urllib.request.urlopen(ask, timeout=5)):
@@ -264,6 +265,10 @@ def read_phone():
                 if note["t"] != LAST_PRESS:
                     LAST_PRESS = note["t"]
                     choose(note["act"])
+            elif row["id"] == "ls|sun":
+                if note["t"] != LAST_SUN:
+                    LAST_SUN = note["t"]
+                    set_brightness(float(note["v"]))
             elif len(note["pic"]) == WIDTH * HEIGHT and set(note["pic"]) <= set(PAINT):
                 fresh.append((row["id"], note["pic"]))
         except (KeyError, TypeError, ValueError):
@@ -510,6 +515,8 @@ def phone_says(msg):
     """One message from a phone. The answer tells the phone what to show."""
     if msg.get("do") == "hymn":
         return hymn_says(msg)
+    if msg.get("do") == "bright":
+        return bright_says(msg)
     if msg.get("do") == "pp":
         return pp_says(msg)
     who = str(msg.get("id", ""))[:40]
@@ -730,6 +737,8 @@ def show_fast(pic):
     """Use the fast language if the lights say they hear it. Otherwise use the regular one."""
     if FAST["works"] is False:
         return show(pic)
+    if FAST["n"] % 250 == 0:
+        BRIGHT_JOB.set()                                    # the fast language carries no brightness, so remind the lights now and then
     try:
         FAST["n"] += 1
         FAST["socket"].sendto(ddp_packet(pic, FAST["n"]), (LIGHTS.split("//")[1].split(":")[0], DDP_PORT))
@@ -790,7 +799,7 @@ class Door(BaseHTTPRequestHandler):
 
     def do_GET(self):
         pages = {"/hymns": hymn_page, "/byheart": lambda: HEART_PAGE, "/pingpong": lambda: PP_PAGE}
-        self.answer(next((make() for path, make in pages.items() if self.path.startswith(path)), PAGE).encode(), "text/html; charset=utf-8")
+        self.answer(next((make() for path, make in pages.items() if self.path.startswith(path)), PAGE).replace("</body>", BRIGHT_BAR + "</body>").encode(), "text/html; charset=utf-8")
 
     def do_POST(self):
         try:
@@ -1577,7 +1586,7 @@ PP_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <style>*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;overscroll-behavior:none}body{background:#0b0f1a;color:#fff;font:18px/1.3 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 max(10px,env(safe-area-inset-bottom))}
 #board{flex:1;display:flex;gap:6px;padding:6px;min-height:0}.col{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}.down{border:0;border-radius:18px;color:#fff;font-size:30px;min-height:84px;touch-action:manipulation}#d0{background:#143f82}#d1{background:#8f3a08}.down:active{filter:brightness(1.35)}.down:disabled{opacity:.4}.up{font-size:30px;line-height:1}.side{flex:1;border:0;border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 22px system-ui,"Segoe UI",sans-serif;touch-action:manipulation;min-width:0;padding:6px}#s0{background:#1d5fc4}#s1{background:#d4560c}.side:active{filter:brightness(1.25)}.n{font-size:120px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.name{max-width:100%;overflow:hidden;text-overflow:ellipsis}.srv{min-height:1.4em;font-size:18px;color:#fff}.g{min-height:1.3em;color:#ffe08a;font-size:20px}
 #msg{text-align:center;min-height:1.6em;padding:2px 10px;color:#ffd76a;font-weight:600}.row{display:flex;gap:8px;padding:4px 8px}.row button,#set button{flex:1;min-height:56px;border-radius:12px;border:1px solid #46506a;background:#1a2236;color:#fff;font:600 17px system-ui,"Segoe UI",sans-serif}.row button:disabled{opacity:.35}#next{background:#1f9d49!important;border-color:#1f9d49!important}
-#set{position:fixed;inset:0;background:#0b0f1a;padding:max(18px,env(safe-area-inset-top)) 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}#set[hidden],[hidden]{display:none!important}input{width:100%;font-size:22px;padding:12px;border-radius:12px;border:2px solid #46506a;background:#141b2e;color:#fff;-webkit-user-select:text;user-select:text}.pick{display:flex;gap:8px}#set .pick .on{background:#ffc000;color:#221800;border-color:#ffc000}h1{margin:0;font-size:28px}label{color:#cdd4e4}@media(orientation:landscape) and (max-height:520px){.n{font-size:21vh}.side{gap:0;font-size:18px}.up{display:none}.down{min-height:44px;font-size:22px}.srv,.g{font-size:15px;min-height:0;line-height:1.2}.row{padding:3px 8px}.row button{min-height:42px}#msg{min-height:1.3em;font-size:16px}}</style></head><body>
+#set{position:fixed;inset:0;background:#0b0f1a;padding:max(18px,env(safe-area-inset-top)) 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}#set[hidden],[hidden]{display:none!important}input{width:100%;font-size:22px;padding:12px;border-radius:12px;border:2px solid #46506a;background:#141b2e;color:#fff;-webkit-user-select:text;user-select:text}.pick{display:flex;gap:8px}#set .pick .on{background:#ffc000;color:#221800;border-color:#ffc000}h1{margin:0;font-size:28px}label{color:#cdd4e4}@media(orientation:landscape) and (max-height:520px){.n{font-size:17vh}.side{gap:0;font-size:16px;min-height:0;padding:2px}.up{display:none}.down{min-height:40px;height:40px;font-size:20px}.srv,.g{font-size:14px;min-height:0;line-height:1.1}.row{padding:3px 8px}.row button{min-height:42px}#msg{min-height:1.3em;font-size:16px}}</style></head><body>
 <div id="board"><div class="col"><button class="side" id="s0" aria-label="Add a point"><span class="name"></span><span class="up">▲</span><span class="n">0</span><span class="srv"></span><span class="g"></span></button><button class="down" id="d0" aria-label="Take a point away">▼</button></div><div class="col"><button class="side" id="s1" aria-label="Add a point"><span class="name"></span><span class="up">▲</span><span class="n">0</span><span class="srv"></span><span class="g"></span></button><button class="down" id="d1" aria-label="Take a point away">▼</button></div></div>
 <div id="msg">Tap ▲ to add a point, ▼ to take one away.</div><div class="row"><button id="undo">Undo</button><button id="serve">Switch server</button><button id="next" hidden>Next game</button><button id="swap">Swap sides</button></div><div class="row"><button id="talk">Voice: off</button><button id="open">Set up</button></div>
 <div id="set" hidden><h1>Set up</h1><label>Left (blue)<input id="a" maxlength="10" autocomplete="off"></label><label>Right (orange)<input id="b" maxlength="10" autocomplete="off"></label><label>Game to</label><div class="pick" id="to"><button data-v="11">11</button><button data-v="21">21</button></div><label>Match</label><div class="pick" id="best"><button data-v="1">1 game</button><button data-v="3">Best of 3</button><button data-v="5">Best of 5</button></div><p id="note" style="margin:0;color:#aab2c5">Win by 2. Change these before the first point.</p><button id="reset">Start a new match</button><button id="done" style="background:#1f9d49">Done</button></div>
@@ -1599,6 +1608,53 @@ send({});setInterval(()=>send({}),900);</script></body></html>"""
 
 pp_load()
 
+# ---------- BRIGHTNESS: a slider on every phone page, at all times ----------
+BRIGHT_TOP = 128                                            # 100% on the phone. Higher could ask the little controller for more than its 3 amps.
+BRIGHT_FILE = os.path.expanduser("~/.light_brightness")
+BRIGHT_JOB = threading.Event()
+
+def set_brightness(percent):
+    global BRIGHT
+    BRIGHT = max(4, round(BRIGHT_TOP * max(0, min(100, percent)) / 100))
+    BRIGHT_JOB.set()
+    try:
+        with open(BRIGHT_FILE, "w") as f:
+            f.write(str(BRIGHT))
+    except OSError:
+        pass
+
+def bright_says(msg):
+    value = msg.get("value")
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value:
+        set_brightness(value)
+    return {"value": round(BRIGHT / BRIGHT_TOP * 100)}
+
+def bright_load():
+    global BRIGHT
+    try:
+        BRIGHT = max(4, min(BRIGHT_TOP, int(open(BRIGHT_FILE).read())))
+    except (OSError, ValueError):
+        pass
+
+def bright_worker():
+    """Tell the lights about a new brightness right away, but only the latest one while a finger is sliding."""
+    while True:
+        BRIGHT_JOB.wait()
+        BRIGHT_JOB.clear()
+        try:
+            body = json.dumps({"bri": BRIGHT, "transition": 0}).encode()
+            urllib.request.urlopen(urllib.request.Request(LIGHTS + "/json/state", data=body, headers={"Content-Type": "application/json"}), timeout=3).read()
+        except Exception:
+            pass
+        time.sleep(0.08)
+
+BRIGHT_BAR = r"""<div id="lb"><button id="lbd" aria-label="Dimmer">−</button><input id="lbr" type="range" min="0" max="100" step="5" value="70" aria-label="Light brightness"><button id="lbu" aria-label="Brighter">+</button><span id="lbn">☀ 70%</span></div>
+<style>#lb{position:fixed;top:0;left:0;right:0;z-index:50;height:calc(54px + env(safe-area-inset-top));padding:calc(env(safe-area-inset-top) + 5px) 10px 5px;display:flex;align-items:center;gap:8px;background:#05070d;border-bottom:1px solid #2c3650;box-sizing:border-box}#lb button{flex:0 0 52px;width:52px;min-height:44px;height:44px;margin:0;padding:0;font:700 26px system-ui,"Segoe UI",sans-serif;color:#fff;background:#1a2236;border:1px solid #46506a;border-radius:10px}#lb input{flex:1;min-width:0;width:auto;height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:#ffc000;touch-action:none}#lb span{flex:0 0 68px;text-align:right;color:#ffd76a;font:600 16px system-ui,"Segoe UI",sans-serif}body{padding-top:calc(54px + env(safe-area-inset-top))!important}section{padding-top:10px!important}#set{top:calc(54px + env(safe-area-inset-top))!important}@media(orientation:landscape) and (max-height:520px){.playing #lb{transform:translateY(-105%);transition:transform .25s}.playing.lbshow #lb{transform:none}.playing{padding-top:8px!important}}</style>
+<script>(()=>{const q=i=>document.getElementById(i),r=q("lbr");let touch=0,busy=false,want=null;const show=v=>{q("lbn").textContent="☀ "+v+"%"};async function talk(v){if(busy){if(v!==null)want=v;return}busy=true;try{const m={do:"bright"};if(v!==null)m.value=v;const c=new AbortController(),k=setTimeout(()=>c.abort(),2500),a=await(await fetch("/say",{method:"POST",body:JSON.stringify(m),signal:c.signal})).json();clearTimeout(k);if(Date.now()-touch>1500&&want===null){r.value=a.value;show(a.value)}}catch(e){}busy=false;if(want!==null){const w=want;want=null;talk(w)}}
+function set(v){v=Math.max(0,Math.min(100,v));touch=Date.now();r.value=v;show(v);talk(v)}r.addEventListener("input",()=>set(+r.value));q("lbd").onclick=()=>set(+r.value-10);q("lbu").onclick=()=>set(+r.value+10);let hide=0;document.addEventListener("pointerdown",()=>{document.body.classList.add("lbshow");clearTimeout(hide);hide=setTimeout(()=>document.body.classList.remove("lbshow"),5000)});talk(null);setInterval(()=>{if(Date.now()-touch>1500)talk(null)},4000)})();</script>"""
+
+bright_load()
+
 def about_lights():
     """What can this light controller do? Goes to Claude with the Pi's address."""
     try:
@@ -1619,5 +1675,6 @@ if __name__ == "__main__":
         test_rows()
     threading.Thread(target=listen, daemon=True).start()
     threading.Thread(target=open_door, daemon=True).start()
+    threading.Thread(target=bright_worker, daemon=True).start()
     print("The show is on. Kyle's phone picks the act. Ctrl+C stops it.")
     run()

@@ -9,9 +9,9 @@ h2{font-size:19px;margin:24px 0 4px;color:#cdd4e4}
 #bar{position:fixed;left:0;right:0;bottom:0;background:#101729;border-top:1px solid #2c3650;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 #bar div{max-width:640px;margin:0 auto;display:flex;gap:10px}#back{flex:1}#next{flex:3;background:#1f9d49;border-color:#1f9d49;font-size:23px;min-height:64px}
 #msg{max-width:640px;margin:0 auto 6px!important;display:block!important;text-align:center;font-size:15px;color:#aab2c5;min-height:1.4em}
-.link{color:#fff;text-decoration:none;font-weight:600;background:#1a2236;border:1px solid #46506a;border-radius:12px;padding:13px 14px}#share[hidden],#shareg[hidden]{display:none}
+.link{color:#fff;text-decoration:none;font-weight:600;background:#1a2236;border:1px solid #46506a;border-radius:12px;padding:13px 14px}#sun{display:flex;align-items:center;gap:8px;margin:8px 0}#sun button{flex:0 0 56px;font-size:26px;padding:0}#sun input{flex:1;min-width:0;height:48px;accent-color:#ffc000}#sun span{flex:0 0 72px;text-align:right;color:#ffd76a}#share[hidden],#shareg[hidden]{display:none}
 </style></head><body><main>
-<canvas id="c" width="1600" height="800"></canvas><p class="cap">What the wall should be doing</p>
+<canvas id="c" width="1600" height="800"></canvas><p class="cap">What the wall should be doing</p><div id="sun"><button id="sd" aria-label="Dimmer">−</button><input id="sr" type="range" min="0" max="100" step="5" value="70" aria-label="Light brightness"><button id="su" aria-label="Brighter">+</button><span id="sn">☀ 70%</span></div>
 <h1 id="title">Loading…</h1><p id="say"></p><p id="tip"></p>
 <button id="share" class="wide" hidden>Send the drawing page to the family</button><button id="shareg" class="wide" hidden>Send the game page to a player</button>
 <h2>The whole show</h2><div id="acts"></div>
@@ -43,6 +43,10 @@ async function send(act){const me=++sending,t=Date.now();$("msg").textContent="S
 function go(i){at=i;mode="";screen_();send(SHOW[i][0]);scrollTo({top:0,behavior:"smooth"})}
 function other(m){at=-1;mode=m;screen_();send(m);scrollTo({top:0,behavior:"smooth"})}
 SHOW.forEach((s,i)=>{const b=document.createElement("button");b.textContent=i+1+". "+s[1];b.onclick=()=>go(i);$("acts").append(b)});
+let sunWait=0,sunTouched=false;const sunShow=v=>{$("sr").value=v;$("sn").textContent="☀ "+v+"%"};
+function sunSet(v){v=Math.max(0,Math.min(100,v));sunTouched=true;sunShow(v);clearTimeout(sunWait);sunWait=setTimeout(async()=>{try{const r=await fetch(DB+"?on_conflict=id",{method:"POST",headers:{...HD,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:"ls|sun",deck:"lightshow",card:"sun",person:"Kyle",skipped:false,note:JSON.stringify({v,t:Date.now()})})});$("msg").textContent=r.ok?"Brightness sent.":"That didn't send. Try again."}catch(e){$("msg").textContent="That didn't send. Check the internet."}},250)}
+$("sr").oninput=()=>sunSet(+$("sr").value);$("sd").onclick=()=>sunSet(+$("sr").value-10);$("su").onclick=()=>sunSet(+$("sr").value+10);
+fetch(DB+"?id=eq."+encodeURIComponent("ls|sun")+"&select=note",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.length&&!sunTouched)sunShow(JSON.parse(j[0].note).v)}).catch(()=>{});
 $("next").onclick=()=>go(Math.min(at+1,SHOW.length-1));$("back").onclick=()=>{if(at>0)go(at-1)};$("game").onclick=()=>other("game");$("auto").onclick=()=>other("auto");$("test").onclick=()=>other("test");
 const give=async(page,title)=>{const url=new URL(page,location.href).href;try{if(navigator.share)await navigator.share({title,url});else{await navigator.clipboard.writeText(url);$("msg").textContent="Link copied. Paste it in a text."}}catch(e){if(e.name!=="AbortError")prompt("Copy this link:",url)}};
 $("share").onclick=()=>give("../draw/","Draw on the light wall");$("shareg").onclick=()=>give("../play/","Play Light Ball");
