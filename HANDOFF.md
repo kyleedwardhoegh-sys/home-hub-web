@@ -484,4 +484,5 @@ Kyle bought Dave Love's **Total Shooter Transformation** (91 lessons, Week 0 to 
 
 ## Light wall show and Light Ball (2026-12-24)
 `hub/wall/half.py` is the current Code Drop (15 x 6). Acts are generators that hand out (picture, seconds); `choose(act)` switches. `party/` = Kyle's phone remote, `draw/` = family drawings, `show/` = preview (reads `half.py`), `play/` = start page for Light Ball, `sense/` = hit-sensing research. Deck `lightshow` in `quiz_answers`: `ls|remote`, `ls|pic|…`, `ls|pi` (the Pi's local address).
+Hymns: `hymns/` = start page and the .m4a files; the Pi serves the player at `:8090/hymns`, the phone reports its place in the song, and `act_hymns` draws from the same notes (tunes and harmonies from public-domain scores quoted on Wikipedia).
 Light Ball: the Pi serves the controller page itself on port 8090 (same WiFi, plain http), so phones talk straight to it. Game pictures go by DDP (UDP 4048) if WLED reports `live`, otherwise by the JSON API. Tested with pretend lights and browser phones, not on the real wall yet.

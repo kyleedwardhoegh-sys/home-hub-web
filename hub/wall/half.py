@@ -447,7 +447,7 @@ def play(act, limit=None):
     print("Act:", act)
     start = time.time()
     for pic, seconds in ACTS.get(act, act_names)():
-        (show_fast if act == "game" else show)(pic)
+        (show_fast if act in ("game", "hymns") else show)(pic)
         wait(seconds)
         if limit and time.time() - start > limit:
             return
@@ -508,6 +508,8 @@ def drop_quiet_players():
 
 def phone_says(msg):
     """One message from a phone. The answer tells the phone what to show."""
+    if msg.get("do") == "hymn":
+        return hymn_says(msg)
     who = str(msg.get("id", ""))[:40]
     with LOCK:
         drop_quiet_players()
@@ -785,7 +787,7 @@ class Door(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        self.answer(PAGE.encode(), "text/html; charset=utf-8")
+        self.answer((hymn_page() if self.path.startswith("/hymns") else PAGE).encode(), "text/html; charset=utf-8")
 
     def do_POST(self):
         try:
@@ -816,7 +818,7 @@ def open_door():
         me = my_address()
         if me and me != told:
             row = {"id": "ls|pi", "deck": "lightshow", "card": "pi", "person": "Pi", "skipped": False,
-                   "note": json.dumps({"url": f"http://{me}:{PORT}/", "at": int(time.time() * 1000)})}
+                   "note": json.dumps({"url": f"http://{me}:{PORT}/", "at": int(time.time() * 1000), "lights": about_lights()})}
             try:
                 urllib.request.urlopen(urllib.request.Request(DATABASE.split("?")[0] + "?on_conflict=id", data=json.dumps(row).encode(), method="POST", headers={
                     "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal"}), timeout=5).read()
@@ -827,6 +829,292 @@ def open_door():
         time.sleep(20)
 
 ACTS["game"] = act_game
+
+# ---------- CHRISTMAS HYMNS: the phone plays the music, the wall plays the same notes ----------
+# Start here: https://home-hub-web-hoegh-home.vercel.app/hub/wall/hymns/
+# HYMNS holds one verse of each: start, length (both in quarter beats), pitch, part (0 tune, 1 and 2 middle, 3 bass).
+HYMNS = {
+    "heaven": {"title": 'From Heaven Above to Earth I Come', "look": "falling", "lead": 0.6, "beat": 0.400000, "verse": 25.6, "gap": 0.4, "length": 56.7,
+        "at": [0, 16, 32, 48], "words": (['From heaven above to earth I come', 'To bear good news to every home;', 'Glad tidings of great joy I bring,', 'Whereof I now will say and sing.'],
+                  ['To you this night is born a child', 'Of Mary, chosen mother mild;', 'This little child, of lowly birth,', 'Shall be the joy of all the earth.']),
+        "notes": [(0,8,50,3),(0,8,66,1),(0,8,69,1),(0,8,74,0),(8,8,57,3),(8,8,64,1),(8,8,69,1),(8,8,73,0),(16,8,56,3),(16,8,64,1),(16,8,71,0),(24,8,57,3),
+            (24,8,64,1),(24,8,69,1),(24,8,73,0),(32,8,54,3),(32,8,62,1),(32,8,69,0),(40,8,55,3),(40,8,62,1),(40,8,67,1),(40,8,71,0),(48,8,52,3),(48,8,64,1),
+            (48,8,67,1),(48,8,73,0),(56,8,50,3),(56,8,66,1),(56,8,69,1),(56,8,74,0),(64,8,62,3),(64,8,66,1),(64,8,69,1),(64,8,74,0),(72,8,59,3),(72,8,66,1),
+            (72,8,71,1),(72,8,74,0),(80,8,62,3),(80,8,66,1),(80,8,69,0),(88,8,57,3),(88,8,61,3),(88,8,64,1),(88,8,69,0),(96,8,59,3),(96,8,62,1),(96,8,66,0),
+            (104,8,54,3),(104,8,57,3),(104,8,62,1),(104,8,69,0),(112,8,52,3),(112,8,59,3),(112,8,64,1),(112,8,67,0),(120,8,54,3),(120,8,58,3),(120,8,61,1),
+            (120,8,66,0),(128,8,59,3),(128,8,62,1),(128,8,66,0),(136,8,55,3),(136,8,62,1),(136,8,67,1),(136,8,71,0),(144,4,59,3),(144,8,64,1),(144,8,67,1),
+            (144,8,71,0),(148,4,61,3),(152,8,62,3),(152,8,66,1),(152,8,69,0),(160,8,58,3),(160,8,64,3),(160,8,67,1),(160,8,73,0),(168,8,59,3),(168,8,62,3),
+            (168,8,66,1),(168,8,74,0),(176,8,52,3),(176,8,64,1),(176,8,68,1),(176,8,71,0),(184,8,57,3),(184,8,61,3),(184,8,64,1),(184,8,69,0),(192,8,47,3),
+            (192,8,62,3),(192,8,66,1),(192,8,74,0),(200,8,54,3),(200,8,57,3),(200,8,66,1),(200,8,73,0),(208,8,55,3),(208,8,62,1),(208,8,71,0),(216,8,50,3),
+            (216,8,62,3),(216,8,66,1),(216,8,69,0),(224,8,51,3),(224,8,59,3),(224,8,66,1),(224,8,71,0),(232,8,52,3),(232,8,59,3),(232,8,64,1),(232,8,67,0),
+            (240,8,45,3),(240,8,61,1),(240,8,64,0),(248,8,50,3),(248,8,54,3),(248,8,62,0),]},
+    "adeste": {"title": 'O Come, All Ye Faithful', "look": "bars", "lead": 0.6, "beat": 0.625000, "verse": 50.0, "gap": 0.625, "length": 105.72,
+        "at": [0, 9, 16, 33, 41, 48, 56, 64, 71], "words": (['O come, all ye faithful,', 'Joyful and triumphant,', 'O come ye, O come ye to Bethlehem;', 'Come and behold Him,', 'Born the King of angels;', 'O come, let us adore Him,', 'O come, let us adore Him,', 'O come, let us adore Him,', 'Christ the Lord.'],
+                  ['Yea, Lord, we greet Thee,', 'Born this happy morning;', 'Jesus, to Thee be all glory given;', 'Word of the Father,', 'Now in flesh appearing;', 'O come, let us adore Him,', 'O come, let us adore Him,', 'O come, let us adore Him,', 'Christ the Lord.']),
+        "notes": [(0,4,55,3),(0,4,59,2),(0,4,62,1),(0,4,67,0),(4,8,55,3),(4,8,59,2),(4,8,62,1),(4,8,67,0),(12,4,55,3),(12,4,59,2),(12,4,62,0),(12,4,62,1),
+            (16,4,55,3),(16,4,59,2),(16,4,62,1),(16,4,67,0),(20,8,55,3),(20,8,60,2),(20,8,64,1),(20,8,69,0),(28,8,54,3),(28,8,57,2),(28,8,62,0),(28,8,62,1),
+            (36,4,55,2),(36,4,55,3),(36,4,62,1),(36,4,71,0),(40,4,54,3),(40,4,57,2),(40,4,62,1),(40,4,69,0),(44,4,55,2),(44,4,55,3),(44,4,62,1),(44,4,71,0),
+            (48,4,48,3),(48,4,55,2),(48,4,64,1),(48,4,72,0),(52,8,50,3),(52,8,55,2),(52,8,62,1),(52,8,71,0),(60,4,50,3),(60,4,54,2),(60,4,62,1),(60,4,69,0),
+            (64,4,52,3),(64,4,55,2),(64,4,59,1),(64,4,67,0),(68,4,59,1),(68,8,52,3),(68,8,55,2),(68,8,67,0),(72,4,61,1),(76,4,50,3),(76,4,57,2),(76,4,62,1),
+            (76,4,66,0),(80,4,45,3),(80,4,57,2),(80,4,61,1),(80,4,64,0),(84,4,50,3),(84,4,57,2),(84,4,66,0),(84,8,62,1),(88,4,47,3),(88,4,55,2),(88,4,67,0),
+            (92,4,54,2),(92,4,54,3),(92,4,62,1),(92,4,69,0),(96,4,50,2),(96,4,55,3),(96,4,62,1),(96,4,71,0),(100,8,57,2),(100,8,62,1),(100,8,66,0),
+            (100,14,57,3),(108,6,55,2),(108,6,61,1),(108,6,64,0),(114,2,54,2),(114,2,62,0),(114,2,62,1),(114,2,62,3),(116,16,54,2),(116,16,62,0),
+            (116,16,62,1),(116,16,62,3),(132,8,59,2),(132,8,62,1),(132,8,71,3),(132,8,74,0),(140,2,64,1),(140,4,60,2),(140,4,69,3),(140,4,72,0),(142,2,66,1),
+            (144,4,62,2),(144,4,67,1),(144,4,67,3),(144,4,71,0),(148,4,67,1),(148,8,60,2),(148,8,69,3),(148,8,72,0),(152,4,66,1),(156,8,62,2),(156,8,67,1),
+            (156,8,67,3),(156,8,71,0),(164,4,62,1),(164,4,62,2),(164,4,66,3),(164,4,69,0),(168,4,55,2),(168,4,62,1),(168,4,67,3),(168,4,71,0),(172,4,59,2),
+            (172,4,64,1),(172,4,64,3),(172,4,67,0),(176,4,60,2),(176,4,60,3),(176,4,64,1),(176,4,69,0),(180,8,57,2),(180,8,62,1),(180,8,62,3),(180,8,66,0),
+            (188,4,54,2),(188,4,62,0),(188,4,62,1),(188,4,62,3),(192,4,59,2),(192,4,67,0),(196,4,59,2),(196,4,67,0),(196,28,62,1),(200,4,57,2),(200,4,66,0),
+            (204,4,59,2),(204,4,67,0),(208,4,60,2),(208,4,69,0),(212,8,67,0),(212,12,59,2),(220,4,62,0),(224,4,55,2),(224,4,62,1),(224,4,71,0),(228,4,55,2),
+            (228,4,62,1),(228,4,71,0),(232,4,54,2),(232,4,62,1),(232,4,69,0),(236,4,55,2),(236,4,62,1),(236,4,71,0),(240,4,57,2),(240,4,62,1),(240,4,72,0),
+            (244,8,55,2),(244,8,62,1),(244,8,71,0),(252,4,54,2),(252,4,62,1),(252,4,69,0),(256,4,62,2),(256,4,67,1),(256,4,67,3),(256,4,71,0),(260,4,62,2),
+            (260,4,66,1),(260,4,69,3),(260,4,72,0),(264,4,62,2),(264,4,67,1),(264,4,67,3),(264,4,71,0),(268,4,57,2),(268,4,62,1),(268,4,66,3),(268,4,69,0),
+            (272,2,62,1),(272,4,57,2),(272,4,64,3),(272,4,67,0),(274,2,61,1),(276,4,62,3),(276,8,57,2),(276,8,62,1),(276,8,66,0),(280,4,60,3),(284,4,59,3),
+            (284,4,62,1),(284,4,67,0),(284,8,55,2),(288,4,60,3),(288,4,64,1),(288,4,72,0),(292,8,55,2),(292,8,71,0),(292,14,62,1),(292,14,62,3),(300,6,54,2),
+            (300,6,69,0),(306,2,55,2),(306,2,55,3),(306,2,59,1),(306,2,67,0),(308,12,55,2),(308,12,55,3),(308,12,59,1),(308,12,67,0),]},
+    "manger": {"title": 'Away in a Manger', "look": "stars", "lead": 0.6, "beat": 0.652174, "verse": 31.304, "gap": 0.652, "length": 68.36,
+        "at": [0, 6, 12, 18, 24, 30, 36, 42], "words": (['Away in a manger,', 'No crib for a bed,', 'The little Lord Jesus', 'Laid down His sweet head.', 'The stars in the sky', 'Looked down where He lay,', 'The little Lord Jesus,', 'Asleep on the hay.'],
+                  ['The cattle are lowing,', 'The poor Baby wakes,', 'But little Lord Jesus,', 'No crying He makes.', 'I love Thee, Lord Jesus;', 'Look down from the sky,', 'And stay by my cradle', 'Till morning is nigh.']),
+        "notes": [(0,4,72,0),(4,6,72,0),(4,12,41,3),(4,12,60,1),(4,12,65,1),(10,2,70,0),(12,4,69,0),(16,6,69,0),(16,12,41,3),(16,12,60,1),(16,12,65,1),
+            (22,2,67,0),(24,4,65,0),(28,4,65,0),(28,12,46,3),(28,12,62,1),(28,12,65,1),(32,4,64,0),(36,4,62,0),(40,8,60,0),(40,12,41,3),(40,12,60,1),
+            (40,12,65,1),(48,4,60,0),(52,6,60,0),(52,12,48,3),(52,12,64,1),(52,12,70,1),(58,2,62,0),(60,4,60,0),(64,4,60,0),(64,12,48,3),(64,12,64,1),
+            (64,12,70,1),(68,4,67,0),(72,4,64,0),(76,4,62,0),(76,12,41,3),(76,12,60,1),(76,12,65,1),(80,4,60,0),(84,4,65,0),(88,8,69,0),(88,12,41,3),
+            (88,12,60,1),(88,12,65,1),(96,4,72,0),(100,6,72,0),(100,12,41,3),(100,12,60,1),(100,12,65,1),(106,2,70,0),(108,4,69,0),(112,6,69,0),(112,12,41,3),
+            (112,12,60,1),(112,12,65,1),(118,2,67,0),(120,4,65,0),(124,4,65,0),(124,12,46,3),(124,12,62,1),(124,12,65,1),(128,4,64,0),(132,4,62,0),
+            (136,8,60,0),(136,12,41,3),(136,12,60,1),(136,12,65,1),(144,4,60,0),(148,6,70,0),(148,12,48,3),(148,12,64,1),(148,12,70,1),(154,2,69,0),
+            (156,4,67,0),(160,4,69,0),(160,12,41,3),(160,12,60,1),(160,12,65,1),(164,4,67,0),(168,4,65,0),(172,4,67,0),(172,12,48,3),(172,12,64,1),
+            (172,12,70,1),(176,4,62,0),(180,4,64,0),(184,8,41,3),(184,8,60,1),(184,8,65,0),(184,8,65,1),]},
+    "hark": {"title": 'Hark! The Herald Angels Sing', "look": "bars", "lead": 0.6, "beat": 0.576923, "verse": 46.154, "gap": 0.577, "length": 97.98,
+        "at": [0, 8, 16, 24, 32, 40, 48, 56, 64, 72], "words": (['Hark! The herald angels sing,', '“Glory to the newborn King;', 'Peace on earth, and mercy mild,', 'God and sinners reconciled!”', 'Joyful, all ye nations, rise,', 'Join the triumph of the skies;', 'With the angelic host proclaim,', '“Christ is born in Bethlehem!”', 'Hark! The herald angels sing,', '“Glory to the newborn King!”'],
+                  ['Christ, by highest heaven adored,', 'Christ, the everlasting Lord,', 'Late in time behold Him come,', "Offspring of a virgin's womb.", 'Veiled in flesh the Godhead see;', 'Hail the incarnate Deity,', 'Pleased as man with man to dwell,', 'Jesus, our Immanuel!', 'Hark! The herald angels sing,', '“Glory to the newborn King!”']),
+        "notes": [(0,4,53,3),(0,4,57,2),(0,4,60,0),(0,4,60,1),(4,4,53,3),(4,4,57,2),(4,4,60,1),(4,4,65,0),(8,4,53,3),(8,6,57,2),(8,6,60,1),(8,6,65,0),
+            (12,4,48,3),(14,2,55,2),(14,2,60,1),(14,2,64,0),(16,4,45,3),(16,4,53,2),(16,4,60,1),(16,4,65,0),(20,4,41,3),(20,4,60,2),(20,4,65,1),(20,4,69,0),
+            (24,4,65,1),(24,4,69,0),(24,8,48,3),(24,8,60,2),(28,4,64,1),(28,4,67,0),(32,4,45,3),(32,4,60,2),(32,4,65,1),(32,4,72,0),(36,4,45,3),(36,4,60,2),
+            (36,4,64,1),(36,4,72,0),(40,4,46,3),(40,4,62,1),(40,4,62,2),(40,6,72,0),(44,4,46,3),(44,4,62,2),(44,4,67,1),(46,2,70,0),(48,4,48,3),(48,4,60,2),
+            (48,4,65,1),(48,4,69,0),(52,4,48,3),(52,4,60,2),(52,4,64,1),(52,4,67,0),(56,8,53,3),(56,8,60,2),(56,8,65,1),(56,8,69,0),(64,4,53,3),(64,4,57,2),
+            (64,4,60,0),(64,4,60,1),(68,4,53,3),(68,4,57,2),(68,4,60,1),(68,4,65,0),(72,4,53,3),(72,6,57,2),(72,6,60,1),(72,6,65,0),(76,4,48,3),(78,2,55,2),
+            (78,2,60,1),(78,2,64,0),(80,4,50,3),(80,4,53,2),(80,4,57,1),(80,4,65,0),(84,4,48,3),(84,4,60,2),(84,4,65,1),(84,4,69,0),(88,4,69,0),(88,6,47,3),
+            (88,8,62,2),(88,8,65,1),(92,4,67,0),(94,2,43,3),(96,4,45,3),(96,4,60,2),(96,4,64,1),(96,4,72,0),(100,4,47,3),(100,4,62,1),(100,4,62,2),
+            (100,4,67,0),(104,4,48,3),(104,6,60,2),(104,6,64,1),(104,6,67,0),(108,4,40,3),(108,4,52,3),(110,2,55,2),(110,2,60,1),(110,2,64,0),(112,4,41,3),
+            (112,4,57,2),(112,4,60,1),(112,4,64,0),(116,4,43,3),(116,4,53,2),(116,4,59,1),(116,4,62,0),(120,8,48,3),(120,8,52,2),(120,8,60,0),(120,8,60,1),
+            (128,4,60,1),(128,4,60,2),(128,4,60,3),(128,4,72,0),(132,4,60,1),(132,4,60,2),(132,4,60,3),(132,4,72,0),(136,4,60,1),(136,4,60,2),(136,4,60,3),
+            (136,4,72,0),(140,4,57,3),(140,4,60,2),(140,4,65,0),(140,4,65,1),(144,4,52,3),(144,4,60,2),(144,4,67,1),(144,4,70,0),(148,4,53,3),(148,4,60,2),
+            (148,4,65,1),(148,4,69,0),(152,4,65,1),(152,4,69,0),(152,8,48,3),(152,8,60,2),(156,4,64,1),(156,4,67,0),(160,4,60,1),(160,4,60,2),(160,4,60,3),
+            (160,4,72,0),(164,4,60,1),(164,4,60,2),(164,4,60,3),(164,4,72,0),(168,4,60,1),(168,4,60,2),(168,4,60,3),(168,4,72,0),(172,4,57,3),(172,4,60,2),
+            (172,4,65,0),(172,4,65,1),(176,4,52,3),(176,4,60,2),(176,4,67,1),(176,4,70,0),(180,4,53,3),(180,4,60,2),(180,4,65,1),(180,4,69,0),(184,4,65,1),
+            (184,4,69,0),(184,8,48,3),(184,8,60,2),(188,4,64,1),(188,4,67,0),(192,4,46,3),(192,4,62,2),(192,4,70,1),(192,4,74,0),(196,4,46,3),(196,4,62,2),
+            (196,4,70,1),(196,4,74,0),(200,4,46,3),(200,4,62,2),(200,4,70,1),(200,4,74,0),(204,4,46,3),(204,4,62,2),(204,4,69,1),(204,4,72,0),(208,4,46,3),
+            (208,4,62,2),(208,4,67,1),(208,4,70,0),(212,4,50,3),(212,4,60,2),(212,4,66,1),(212,4,69,0),(216,8,55,3),(216,8,58,2),(216,8,67,1),(216,8,70,0),
+            (224,4,58,3),(224,4,60,2),(224,4,64,1),(224,4,67,0),(228,2,69,0),(228,4,58,3),(228,4,60,2),(228,4,64,1),(230,2,70,0),(232,4,57,3),(232,6,60,2),
+            (232,6,65,1),(232,6,72,0),(236,4,53,3),(238,2,57,2),(238,2,60,1),(238,2,65,0),(240,4,48,3),(240,4,57,2),(240,4,60,1),(240,4,65,0),(244,4,48,3),
+            (244,4,60,2),(244,4,64,1),(244,4,67,0),(248,8,53,3),(248,8,60,2),(248,8,65,1),(248,8,69,0),(256,4,58,2),(256,4,62,2),(256,4,70,1),(256,6,74,0),
+            (256,20,46,3),(260,4,58,2),(260,4,62,2),(260,4,70,1),(262,2,74,0),(264,4,58,2),(264,4,62,2),(264,4,70,1),(264,4,74,0),(268,4,57,2),(268,4,60,2),
+            (268,4,69,1),(268,4,72,0),(272,4,55,2),(272,4,58,2),(272,4,67,1),(272,4,70,0),(276,4,50,3),(276,4,54,2),(276,4,57,2),(276,4,66,1),(276,4,69,0),
+            (280,4,55,3),(280,8,58,2),(280,8,67,1),(280,8,70,0),(284,4,53,3),(288,4,52,3),(288,4,60,1),(288,4,60,2),(288,4,67,0),(292,2,69,0),(292,4,58,3),
+            (292,4,60,2),(292,4,64,1),(294,2,70,0),(296,4,57,3),(296,6,60,2),(296,6,65,1),(296,6,72,0),(300,4,53,3),(302,2,57,2),(302,2,65,0),(302,2,65,1),
+            (304,4,48,3),(304,4,57,2),(304,4,60,1),(304,4,65,0),(308,4,48,3),(308,4,58,2),(308,4,60,1),(308,4,67,0),(312,8,53,3),(312,8,57,2),(312,8,60,1),
+            (312,8,65,0),]},
+    "silent": {"title": 'Silent Night', "look": "stars", "lead": 0.6, "beat": 0.869565, "verse": 31.304, "gap": 1.304, "length": 69.01,
+        "at": [0, 6, 12, 18, 24, 30], "words": (['Silent night, holy night!', 'All is calm, all is bright', 'Round yon virgin mother and child.', 'Holy Infant, so tender and mild,', 'Sleep in heavenly peace,', 'Sleep in heavenly peace.'],
+                  ['Silent night, holy night!', "Son of God, love's pure light", 'Radiant beams from Thy holy face', 'With the dawn of redeeming grace,', 'Jesus, Lord, at Thy birth,', 'Jesus, Lord, at Thy birth.']),
+        "notes": [(0,3,64,1),(0,3,67,0),(0,12,48,3),(3,1,65,1),(3,1,69,0),(4,2,64,1),(4,2,67,0),(6,6,60,1),(6,6,64,0),(12,3,64,1),(12,3,67,0),(12,12,48,3),
+            (15,1,65,1),(15,1,69,0),(16,2,64,1),(16,2,67,0),(18,6,60,1),(18,6,64,0),(24,3,65,1),(24,4,74,0),(24,12,43,3),(27,1,64,1),(28,2,65,1),(28,2,74,0),
+            (30,6,62,1),(30,6,71,0),(36,3,64,1),(36,4,72,0),(36,12,48,3),(39,1,62,1),(40,2,64,1),(40,2,72,0),(42,6,64,1),(42,6,67,0),(48,4,65,1),(48,4,69,0),
+            (48,12,41,3),(52,2,65,1),(52,2,69,0),(54,3,69,1),(54,3,72,0),(57,1,67,1),(57,1,71,0),(58,2,65,1),(58,2,69,0),(60,3,64,1),(60,3,67,0),(60,12,48,3),
+            (63,1,65,1),(63,1,69,0),(64,2,64,1),(64,2,67,0),(66,6,60,1),(66,6,64,0),(72,4,65,1),(72,4,69,0),(72,12,41,3),(76,2,65,1),(76,2,69,0),(78,3,69,1),
+            (78,3,72,0),(81,1,67,1),(81,1,71,0),(82,2,65,1),(82,2,69,0),(84,3,64,1),(84,3,67,0),(84,12,48,3),(87,1,65,1),(87,1,69,0),(88,2,64,1),(88,2,67,0),
+            (90,6,60,1),(90,6,64,0),(96,3,62,1),(96,4,74,0),(96,12,43,3),(99,1,62,1),(100,2,62,1),(100,2,74,0),(102,3,65,1),(102,3,77,0),(105,1,64,1),
+            (105,1,74,0),(106,2,62,1),(106,2,71,0),(108,6,64,1),(108,6,72,0),(108,12,48,3),(114,6,67,1),(114,6,76,0),(120,3,64,1),(120,3,72,0),(120,6,48,3),
+            (123,1,64,1),(123,1,67,0),(124,2,60,1),(124,2,64,0),(126,3,64,1),(126,3,67,0),(126,6,48,3),(129,1,62,1),(129,1,65,0),(130,2,59,1),(130,2,62,0),
+            (132,12,48,3),(132,12,60,0),(132,12,60,1),]},
+    "joy": {"title": 'Joy to the World', "look": "bursts", "lead": 0.6, "beat": 0.714286, "verse": 28.571, "gap": 0.714, "length": 62.96,
+        "at": [0, 7.5, 15.5, 19.5, 23.5, 27.5, 31.5], "words": (['Joy to the world, the Lord is come!', 'Let earth receive her King;', 'Let every heart', 'Prepare Him room,', 'And heaven and nature sing,', 'And heaven and nature sing,', 'And heaven, and heaven and nature sing.'],
+                  ['Joy to the earth, the Savior reigns!', 'Let men their songs employ,', 'While fields and floods,', 'Rocks, hills, and plains', 'Repeat the sounding joy,', 'Repeat the sounding joy,', 'Repeat, repeat the sounding joy.']),
+        "notes": [(0,4,50,3),(0,4,62,2),(0,4,66,1),(0,4,74,0),(4,3,50,3),(4,3,62,2),(4,3,69,1),(4,3,73,0),(7,1,50,3),(7,1,62,2),(7,1,67,1),(7,1,71,0),
+            (8,6,50,3),(8,6,62,2),(8,6,66,1),(8,6,69,0),(14,2,43,3),(14,2,59,2),(14,2,64,1),(14,2,67,0),(16,4,45,3),(16,4,62,1),(16,4,66,0),(16,6,57,2),
+            (20,4,45,3),(20,4,61,1),(20,4,64,0),(22,2,55,2),(24,6,50,2),(24,6,50,3),(24,6,62,0),(24,6,62,1),(30,2,54,3),(30,2,62,2),(30,2,69,0),(30,2,69,1),
+            (32,6,55,3),(32,6,62,2),(32,6,67,1),(32,6,71,0),(38,2,55,3),(38,2,62,2),(38,2,67,1),(38,2,71,0),(40,6,57,2),(40,6,57,3),(40,6,64,1),(40,6,73,0),
+            (46,2,57,2),(46,2,57,3),(46,2,64,1),(46,2,73,0),(48,14,50,3),(48,14,57,2),(48,14,66,1),(48,14,74,0),(62,2,66,1),(62,2,74,0),(64,2,66,1),
+            (64,2,74,0),(64,4,38,3),(66,2,69,1),(66,2,73,0),(68,2,67,1),(68,2,71,0),(70,2,66,1),(70,2,69,0),(72,3,66,1),(72,3,69,0),(72,4,38,3),(75,1,64,1),
+            (75,1,67,0),(76,2,62,1),(76,2,66,0),(78,2,66,1),(78,2,74,0),(80,2,66,1),(80,2,74,0),(80,4,38,3),(82,2,69,1),(82,2,73,0),(84,2,67,1),(84,2,71,0),
+            (86,2,66,1),(86,2,69,0),(88,3,66,1),(88,3,69,0),(88,4,38,3),(91,1,64,1),(91,1,67,0),(92,2,62,1),(92,2,66,0),(94,2,62,1),(94,2,66,0),(96,2,62,1),
+            (96,2,66,0),(98,2,62,1),(98,2,66,0),(100,2,62,1),(100,2,66,0),(102,1,62,1),(102,1,66,0),(102,2,50,3),(102,2,57,2),(103,1,64,1),(103,1,67,0),
+            (104,2,50,3),(104,2,57,2),(104,6,66,1),(104,6,69,0),(106,2,50,3),(106,2,57,2),(108,2,50,3),(108,2,57,2),(110,1,64,1),(110,1,67,0),(110,2,50,3),
+            (110,2,57,2),(111,1,62,1),(111,1,66,0),(112,2,61,1),(112,2,64,0),(112,6,57,3),(112,22,57,2),(114,2,61,1),(114,2,64,0),(116,2,61,1),(116,2,64,0),
+            (118,1,61,1),(118,1,64,0),(118,2,45,3),(119,1,62,1),(119,1,66,0),(120,2,45,3),(120,6,64,1),(120,6,67,0),(122,2,45,3),(124,2,45,3),(126,1,62,1),
+            (126,1,66,0),(126,2,45,3),(127,1,61,1),(127,1,64,0),(128,2,62,1),(128,2,66,0),(128,6,50,3),(130,4,66,1),(130,4,74,0),(134,2,50,3),(134,2,62,2),
+            (134,2,67,1),(134,2,71,0),(136,3,66,1),(136,3,69,0),(136,6,50,3),(136,6,62,2),(139,1,64,1),(139,1,67,0),(140,2,62,1),(140,2,66,0),(142,2,43,3),
+            (142,2,59,2),(142,2,64,1),(142,2,67,0),(144,4,45,3),(144,4,57,2),(144,4,62,1),(144,4,66,0),(148,2,57,2),(148,4,45,3),(148,4,61,1),(148,4,64,0),
+            (150,2,55,2),(152,8,50,3),(152,8,54,2),(152,8,62,0),(152,8,62,1),]},
+}
+HYMN = {"song": None, "zero": 0.0, "go": False, "heard": 0.0}
+PARTS = {0: (255, 190, 0), 1: (255, 0, 0), 2: (0, 255, 0), 3: (0, 70, 255)}      # gold, red, green, blue
+
+def hymn_notes(name):
+    """Every note of both verses in seconds: (start, length, column by pitch, pitch 0 to 1, part)."""
+    h = HYMNS[name]
+    low, high = min(n[2] for n in h["notes"]), max(n[2] for n in h["notes"])
+    tune = [n[2] for n in h["notes"] if n[3] == 0]
+    out = []
+    for verse in (0, 1):
+        for start, length, pitch, part in h["notes"]:
+            a, b = (min(tune), max(tune)) if part == 0 else (low, high)
+            up = (pitch - a) / (b - a)
+            out.append((h["lead"] + verse * (h["verse"] + h["gap"]) + start / 4 * h["beat"], length / 4 * h["beat"], round(up * (WIDTH - 1)), up, part))
+    return sorted(out)
+
+def glow(pic, x, y, color, part=1.0):
+    """Add light to one spot, keeping the brighter of old and new."""
+    if 0 <= x < WIDTH and 0 <= y < HEIGHT and part > 0:
+        pic[y][x] = [max(old, new * min(1, part)) for old, new in zip(pic[y][x], color)]
+
+def sky(pic, t, strength):
+    """Quiet stars that slowly twinkle."""
+    for n in range(16):
+        x, y = (n * 7 + 3) % WIDTH, (n * 11 + n // 5) % HEIGHT
+        glow(pic, x, y, (90, 110, 255), strength * (0.35 + 0.3 * math.sin(t * (0.5 + n % 5 * 0.13) + n * 2.1)))
+
+def look_stars(pic, t, notes):
+    """The tune is a gold star that leaves a trail across the night sky."""
+    sky(pic, t, 0.8)
+    for start, length, x, up, part in notes:
+        age = t - start
+        if part == 0 and 0 <= age < length + 1.6:
+            y = round((1 - up) * (HEIGHT - 1))
+            bright = 1 if age < length else 0.55 * (1 - (age - length) / 1.6)
+            glow(pic, x, y, PARTS[0], bright)
+            if age < length:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    glow(pic, x + dx, y + dy, (150, 90, 0), 0.5 * max(0, 1 - age / 1.2))
+        elif part == 3 and 0 <= age < length:
+            glow(pic, x, HEIGHT - 1, PARTS[3], 0.5)
+
+def look_bars(pic, t, notes):
+    """All four parts sing at once: low notes on the left, high notes on the right."""
+    for start, length, x, up, part in notes:
+        age = t - start
+        if 0 <= age < length + 0.25:
+            fade_out = 1 if age < length else 1 - (age - length) / 0.25
+            tall = (HEIGHT if part == 0 else 4) - min(2, age * 2.5)
+            for dx, cut in ((0, 0), (-1, 1.6), (1, 1.6)):
+                for n in range(HEIGHT):
+                    glow(pic, x + dx, HEIGHT - 1 - n, PARTS[part], fade_out * min(1, tall - cut - n) * (1 if dx == 0 else 0.45))
+
+def look_bursts(pic, t, notes):
+    """Every note of the tune throws a ring of light."""
+    for start, length, x, up, part in notes:
+        age = t - start
+        if part == 0 and 0 <= age < 0.9:
+            cy, size = (1 - up) * (HEIGHT - 1), age * 9
+            color = [int(c, 16) for c in (lambda s: (s[0:2], s[2:4], s[4:6]))(rainbow(round(up * 20) + int(start)))]
+            for y in range(HEIGHT):
+                for px in range(WIDTH):
+                    near = 1 - abs(math.hypot(px - x, y - cy) - size) / 1.1
+                    if near > 0:
+                        glow(pic, px, y, color, near * (1 - age / 0.9))
+        if part == 0 and 0 <= age < length:
+            glow(pic, x, round((1 - up) * (HEIGHT - 1)), (255, 255, 255))
+        elif part == 3 and 0 <= age < length:
+            for dx in (-1, 0, 1):
+                glow(pic, x + dx, HEIGHT - 1, PARTS[1 if int(start) % 2 else 2], 0.7)
+
+def look_falling(pic, t, notes):
+    """From heaven above: each note of the tune comes down and lands."""
+    sky(pic, t, 0.35)
+    for start, length, x, up, part in notes:
+        if part != 0:
+            continue
+        age = t - start
+        if -0.75 <= age < 0:                                 # on the way down, landing right on the beat
+            where = (age + 0.75) / 0.75 * (HEIGHT - 1)
+            for n in range(3):
+                glow(pic, x, round(where) - n, (255, 235, 180), (1, 0.4, 0.15)[n])
+        elif 0 <= age < 3:
+            for dx in range(-2, 3):
+                glow(pic, x + dx, HEIGHT - 1, PARTS[0], (1 - age / 3) * (1 - abs(dx) * 0.38))
+            glow(pic, x, HEIGHT - 2, PARTS[0], 0.6 * (1 - age * 2))
+
+LOOKS = {"stars": look_stars, "bars": look_bars, "bursts": look_bursts, "falling": look_falling}
+
+def hymn_picture(name, t, notes):
+    h, pic = HYMNS[name], [[(0, 0, 0)] * WIDTH for _ in range(HEIGHT)]
+    last = h["lead"] + 2 * h["verse"] + h["gap"]
+    if t < last:
+        LOOKS[h["look"]](pic, t, [n for n in notes if n[0] - 0.8 <= t < n[0] + n[1] + 3])
+    else:                                                    # the last chord: a gold star
+        for y, row in enumerate(star_picture()):
+            for x, color in enumerate(row):
+                if color != OFF:
+                    glow(pic, x, y, PARTS[0], min(1, 0.3 + (t - last)))
+    return [["%02X%02X%02X" % tuple(int(c) for c in spot) for spot in row] for row in pic]
+
+def hymn_says(msg):
+    """The phone reports what it is playing and how far along it is."""
+    song, at = msg.get("song"), msg.get("at")
+    if song in HYMNS and isinstance(at, (int, float)):
+        with LOCK:
+            zero, go = time.time() - at, bool(msg.get("go"))
+            if HYMN["song"] != song or not HYMN["go"] or abs(zero - HYMN["zero"]) > 0.25:
+                HYMN["zero"] = zero
+            else:
+                HYMN["zero"] += 0.25 * (zero - HYMN["zero"])             # small slips are eased in, so the lights never jump
+            fresh = go and not HYMN["go"]
+            HYMN.update(song=song, go=go, heard=time.time())
+            if fresh and WANT["act"] != "hymns":
+                choose("hymns")
+    return {"act": WANT["act"]}
+
+def act_hymns():
+    """Follow the phone. Goes back to the names after 2 quiet minutes."""
+    ready, notes, quiet = None, [], time.time()
+    while True:
+        name, t = HYMN["song"], time.time() - HYMN["zero"]
+        if HYMN["go"] and name and t < HYMNS[name]["length"] + 1:
+            if ready != name:
+                ready, notes = name, hymn_notes(name)
+            quiet = time.time()
+            yield hymn_picture(name, t, notes), 0.03
+        else:
+            HYMN["go"] = False
+            if time.time() - quiet > 120:
+                choose("names")
+            pic = [[(0, 0, 0)] * WIDTH for _ in range(HEIGHT)]
+            sky(pic, time.time() % 10000, 1)
+            yield [["%02X%02X%02X" % tuple(int(c) for c in spot) for spot in row] for row in pic], 0.06
+
+ACTS["hymns"] = act_hymns
+
+HYMN_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Christmas hymns</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1226;color:#fdf8ea;font:19px/1.4 system-ui,"Segoe UI",sans-serif;padding:max(16px,env(safe-area-inset-top)) 14px 40px}main{max-width:620px;margin:0 auto}h1{font-size:31px;margin:2px 0 10px}audio{width:100%}
+#words{background:#141d3a;border-radius:16px;padding:18px 14px;margin:12px 0;text-align:center;min-height:142px;display:flex;flex-direction:column;justify-content:center;gap:8px}#line{font-size:27px;font-weight:700;line-height:1.25;color:#ffd76a}#next{color:#aeb8d6}
+button{font:600 20px system-ui,"Segoe UI",sans-serif;color:#fff;background:#1c2748;border:1px solid #46558a;border-radius:14px;min-height:58px;padding:8px 16px;cursor:pointer}.song{display:block;width:100%;text-align:left;margin:8px 0}.on{background:#ffc000;border-color:#ffc000;color:#221800}#all{width:100%;background:#1f9d49;border-color:#1f9d49;font-size:23px}
+#fix{display:flex;gap:10px;align-items:center;margin:8px 0}#fix button{flex:1;font-size:17px}#fix span{min-width:92px;text-align:center}p{color:#cbd3ea;margin:10px 0}#msg{color:#ffb3a8;min-height:1.4em}h2{font-size:20px;margin:24px 0 4px}</style></head><body><main>
+<h1>Christmas hymns</h1><button id="all">Play them all</button><div id="words"><div id="line">Pick a hymn</div><div id="next">The words show up here so everyone can sing.</div></div><audio id="a" controls preload="none"></audio><p id="msg"></p><div id="list"></div>
+<h2>Do the lights match the music?</h2><div id="fix"><button id="early">Lights sooner</button><span id="off"></span><button id="late">Lights later</button></div><p>A wireless speaker plays a little late. If the lights run ahead of the sound, tap <b>Lights later</b>.</p></main>
+<script>const H=__HYMNS__,SITE="https://home-hub-web-hoegh-home.vercel.app/hub/wall/hymns/",$=i=>document.getElementById(i),a=$("a"),K=Object.keys(H);let cur=null,all=false,off=0,bad=0;try{off=+localStorage.getItem("hymnoff")||0}catch(e){}
+function shown(){$("off").textContent=off?(off>0?"+":"−")+Math.abs(off).toFixed(1)+" sec":"No change"}shown();
+async function tell(){if(!cur)return;try{const c=new AbortController(),k=setTimeout(()=>c.abort(),3000);await fetch("/say",{method:"POST",body:JSON.stringify({do:"hymn",song:cur,at:a.currentTime-off,go:!a.paused&&!a.ended}),signal:c.signal});clearTimeout(k);bad=0}catch(e){bad++}$("msg").textContent=bad>2?"Can't reach the wall. Is this phone on the same WiFi as the Pi?":""}
+function play(k){cur=k;a.src=SITE+k+".m4a";const p=a.play();if(p)p.catch(()=>{$("msg").textContent="Tap the play button to start."});if("mediaSession"in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:H[k].title,artist:"The light wall"});document.querySelectorAll(".song").forEach(b=>b.classList.toggle("on",b.dataset.k===k))}
+K.forEach(k=>{const b=document.createElement("button");b.className="song";b.dataset.k=k;b.textContent=H[k].title;b.onclick=()=>{all=false;play(k);scrollTo({top:0,behavior:"smooth"})};$("list").append(b)});$("all").onclick=()=>{all=true;play(K[0])};
+for(const e of["playing","pause","seeked","ended"])a.addEventListener(e,tell);a.addEventListener("ended",()=>{const n=K.indexOf(cur)+1;if(all&&n<K.length)play(K[n]);else all=false});a.addEventListener("error",()=>{if(cur)$("msg").textContent="The music didn't load. This phone needs internet too."});setInterval(()=>{if(cur&&!a.paused)tell()},1000);
+$("early").onclick=()=>{off=Math.max(-3,Math.round((off-.1)*10)/10);save()};$("late").onclick=()=>{off=Math.min(3,Math.round((off+.1)*10)/10);save()};function save(){shown();try{localStorage.setItem("hymnoff",off)}catch(e){}tell()}
+setInterval(()=>{if(!cur)return;const w=H[cur].words,t=a.currentTime+.25;let i=-1;while(i+1<w.length&&w[i+1][0]<=t)i++;$("line").textContent=i<0?H[cur].title:w[i][1];$("next").textContent=i+1<w.length?w[i+1][1]:""},120);
+</script></body></html>"""
+
+def hymn_page():
+    words = {}
+    for k, h in HYMNS.items():
+        lines = [[round(h["lead"] + v * (h["verse"] + h["gap"]) + beat * h["beat"], 2), text] for v in (0, 1) for beat, text in zip(h["at"], h["words"][v])]
+        words[k] = {"title": h["title"], "words": lines}
+    return HYMN_PAGE.replace("__HYMNS__", json.dumps(words))
+
+def about_lights():
+    """What can this light controller do? Goes to Claude with the Pi's address."""
+    try:
+        info = json.load(urllib.request.urlopen(LIGHTS + "/json/info", timeout=4))
+        return {k: info.get(k) for k in ("ver", "arch", "brand", "product", "fxcount", "leds")} | {"extras": list((info.get("u") or {}).keys())[:12]}
+    except Exception:
+        return {}
+
 
 if __name__ == "__main__":
     find_lights()
