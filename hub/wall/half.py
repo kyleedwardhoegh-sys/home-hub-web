@@ -10,7 +10,7 @@ BRIGHT = 90           # 0 to 255
 SECONDS = 20          # how long each clock stays up
 MESSAGE = "DO NOT FEAR, {NAME}, FOR UNTO YOU A SAVIOR IS BORN"      # Nash: change this one!
 NAMES = ["NELLIE", "LOGAN", "KYLE", "NASH", "BRENT", "OWEN", "NANCY", "LEAH", "LISA", "MITCH", "NORA", "MILES",
-         "ELOUISE", "CLARA", "ELSIE", "ADA", "GRETA", "SILAS"]      # {NAME} in the message becomes each of these in turn
+         "ELOISE", "CLARA", "ELSIE", "ADA", "GRETA", "SILAS"]      # {NAME} in the message becomes each of these in turn
 ENDING = "MERRY CHRISTMAS!"             # after the last name
 NAMES_PER_CLOCK = 6                     # how many names between the clocks
 GOLD_WORDS = ["SAVIOR"]                 # these words are gold; the others take turns red and green
