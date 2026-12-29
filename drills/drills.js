@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const TRACKS = ["Morning", "After School", "Night"];
 // Shooting first, then handles, then everything else (same priorities as the hub).
 const CAT_ORDER = ["Dunn Shooting", "Love Shooting", "Shooting Feel", "Garage / No Hoop", "Tests", "Film & Study",
-  "Dribbling", "Two Ball", "Basketball Skills", "Rebounding", "Defense", "Agility & Quickness", "Explosive",
+  "Dribbling", "Two Ball", "Basketball Skills", "Rebounding", "Defense", "Stealing", "Agility & Quickness", "Explosive",
   "Lifting", "Team Training", "Team & Trainer", "Mindset"];
 const STATUS_TEXT = { good: "Good video", weak: "Worth a look", none: "Needs a video" };
 

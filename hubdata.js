@@ -142,6 +142,32 @@
     ...(Number(a["Course Week"]) > 0 ? { week: Number(a["Course Week"]) } : {}),
   });
 
+  // ---------- drills that live in the website, not the Sheet (Kyle 2026-12-29) ----------
+  // Stealing and defense drills for the drill library (/drills/). They are in NO daily plan: kids pick them there.
+  // Cues come from each video's transcript or description; set and rep counts are Claude's starting numbers.
+  // To change one, edit it here, or add an Activity Library row with the same ID in the Sheet: the Sheet's row wins.
+  const LD = "YS2rbJVMCOQ", yt = (id, t) => `https://youtu.be/${id}${t ? "?t=" + t : ""}`;
+  const EXTRA_DRILLS = [
+    // id, name, category, sets, per set, who, video, source, cue
+    ["ST1", "Drop and tap (quick hands)", "Stealing", 3, "10 taps, switch hands each set", "solo", yt("YOfz4xTT3Is", 93), "ATTACKBball", "Drop the ball hard and tap it before it hits the floor. If it hits the floor, it doesn't count."],
+    ["ST2", "Silent-count steal: 1, 2, 3, go", "Stealing", 3, "5 steals, switch hands each set", "partner", yt(LD, 62), "Lockdown Defense", "Count the dribbles in your head. On 3, explode off your back foot and go through the ball low, between the hand and the floor."],
+    ["ST3", "Silent-count steal on the move", "Stealing", 3, "5 steals", "partner", yt(LD, 155), "Lockdown Defense", "Keep an arm and a half of space while they bring it up. Be patient, then go on the third dribble."],
+    ["ST4", "Wide steal on the crossover", "Stealing", 3, "8 crossovers", "partner", yt(LD, 210), "Lockdown Defense", "Hands wide and level. Beat the ball to the other hand and knock it behind them. Warm up with low-fives."],
+    ["ST5", "Layup swipe steal", "Stealing", 3, "6 gathers", "partner", yt(LD, 444), "Lockdown Defense", "Stay in front. When they gather, swipe the outside edge of the ball. If you miss, wall up."],
+    ["ST6", "Poke steal", "Stealing", 3, "5 pokes each hand", "partner", yt("pKGg7PjQOJA"), "Coach Frikki", "Look for it on hesitations and in-and-outs. It's easier when the dribbler faces the sideline."],
+    ["ST7", "Passing-lane launch", "Stealing", 3, "6 launches", "solo", yt("87XA7Jp7tkw", 64), "Lockdown Defense", "Back foot turned out, hands down so the pass looks open. Then send your whole body through the lane, not just your arm."],
+    ["ST8", "Deflection drill: 3 passers, 1 defender", "Stealing", 3, "45 sec in the middle", "group", yt("ki1eWYiNe0U", 9), "Breakthrough Basketball", "Start in your stance with your hands already up. Guess the next pass and get a finger on it."],
+    ["DF1", "Defensive push steps", "Defense", 3, "5 trips across the lane and back", "solo", yt("sIxe6cBk0qY", 58), "One Up Basketball", "Push hard off the back leg. One hand digs at the ball, the other is ready for the shot. Don't drag your feet."],
+    ["DF2", "Foot fire and quick turn", "Defense", 3, "30 sec", "partner", yt("s46bufWWJ6c", 61), "Breakthrough Basketball", "Partner points at a shoulder: quick turn 45 degrees and right back. Eyes and chest stay on the ball handler."],
+    ["DF3", "Turn, sprint, cut them off", "Defense", 3, "6 turns", "partner", yt("s46bufWWJ6c", 131), "Breakthrough Basketball", "Beaten by a couple of steps? Turn and sprint to where they're going to be, not where they are."],
+    ["DF4", "Closeout and backpedal", "Defense", 3, "5 closeouts", "solo", yt("sIxe6cBk0qY", 142), "One Up Basketball", "Sprint, then quick choppy steps for the last 2 or 3 feet. Get there under control with a hand ready."],
+    ["DF5", "Vegas closeouts (full court)", "Defense", 2, "1 trip down and back", "solo", yt("Bg1ZlDzvF3g", 20), "Coach Ashworth", "Close out, slide, sprint to the next line. Finish by backpedaling and calling out \"basket!\""],
+    ["DF6", "Slide, run, slide", "Defense", 3, "4 trips", "solo", yt("-VIyqmT1T-Y", 154), "THINCPRO Basketball", "Slide, break into a run to catch up, then drop right back into your slide."],
+    ["DF7", "Guard the yard", "Defense", 4, "5 sec, then switch", "partner", yt("C9uoT8NnZos"), "Billy Clapper", "Guard 3 feet to your left and 3 feet to your right. Keep the ball in front of you for 5 seconds."],
+    ["DF8", "Alley 1-on-1 (no hands)", "Defense", 3, "1 possession on defense", "partner", yt("4edh1Kuxarg", 36), "Championship Productions", "Keep your chest in front. Any hand touch is a foul. Play until you get the rebound or they score."],
+  ].map(([id, name, category, sets, perSet, who, video, source, cue]) => ({ id, name, category, source, sets, perSet, labels: [], pts: 1, video, cue, result: "", resultOf: null, who, tracks: TRACKS.slice(), active: true, calendarMatch: "" }));
+  const withExtra = (lib) => (lib ? lib.concat(EXTRA_DRILLS.filter((x) => !lib.some((a) => String(a.id) === x.id))) : lib);
+
   const SHOOT_CATS = ["Love Course", "Love Shooting", "Dunn Shooting", "Shooting Feel"];
   function planFor(tabs, player) {
     const p = (tabs.Players || []).find((x) => x["Player"] === player && truthy(x["Active"]));
@@ -331,7 +357,8 @@
         if (!b) return;
         const prizes = (tabs.Prizes || []).filter((r) => r["Player"] === p["Player"] || r["Player"] === "All").map((r) => ({
           player: r["Player"], type: r["Type"], prize: r["Prize"], target: Number(r["Target Points"]) || 100, start: ymdOf(r["Start Date"]) }));
-        out["plan:" + p["Player"]] = { player: { name: b.p["Player"], tracks: b.trackNames, visual: b.p["Visual"] || "Bomb", theme: b.p["Theme"] || "" }, tracks: b.tracks, prizes };
+        out["plan:" + p["Player"]] = { player: { name: b.p["Player"], tracks: b.trackNames, visual: b.p["Visual"] || "Bomb", theme: b.p["Theme"] || "",
+          ownOnly: String(b.p["Own Plan Only"]).toUpperCase() === "TRUE" }, tracks: b.tracks, prizes };
       });
       if (cal && cal.events) {
         const evs = normEvents(cal);
@@ -555,7 +582,7 @@
     if (SB_ON) {
       const b = await built();
       if (b.players) {
-        const out = { players: b.players, plans: {}, library: b.library || null, source: "db" };
+        const out = { players: b.players, plans: {}, library: withExtra(b.library) || null, source: "db" };
         b.players.forEach((p) => { out.plans[p.name] = b["plan:" + p.name] || null; });
         return out;
       }
@@ -564,7 +591,7 @@
         const out = { players: [], plans: {}, library: null, source: "db" };
         d.forEach((x) => {
           if (x.id === "players") out.players = x.data;
-          else if (x.id === "library") out.library = x.data;
+          else if (x.id === "library") out.library = withExtra(x.data);
           else out.plans[x.id.slice(5)] = x.data;
         });
         out.players.forEach((p) => { if (!out.plans[p.name]) out.plans[p.name] = null; });

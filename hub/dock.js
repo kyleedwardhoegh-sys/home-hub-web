@@ -13,6 +13,7 @@
     ["stars", "⭐", "Stars", "#34c759"],
     ["Nellie", "🏀", "Nellie", "#e64f8f"],
     ["Nash", "🏀", "Nash", "#2f8fdc"],
+    ["drills", "📋", "Drills", "#ff6b35", "/drills/"],
     ["timer", "⏱", "Timer", "#ff9f0a"],
     ["knee", "🦵", "Knee PT", "#ff7eb6", "/knee/"],
     ["countdowns", "⏳", "Countdown", "#bf5af2"],
@@ -21,6 +22,7 @@
     ["screens", "📺", "Screens", "#30b0c7", "/hub/screens/"],
     ["react", "⚡", "Reaction", "#ffd60a", "/hub/react/"],
   ];
+  const KIDS = ["Nellie", "Nash"];
   window.HubDock = true;
 
   function leave() { if (window.HubTimer) window.HubTimer.hide(); window.hub.closeSheets(); window.hub.closeApps(); }
@@ -35,7 +37,8 @@
       if (id === "countdowns") { leave(); return H.countdowns(); }
     }
     const to = { home: HUB + k(""), stars: HUB + k("?app=stars"), Nellie: HUB + k("?app=training&kid=Nellie"), Nash: HUB + k("?app=training&kid=Nash"),
-      timer: HUB + k("?app=timer"), countdowns: HUB + k("?countdowns=1"), knee: ROOT + "knee/" + k(""), lights: HUB + "lights/" + k(""),
+      timer: HUB + k("?app=timer"), countdowns: HUB + k("?countdowns=1"), knee: ROOT + "knee/" + k(""), drills: ROOT + "drills/" + k(KIDS.includes(here()) ? "?kid=" + here() : ""),   // from a kid's Training: straight to that kid's drills
+       lights: HUB + "lights/" + k(""),
       wall: HUB + "wall/" + k(""), screens: HUB + "screens/" + k(""), react: HUB + "react/" + k("") }[id];
     if (to) location.href = to;
   }

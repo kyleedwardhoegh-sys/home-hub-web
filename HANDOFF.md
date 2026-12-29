@@ -204,7 +204,16 @@ Likely mapping (confirm specifics with Kyle when that project starts, don't assu
   - Database path: `v3PublishEvents` stores `todos: {date: [{track, item}]}` in each `events:<Name>` doc, and `hubdata.js` `assemble()` applies the same rule.
 - Install: run `v2CalendarCredit` once. It adds the column and the MBT1 row, and is safe to re-run.
 
-### Drill Library page `/drills/` (2026-10-14)
+### Kids' drill picker `/drills/` (2026-12-29)
+Kyle: a site with all drills by skill, easy to select and mark done so the kids get credit.
+- `drills/index.html` + `pick.js` + `pick.css`: Who's training? -> 8 skills (`GROUPS` maps Sheet categories) -> rows with one button per set. The old page is now **`/drills/dad.html`** (video status, `drills.js`).
+- **Credit:** `HubData.post toggleSet` -> `set_log`, same as Training. The Stars app turns `set_log` into stars when it refreshes (every 5 min on the kiosk). A drill is logged under the current workout, or the one it's planned in.
+- **Injury plan:** if Players > Own Plan Only is TRUE, only drills in that kid's plan can be checked; the rest show as locked. `hubdata.js` passes it as `plan.player.ownOnly`.
+- **Website-only drills:** `EXTRA_DRILLS` in `hubdata.js` (ST1-ST8 stealing, DF1-DF8 defense). In no daily plan. A Sheet row with the same ID wins. To put one in a daily plan, add it to the Sheet's Activity Library with that ID, then to Track Plan.
+- Knee PT is only a link (own page, own stars). Course drills appear as the kid reaches that week. Kiosk goes back to "Who's training?" after 5 quiet minutes.
+- Bottom bar has a Drills icon (`hub/dock.js`); from a kid's Training it opens that kid.
+
+### Drill Library page `/drills/` (2026-10-14; moved to `/drills/dad.html` 2026-12-29)
 - Dad-facing review page showing every drill in the kids' plans with its video, grouped by category (shooting first, then handles, then the rest).
   - **Status chips:** Good video / Worth a look / Needs a video. They double as filters.
   - **Filters:** track, kid, search, and (once the `library` doc exists) "Whole library" to include drills that aren't in any plan.
