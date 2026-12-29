@@ -28,24 +28,28 @@
 <main class="lib">
   <header class="lib-head">
     <h1>Drill videos</h1>
-    <p class="muted">Every drill in the kids' plans and its video. Tap a video to play it here. <a href="./">Kids' drills &rarr;</a></p>
+    <p class="muted">Pick a category. Tap a video to play it here. <a href="./">Kids' drills &rarr;</a></p>
   </header>
 
-  <section id="stats" class="stats" aria-label="Video status"></section>
+  <nav id="skills" class="skills" aria-label="Categories"></nav>
+  <nav id="cats" class="cats" aria-label="Kinds of drill" hidden></nav>
 
-  <section class="filters" aria-label="Filters">
-    <div class="seg" id="f-track" role="group" aria-label="Track"></div>
-    <div class="seg" id="f-kid" role="group" aria-label="Player"></div>
-    <input id="f-q" class="search" type="search" placeholder="Search drills, channels, cues…" autocomplete="off" />
-  </section>
-
-  <nav id="cats" class="cats" aria-label="Categories"></nav>
+  <details class="moref">
+    <summary>Search and more filters</summary>
+    <section class="filters" aria-label="Filters">
+      <input id="f-q" class="search" type="search" placeholder="Search drills, channels, cues…" autocomplete="off" />
+      <div class="seg" id="f-track" role="group" aria-label="Track"></div>
+      <div class="seg" id="f-kid" role="group" aria-label="Player"></div>
+    </section>
+    <section id="stats" class="stats" aria-label="Video status"></section>
+  </details>
 
   <div id="list"><div class="lib-empty"><div class="spinner" aria-hidden="true"></div>Loading the drills…</div></div>
 </main>
 
 <div id="toast" class="toast" hidden></div>
 <script src="../hubdata.js"></script>
+<script src="groups.js"></script>
 <script src="drills.js"></script>
 <script src="../hub/dock.js"></script><script src="../hub/cc-link.js"></script>
 <script src="/track.js" defer></script>

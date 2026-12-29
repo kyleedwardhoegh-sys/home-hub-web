@@ -73,3 +73,30 @@ a.nav-btn { display: inline-flex; align-items: center; text-decoration: none; }
   .seg { overflow-x: auto; max-width: 100%; }
   .grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- categories first (2026-12-29) ---------- */
+.skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.skills button { min-height: 92px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 20px; background: var(--card); display: grid; place-content: center; justify-items: center; gap: 1px; touch-action: manipulation; }
+.skills span { font-size: 1.6rem; line-height: 1.15; }
+.skills b { font-family: var(--display); font-weight: 800; font-size: 1rem; line-height: 1.1; }
+.skills i { font-style: normal; font-weight: 600; font-size: .85rem; color: var(--ink-2); }
+.skills button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.skills button[aria-pressed="true"] i { color: #fff; }
+.cats { flex-wrap: wrap; overflow: visible; }
+.cat-chip { min-height: 52px; padding: 0 16px; font-size: .95rem; }
+.cat-chip[aria-pressed="true"] { background: var(--accent2); color: #fff; }
+.moref summary { min-height: 52px; display: flex; align-items: center; font-weight: 700; cursor: pointer; color: var(--ink-2); }
+.moref summary::before { content: "▸"; margin-right: 8px; }
+.moref[open] summary::before { content: "▾"; }
+.filters, .kiosk .filters { position: static; padding: 4px 0 12px; }
+@media (min-width: 1000px) { .skills { grid-template-columns: repeat(9, minmax(0, 1fr)); } .skills b { font-size: .85rem; } }
+/* phones: short buttons, so the videos show without hunting */
+@media (max-width: 600px), (max-height: 500px) {
+  .skills { gap: 8px; }
+  .skills button { min-height: 60px; }
+  .skills span { display: none; }
+  .skills b { font-size: .95rem; }
+}
+@media (max-height: 500px) { .skills { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+#list { scroll-margin-top: 72px; }
+.kiosk #list { scroll-margin-top: 8px; }

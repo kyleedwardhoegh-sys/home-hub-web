@@ -14,17 +14,7 @@
   if (KIOSK) document.documentElement.classList.add("kiosk");
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const GROUPS = [
-    ["shooting", "🎯", "Shooting", ["Dunn Shooting", "Love Shooting", "Love Course", "Shooting Feel", "Garage / No Hoop", "Tests"]],
-    ["dribbling", "🏀", "Dribbling", ["Dribbling", "Two Ball", "Line Drills", "Wall Drills", "Touch & Feel"]],
-    ["finishing", "🪜", "Finishing", ["Finishing Drills"]],
-    ["rebounding", "💥", "Rebounding", ["Rebounding"]],
-    ["defense", "🛡️", "Defense", ["Defense"]],
-    ["stealing", "🖐️", "Stealing", ["Stealing"]],
-    ["speed", "⚡", "Speed & power", ["Agility & Quickness", "Explosive", "Lifting"]],
-    ["more", "🧠", "More", []], // anything not listed above
-  ].map(([id, icon, name, cats]) => ({ id, icon, name, cats }));
-  const groupOf = (cat) => (GROUPS.find((g) => g.cats.includes(cat)) || GROUPS[GROUPS.length - 1]).id;
+  const { GROUPS, groupOf } = window.DrillGroups; // groups.js
   const WHO = { solo: "👤 On your own", partner: "👥 With a partner", group: "👥 4 players" };
 
   const S = { kid: null, group: null, drill: null, hub: {}, lib: null, sub: {}, q: "", now: null, lastTap: 0, lastTouch: Date.now(), rate: 1, drills: [], locked: {} };
@@ -139,7 +129,7 @@
     const app = $("#app"), h = S.kid && H();
     if (!S.kid) {
       app.innerHTML = `<section class="hello"><h1>Who's training?</h1><div>${KIDS.map((k) => `<button type="button" class="big ${k}" data-kid="${k}"><i>${k.slice(0, 2)}</i>${k}</button>`).join("")}</div>
-        <a class="dad" href="dad.html${KIOSK ? "?kiosk=1" : ""}">Dad: check the videos</a></section>`;
+        <a class="dad" href="dad.html${KIOSK ? "?kiosk=1" : ""}">🎬 All videos by category</a></section>`;
       return;
     }
     if (!h || h.error) {

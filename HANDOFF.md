@@ -207,6 +207,7 @@ Likely mapping (confirm specifics with Kyle when that project starts, don't assu
 ### Kids' drill picker `/drills/` (2026-12-29)
 Kyle: a site with all drills by skill, easy to select and mark done so the kids get credit.
 - `drills/index.html` + `pick.js` + `pick.css`: Who's training? -> 8 skills (`GROUPS` maps Sheet categories) -> rows with one button per set. The old page is now **`/drills/dad.html`** (video status, `drills.js`).
+- **Videos page** `/drills/dad.html`: the same 8 skills filter the videos (Kyle 2026-12-29), then a second row for kinds; `#stealing` etc. opens on that skill. Skills live in `drills/groups.js`, shared by both pages.
 - **Credit:** `HubData.post toggleSet` -> `set_log`, same as Training. The Stars app turns `set_log` into stars when it refreshes (every 5 min on the kiosk). A drill is logged under the current workout, or the one it's planned in.
 - **Injury plan:** if Players > Own Plan Only is TRUE, only drills in that kid's plan can be checked; the rest show as locked. `hubdata.js` passes it as `plan.player.ownOnly`.
 - **Website-only drills:** `EXTRA_DRILLS` in `hubdata.js` (ST1-ST8 stealing, DF1-DF8 defense). In no daily plan. A Sheet row with the same ID wins. To put one in a daily plan, add it to the Sheet's Activity Library with that ID, then to Track Plan.

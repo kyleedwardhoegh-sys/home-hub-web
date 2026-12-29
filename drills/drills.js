@@ -7,13 +7,13 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TRACKS = ["Morning", "After School", "Night"];
-// Shooting first, then handles, then everything else (same priorities as the hub).
-const CAT_ORDER = ["Dunn Shooting", "Love Shooting", "Shooting Feel", "Garage / No Hoop", "Tests", "Film & Study",
-  "Dribbling", "Two Ball", "Basketball Skills", "Rebounding", "Defense", "Stealing", "Agility & Quickness", "Explosive",
-  "Lifting", "Team Training", "Team & Trainer", "Mindset"];
+// The 8 skills are shared with the kids' page (groups.js); their categories set the order here too.
+const { GROUPS, groupOf } = window.DrillGroups;
+const CAT_ORDER = GROUPS.flatMap((g) => g.cats);
 const STATUS_TEXT = { good: "Good video", weak: "Worth a look", none: "Needs a video" };
 
-const F = { status: "all", track: "All", kid: "All", q: "", scope: "plans" };
+const F = { status: "all", track: "All", kid: "All", q: "", scope: "all", skill: "", cat: "" };
+{ const h = location.hash.slice(1); if (GROUPS.some((g) => g.id === h)) F.skill = h; } // dad.html#stealing opens on Stealing
 let DRILLS = [], PLAYERS = [], HAS_LIBRARY = false;
 
 if (new URLSearchParams(location.search).has("kiosk")) {
@@ -160,26 +160,30 @@ function visible(d) {
   }
   return true;
 }
+const setSkill = (id) => { F.skill = id; F.cat = ""; history.replaceState(history.state, "", id ? "#" + id : location.pathname + location.search); };
 const catRank = (c) => { const i = CAT_ORDER.indexOf(c); return i === -1 ? 100 : i; };
 
 function render() {
-  // stats count everything that passes the non-status filters
-  const base = DRILLS.filter((d) => { const s = F.status; F.status = "all"; const ok = visible(d); F.status = s; return ok; });
-  const n = { all: base.length, good: 0, weak: 0, none: 0 };
+  // Each row of buttons counts what you'd see after tapping it.
+  const inSkill = (d) => (!F.skill || groupOf(d.category) === F.skill) && (!F.cat || (d.category || "Other") === F.cat);
+  const want = F.status; F.status = "all"; const any = DRILLS.filter(visible); F.status = want;
+  const base = any.filter(inSkill), n = { all: base.length, good: 0, weak: 0, none: 0 };
   base.forEach((d) => n[status(d)]++);
   $("#stats").innerHTML = [["all", "Drills", ""], ["good", STATUS_TEXT.good, "good"], ["weak", STATUS_TEXT.weak, "weak"], ["none", STATUS_TEXT.none, "none"]]
     .map(([k, label, cls]) => `<button class="stat ${cls}" type="button" data-status="${k}" aria-pressed="${F.status === k}"><b>${n[k]}</b>${label}</button>`).join("");
 
-  const shown = DRILLS.filter(visible);
+  const pass = DRILLS.filter(visible), shown = pass.filter(inSkill), count = (g) => pass.filter((d) => groupOf(d.category) === g).length;
+  $("#skills").innerHTML = [{ id: "", icon: "🎬", name: "All" }, ...GROUPS].map((g) => `<button type="button" data-skill="${g.id}" aria-pressed="${F.skill === g.id}"><span>${g.icon}</span><b>${esc(g.name)}</b><i>${g.id ? count(g.id) : pass.length}</i></button>`).join("");
+  const byRank = (a, b) => catRank(a) - catRank(b) || a.localeCompare(b);
+  const kinds = F.skill ? [...new Set(pass.filter((d) => groupOf(d.category) === F.skill).map((d) => d.category || "Other"))].sort(byRank) : [];
+  $("#cats").hidden = kinds.length < 2;
+  $("#cats").innerHTML = ["", ...kinds].map((c) => `<button class="cat-chip" type="button" data-cat="${esc(c)}" aria-pressed="${F.cat === c}">${esc(c || "All")}</button>`).join("");
   const cats = {};
   shown.forEach((d) => (cats[d.category || "Other"] = cats[d.category || "Other"] || []).push(d));
-  const names = Object.keys(cats).sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b));
-  $("#cats").innerHTML = names.map((c) => {
-    const gaps = cats[c].some((d) => status(d) === "none");
-    return `<button class="cat-chip${gaps ? " has-gaps" : ""}" type="button" data-cat="${esc(c)}">${esc(c)}<i>${cats[c].length}</i></button>`;
-  }).join("");
+  const names = Object.keys(cats).sort(byRank);
   if (!shown.length) { $("#list").innerHTML = `<div class="lib-empty">No drills match. Try clearing the search or filters.</div>`; return; }
-  const sortKey = (d) => (d.uses.some((u) => u.type === "must") ? 0 : d.inPlan ? 1 : 2);
+  // videos that play first, then must-dos, then the rest; turned-off drills last
+  const sortKey = (d) => (d.active === false ? 100 : 0) + { good: 0, weak: 10, none: 20 }[status(d)] + (d.uses.some((u) => u.type === "must") ? 0 : d.inPlan ? 1 : 2);
   $("#list").innerHTML = names.map((c, i) => {
     const list = cats[c].sort((a, b) => sortKey(a) - sortKey(b) || a.name.localeCompare(b.name));
     const missing = list.filter((d) => status(d) === "none").length;
@@ -198,16 +202,18 @@ function segs() {
   if (PLAYERS.length > 1) seg("#f-kid", "kid", [["All", "Both"], ...PLAYERS.map((p) => [p, p])]); else $("#f-kid").hidden = true;
   if (HAS_LIBRARY) {
     if (!$("#f-scope")) { const d = document.createElement("div"); d.className = "seg"; d.id = "f-scope"; $("#f-kid").after(d); }
-    seg("#f-scope", "scope", [["plans", "In plans"], ["all", "Whole library"]]);
+    seg("#f-scope", "scope", [["all", "All drills"], ["plans", "In the kids' plans"]]);
   }
 }
 
 $("#stats").addEventListener("click", (e) => { const b = e.target.closest(".stat"); if (!b) return; F.status = F.status === b.dataset.status ? "all" : b.dataset.status; render(); });
-$("#cats").addEventListener("click", (e) => {
-  const b = e.target.closest(".cat-chip"); if (!b) return;
-  const sec = [...document.querySelectorAll(".cat")].find((s) => s.dataset.cat === b.dataset.cat);
-  if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
-});
+// If less than half a video shows after picking, bring the videos up. Wide and tall screens stay put.
+function showVideos() {
+  const v = document.querySelector("#list .drill"), dock = document.querySelector(".hd");
+  if (v && F.skill && v.getBoundingClientRect().top + 100 > (dock ? dock.getBoundingClientRect().top : innerHeight)) $("#list").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("#skills").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setSkill(b.dataset.skill); render(); showVideos(); });
+$("#cats").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; F.cat = b.dataset.cat; render(); showVideos(); });
 let qT = null;
 $("#f-q").addEventListener("input", (e) => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim().toLowerCase(); render(); }, 150); });
 

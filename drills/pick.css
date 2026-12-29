@@ -12,7 +12,7 @@
 .big i { font-style: normal; width: 2.6em; height: 2.6em; border-radius: 50%; background: #ffffff2e; display: grid; place-items: center; }
 .big.Nellie { background: #d42a68; }
 .big.Nash { background: #1d63d8; }
-.dad { display: inline-block; padding: 24px; margin-top: 14px; color: var(--ink-2); font-weight: 600; }
+.dad { display: flex; align-items: center; justify-content: center; min-height: 72px; margin-top: 18px; border: 2px solid var(--line); border-radius: 22px; background: var(--card); color: var(--ink); font-weight: 700; text-decoration: none; }
 
 .ph { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; }
 .tt { flex: 1 1 150px; min-width: 0; }
