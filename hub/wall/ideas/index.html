@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Light wall ideas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f1a;color:#f4f1e8;font:18px/1.45 system-ui,"Segoe UI",sans-serif;padding:max(10px,env(safe-area-inset-top)) 12px calc(var(--dockh,0px) + 24px)}
+main{max-width:860px;margin:0 auto}h1{font-size:26px;line-height:1.2;margin:4px 0 8px}h2{font-size:22px;line-height:1.25;margin:10px 0 2px}p{margin:6px 0;color:#cdd4e4}a{color:#8fc2ff}
+canvas{display:block;width:100%;border-radius:8px}.idea{padding:18px 0;border-top:1px solid #2c3650}.for{color:#ffd76a;font-weight:600;margin:0}.need{font-size:16px;color:#aab2c5}
+button{font:600 17px/1.25 system-ui,"Segoe UI",sans-serif;color:#fff;background:#1a2236;border:2px solid #3a4562;border-radius:12px;min-height:56px;padding:8px;cursor:pointer;touch-action:manipulation}
+button.on{border-color:#ffc000;background:#332a10}button:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}
+.votes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}#who{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 18px}.msg{min-height:1.4em;font-size:16px;color:#ffd76a}
+</style></head><body><main>
+<h1>12 ideas for the light wall</h1>
+<p>Each preview uses the planned layout: 25 × 15, all 375 lights. They are short made-up scenes, not finished games.</p>
+<p>Who's voting?</p><div id="who"></div>
+<div id="list"></div><p id="err" role="status"></p>
+<p><a href="../designs/">Compare the four layouts</a></p>
+</main><script>
+// Pictures come from hub/wall/ideas.py (python tools/wall_ideas.py). Votes: quiz_answers, deck "wallideas", row wi|<idea>|<person>.
+const DB="https://xfnxjkstiwnrshprnzsz.supabase.co/rest/v1/quiz_answers",KEY="sb_publishable_cFFIRMpngL0aFzQ7SHe2eg_lpK7k9Jg",HD={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};
+const NOW="Needs no hit sensors.",HIT="Needs the ball sensors first.";
+const IDEAS=[["fill","Fill the Wall","Everyone, together","Every workout set anyone finishes turns on one light in that person's color. When all 375 are lit, they flip over into a hidden picture: the family reward. Nobody wins alone.",NOW+" The hub already saves the kids' sets."],
+["eyesup","Eyes Up","Nellie and Nash","Dribble while numbers flash. The bright side says which hand to use. Call out the total at the end. You can't look at the ball and get it right.",NOW],
+["buzzer","Buzzer Beater","Nellie and Nash","Five, four, three… get the shot off before the border runs out. Somebody taps “made it” on a phone and the wall goes wild.",NOW],
+["defense","Read the Defense","Nash","Three receivers run routes. The first one to turn green gets covered late. Wait for the second read, then throw at the green one.",HIT],
+["bite","Bite!","Nash","A quiet lake and a bobber. When it goes under, the first person to tap their phone hooks the fish. Wait too long and it's gone. Biggest fish stays on the board.",NOW],
+["crack","Crack the Code","Nash, against anyone","Somebody hides four colors. White dot: right color, right spot. Orange dot: right color, wrong spot. Crack it in the fewest tries.",NOW+" Guess from a phone."],
+["squish","Squish","Nellie","Slow, glowing blobs. Hit one and it squashes flat, then jiggles back. No score. Just for the feel of it.",HIT+" Works as a mood light until then."],
+["flags","Flag Night","Logan","A flag appears one piece at a time. First to name the country picks dinner from there, or adds it to the dream trip list.",NOW],
+["campfire","Reading Campfire","Logan and everyone","The fire burns while the family reads. A new star comes out every few minutes. When the timer ends, it burns down to embers.",NOW],
+["rose","Luther's Rose","Confirmation class","Luther's seal builds one piece at a time: the cross in the heart, the white rose, the blue sky, the gold ring. Stop at each piece and ask the class what it means.",NOW],
+["grandpa","Grandpa's Clock","Grandpa Hoegh and Nash","The binary clock he built when he was young, three feet wide. Green hours, yellow minutes, red seconds. In each column, count 1, 2, 4, 8 from the bottom.",NOW],
+["postcard","Postcard","Anyone far away","Draw on your phone in Florida or Iowa, and it appears on the wall in Minnesota.",NOW+" The wall has to be on and online."]];
+const VOTES=[["yes","👍 Build it"],["maybe","🤔 Maybe"],["no","👎 Skip"]],$=i=>document.getElementById(i),el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
+let D=null,who="Dad",mine={};const cards=[],glow={};
+function sprite(c){if(glow[c])return glow[c];const s=el("canvas");s.width=s.height=80;const g=s.getContext("2d"),r=g.createRadialGradient(40,40,8,40,40,38);r.addColorStop(0,"#"+c+"b0");r.addColorStop(1,"#"+c+"00");g.fillStyle=r;g.fillRect(0,0,80,80);g.fillStyle="#"+c;g.beginPath();g.arc(40,40,13,0,7);g.fill();return glow[c]=s}
+function paint(k){const g=k.g,A=D.acts[k.id],P=30;g.globalCompositeOperation="source-over";g.fillStyle="#15161a";g.fillRect(0,0,930,450);g.fillStyle="#050506";for(let y=0;y<15;y++)for(let x=0;x<31;x++){g.beginPath();g.arc(x*P+15,y*P+15,10,0,7);g.fill()}
+  const f=A.frames[Math.floor((performance.now()-k.t0)/1000*D.fps)%A.frames.length];g.globalCompositeOperation="lighter";
+  for(let n=0;n<f.length;n++){const c=A.map[f[n]];if(c!=="000000")g.drawImage(sprite(c),(n%D.w+3)*P+15-P,Math.floor(n/D.w)*P+15-P,P*2,P*2)}}
+let due=0;function tick(now){requestAnimationFrame(tick);if(!D||now<due)return;due=now+95;for(const k of cards)if(k.see)paint(k)}
+const eye=new IntersectionObserver(es=>es.forEach(e=>{const k=cards.find(k=>k.cv===e.target);if(e.isIntersecting&&!k.see)k.t0=performance.now();k.see=e.isIntersecting}),{threshold:.15});
+function show(){document.querySelectorAll("#who button").forEach(b=>{const on=b.textContent===who;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});for(const k of cards)k.bs.forEach(b=>{const on=mine[k.id+"|"+who]===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
+async function vote(k,v){const p=who;k.msg.textContent="Saving…";try{const r=await fetch(DB+"?on_conflict=id",{method:"POST",headers:{...HD,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:"wi|"+k.id+"|"+p,deck:"wallideas",card:k.id,person:p,skipped:false,note:JSON.stringify({vote:v,t:Date.now()})})});if(!r.ok)throw 0;mine[k.id+"|"+p]=v;k.msg.textContent="Saved for "+p+".";show()}catch(e){k.msg.textContent="That didn't save. Check the internet and tap it again."}}
+for(const n of ["Dad","Mom","Nellie","Nash"]){const b=el("button","",n);b.onclick=()=>{who=n;cards.forEach(k=>k.msg.textContent="");show()};$("who").append(b)}
+IDEAS.forEach(([id,name,whose,about,need],i)=>{const s=el("section","idea"),cv=el("canvas"),v=el("div","votes"),msg=el("p","msg"),k={id,cv,msg,t0:0,see:false,bs:[]};cv.width=930;cv.height=450;cv.setAttribute("role","img");cv.setAttribute("aria-label","Moving preview of "+name);k.g=cv.getContext("2d");msg.setAttribute("role","status");
+  for(const [val,label] of VOTES){const b=el("button","",label);b.dataset.v=val;b.onclick=()=>vote(k,val);k.bs.push(b);v.append(b)}
+  s.append(cv,el("h2","",i+1+". "+name),el("p","for","For: "+whose),el("p","",about),el("p","need",need),v,msg);$("list").append(s);cards.push(k);eye.observe(cv)});
+fetch("ideas.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{for(const a of Object.values(j.acts)){a.map={};let i=0;for(let c=35;c<127&&i<a.colors.length;c++){const ch=String.fromCharCode(c);if(ch!=="\\"&&ch!=='"')a.map[ch]=a.colors[i++]}}D=j}).catch(()=>{$("err").textContent="The previews didn't load. Refresh the page."});
+fetch(DB+"?deck=eq.wallideas&select=card,person,note",{headers:HD,cache:"no-store"}).then(r=>r.json()).then(j=>{for(const r of j)mine[r.card+"|"+r.person]=JSON.parse(r.note).vote;show()}).catch(()=>{});
+show();requestAnimationFrame(tick);
+</script><script src="../../dock.js"></script><script src="../../cc-link.js"></script></body></html>
