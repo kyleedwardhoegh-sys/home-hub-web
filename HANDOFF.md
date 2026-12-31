@@ -211,7 +211,7 @@ Kyle: a site with all drills by skill, easy to select and mark done so the kids 
 - **Credit:** `HubData.post toggleSet` -> `set_log`, same as Training. The Stars app turns `set_log` into stars when it refreshes (every 5 min on the kiosk). A drill is logged under the current workout, or the one it's planned in.
 - **Injury plan:** if Players > Own Plan Only is TRUE, only drills in that kid's plan can be checked; the rest show as locked. `hubdata.js` passes it as `plan.player.ownOnly`.
 - **Website-only drills:** `EXTRA_DRILLS` in `hubdata.js` (ST1-ST8 stealing, DF1-DF8 defense). In no daily plan. A Sheet row with the same ID wins. To put one in a daily plan, add it to the Sheet's Activity Library with that ID, then to Track Plan.
-- **Slow holds, no jumping (Kyle 2026-12-31):** SP4 slow calf raises, SP5 lunge and twist, SP3 slow squat holds (3 sets each) are After School must-dos on Mon and Thu for both kids. Kyle asked for no jumps or hops (SP1/SP2 were removed the same day). Schedule = `SPRING` in `hubdata.js`; to pause a kid, take the name out of `players`.
+- **Slow holds, no jumping (Kyle 2026-12-31):** SP4 slow calf raises, SP6 frog sit and sway (3 x 20 s), SP3 slow squat holds (3 sets each) are After School must-dos on Mon and Thu for both kids. Kyle asked for no jumps or hops (SP1/SP2 jumps and SP5 lunge twist were removed the same day). Schedule = `SPRING` in `hubdata.js`; to pause a kid, take the name out of `players`.
 - Knee PT is only a link (own page, own stars). Course drills appear as the kid reaches that week. Kiosk goes back to "Who's training?" after 5 quiet minutes.
 - Bottom bar has a Drills icon (`hub/dock.js`); from a kid's Training it opens that kid.
 
