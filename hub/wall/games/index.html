@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Light wall games</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0b0f1a;color:#f4f1e8;font:18px/1.4 system-ui,"Segoe UI",sans-serif;padding:max(8px,env(safe-area-inset-top)) 12px 0;overscroll-behavior-y:none}
+main{max-width:700px;margin:0 auto;padding-bottom:16px}h1{font-size:26px;line-height:1.2;margin:4px 0 6px}h2{font-size:19px;margin:16px 0 6px}p{margin:4px 0 8px;color:#cdd4e4}[hidden]{display:none!important}
+button,input{font:600 18px/1.2 system-ui,"Segoe UI",sans-serif;color:#fff;background:#1a2236;border:2px solid #3a4562;border-radius:12px;min-height:54px;padding:8px 12px}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}button:disabled{opacity:.4}button.on{border-color:#ffc000;background:#332a10}button.go{background:#1f7d3f;border-color:#1f7d3f}button.bad{background:#9a2430;border-color:#9a2430}button:focus-visible,input:focus-visible{outline:3px solid #7db7ff;outline-offset:2px}
+#menu .g{display:grid;grid-template-columns:56px 1fr;gap:2px 10px;width:100%;text-align:left;margin:0 0 10px;padding:12px;align-items:center}.g i{grid-row:span 2;font-style:normal;font-size:38px;line-height:1}.g b{font-size:21px}.g small{font-size:16px;font-weight:400;color:#cdd4e4;line-height:1.3}.g.top{border-color:#ffc000}
+#top{display:flex;align-items:center;gap:8px;margin-bottom:6px}#top h1{flex:1;margin:0;font-size:22px}#top button{min-height:46px;padding:4px 12px}
+#wall{display:block;width:100%;border-radius:8px;background:#0e0f13;touch-action:pan-y}#wall.hands{touch-action:none}@media(orientation:portrait){#wall{position:sticky;top:0;z-index:5;box-shadow:0 0 0 6px #0b0f1a}}
+#say{min-height:1.4em;font-size:20px;font-weight:700;margin:8px 0;color:#ffd76a}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 10px}.two{grid-template-columns:1fr 1fr}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.chips button{min-height:48px;padding:4px 14px}.wide{width:100%}
+.dot{width:46px;min-height:46px!important;padding:0!important;border-radius:50%}.dot.on{outline:3px solid #fff;outline-offset:2px}
+table{border-collapse:collapse;width:100%}td{padding:7px 4px;border-bottom:1px solid #2c3650}td:last-child{text-align:right;font-weight:700}
+@media(orientation:landscape) and (max-height:520px){main{max-width:none}#room.play{display:grid;grid-template-columns:minmax(0,calc((100vh - 140px)*1.667)) minmax(230px,1fr);gap:0 14px;align-items:start}#top{grid-column:1/-1}#wall{grid-row:2/span 3;grid-column:1}#say,#ctl{grid-column:2}}
+</style></head><body><main>
+<section id="menu"><h1>Light wall games</h1><p>Your phone is the wall: 25 × 15 lights.</p><div id="games"></div></section>
+<section id="room" class="play" hidden><div id="top"><h1 id="name"></h1><button id="snd" aria-label="Sound"></button></div><canvas id="wall" width="1000" height="600" role="img" aria-label="The light wall"></canvas><p id="say" role="status"></p><div id="ctl"></div></section>
+</main><script src="pics.js"></script><script src="games.js"></script><script src="../../dock.js"></script><script src="../../cc-link.js"></script></body></html>
