@@ -143,7 +143,7 @@
   });
 
   // ---------- drills that live in the website, not the Sheet (Kyle 2026-12-29) ----------
-  // Stealing and defense drills for the drill library (/drills/). They are in NO daily plan (except SP1-SP3): kids pick them there.
+  // Stealing and defense drills for the drill library (/drills/). They are in NO daily plan (except SP3-SP5): kids pick them there.
   // Cues come from each video's transcript or description; set and rep counts are Claude's starting numbers.
   // To change one, edit it here, or add an Activity Library row with the same ID in the Sheet: the Sheet's row wins.
   const LD = "YS2rbJVMCOQ", yt = (id, t) => `https://youtu.be/${id}${t ? "?t=" + t : ""}`;
@@ -165,14 +165,14 @@
     ["DF6", "Slide, run, slide", "Defense", 3, "4 trips", "solo", yt("-VIyqmT1T-Y", 154), "THINCPRO Basketball", "Slide, break into a run to catch up, then drop right back into your slide."],
     ["DF7", "Guard the yard", "Defense", 4, "5 sec, then switch", "partner", yt("C9uoT8NnZos"), "Billy Clapper", "Guard 3 feet to your left and 3 feet to your right. Keep the ball in front of you for 5 seconds."],
     ["DF8", "Alley 1-on-1 (no hands)", "Defense", 3, "1 possession on defense", "partner", yt("4edh1Kuxarg", 36), "Championship Productions", "Keep your chest in front. Any hand touch is a foul. Play until you get the rebound or they score."],
-    // Springs & slow holds (Kyle 2026-12-31): the only website drills that ARE in a plan, see SPRING below
-    ["SP1", "Pogo hops", "Explosive", 3, "15 small hops", "solo", "", "Fascia research 12-31", "Small, quick, quiet hops off the balls of your feet, legs almost straight. Stop if your knee or heel hurts."],
-    ["SP2", "Skate jumps", "Explosive", 3, "5 each side", "solo", "", "Fascia research 12-31", "Push sideways off one foot, land softly on the other and hold it still for a second. Knee stays over your toes. Stop if your knee hurts."],
+    // Slow holds, NO jumping or hops (Kyle 2026-12-31): the only website drills that ARE in a plan, see SPRING below
+    ["SP4", "Slow calf raises with a 3-second hold", "Explosive", 3, "8 slow reps", "solo", "", "Fascia research 12-31", "Rise onto your toes, hold 3 seconds at the top, lower slowly. Hold a wall for balance. Feet stay on the floor. Stop if your heel or knee hurts."],
+    ["SP5", "Lunge and twist (no jumping)", "Explosive", 3, "5 each side", "solo", "", "Fascia research 12-31", "Step into a lunge, turn your chest over your front leg, turn back and step up. Slow and smooth. Go only as low as feels good. Stop if your knee hurts."],
     ["SP3", "Slow squat with a 3-second hold", "Explosive", 3, "5 slow reps", "solo", "", "Fascia research 12-31", "Lower slowly until your thighs are level, hold 3 seconds, stand up slowly. Stop if your knee hurts."],
   ].map(([id, name, category, sets, perSet, who, video, source, cue]) => ({ id, name, category, source, sets, perSet, labels: [], pts: 1, video, cue, result: "", resultOf: null, who, tracks: TRACKS.slice(), active: true, calendarMatch: "" }));
   // Twice a week, not daily (tendons need days between): Monday and Thursday, After School must-dos for both kids.
   // To pause one kid (e.g. Nellie's knee), take the name out of `players`.
-  const SPRING = { players: ["Nellie", "Nash"], days: [1, 4], track: "After School", ids: ["SP1", "SP2", "SP3"] };
+  const SPRING = { players: ["Nellie", "Nash"], days: [1, 4], track: "After School", ids: ["SP4", "SP5", "SP3"] };
   function applySpring(tracks, player, date) {
     const t = tracks[SPRING.track], p = date.split("-");
     if (!t || !SPRING.players.includes(player) || !SPRING.days.includes(new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay())) return;
