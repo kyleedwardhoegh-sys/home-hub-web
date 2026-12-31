@@ -19,7 +19,7 @@
   const GAME = /\b(game|games|tournament|tourney|vs\.?|match|scrimmage|jamboree|playoffs?|championship)\b|@/i;
 
   const S = { open: false, kid: KIDS.includes(P.get("kid")) ? P.get("kid") : (localStorage.getItem("hub.train.kid") || "Nellie"),
-    track: null, hub: {}, loading: {}, more: {}, games: null, view: "today", lastTap: 0 };
+    track: null, hub: {}, loading: {}, skill: null, sub: "", picks: {}, dice: null, games: null, view: "today", lastTap: 0 };
   const defaultTrack = () => { const h = new Date().getHours(); return h < 12 ? "Morning" : h < 18 ? "After School" : "Night"; };
 
   // ---------- data ----------
@@ -123,7 +123,7 @@
     const sets = Array.from({ length: it.sets }, (_, i) => { const s = i + 1, on = isDone(t, it.id, s), lab = (it.labels && it.labels[i]) || (it.sets > 1 ? `Set ${s}` : "Done");
       return `<button class="tx-set${on ? " on" : ""}" data-set="${s}" data-id="${esc(it.id)}"><i>${on ? "✓" : s}</i><span>${esc(lab)}</span></button>`; }).join("");
     return `<article class="tx-card${full ? " full" : ""}">
-      <div class="tx-top">${vid ? `<button class="tx-thumb" data-video="${esc(it.video)}" aria-label="Watch ${esc(it.name)}"><img src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" alt=""><span>▶</span></button>` : it.video ? `<button class="tx-thumb tx-link" data-video="${esc(it.video)}" aria-label="Open ${esc(it.name)}"><span>▶</span><em>${/coachdavelove/.test(it.video) ? "Open the course" : "Open video"}</em></button>` : ""}
+      <div class="tx-top">${vid ? `<button class="tx-thumb" data-video="${esc(it.video)}" aria-label="Watch ${esc(it.name)}"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" alt=""><span>▶</span></button>` : it.video ? `<button class="tx-thumb tx-link" data-video="${esc(it.video)}" aria-label="Open ${esc(it.name)}"><span>▶</span><em>${/coachdavelove/.test(it.video) ? "Open the course" : "Open video"}</em></button>` : ""}
         <div class="tx-name"><b>${esc(it.name)}</b><small>${it.perSet ? esc(it.perSet) + " · " : ""}${it.pts} per set · ${n}/${it.sets}</small>${it.cue ? `<p>${esc(it.cue)}</p>` : ""}</div></div>
       <div class="tx-sets">${sets}</div>
       ${it.result ? `<div class="tx-res"><span>${esc(it.result)}${it.resultOf ? ` of ${it.resultOf}` : ""}</span><button data-res="-1" data-id="${esc(it.id)}">−</button><output>${res ?? "–"}</output><button data-res="1" data-id="${esc(it.id)}">+</button></div>` : ""}
@@ -134,14 +134,52 @@
     if (!tr) return `<p class="kx-none">Nothing planned</p>`;
     let html = "";
     if (tr.must.length) html += `<h3>Must-dos</h3><div class="tx-cards">${tr.must.map((it) => card(t, it)).join("")}</div>`;
-    const groups = tr.options.filter((g) => g.items.length);
-    if (groups.length) {
-      // groups with sets done today stay open; the rest wait behind a tap so the list stays short
-      html += `<h3>Pick any</h3>` + groups.map((g, i) => { const key = `${t}|${i}`, started = g.items.some((it) => setsDone(t, it) > 0), openG = S.more[key] ?? started;
-        const name = g.name || g.category || g.label || (g.items[0] && g.items[0].category) || "More";
-        return `<button class="tx-group${openG ? " open" : ""}" data-group="${esc(key)}"><b>${esc(name)}</b><small>${g.items.length} drill${g.items.length > 1 ? "s" : ""}</small><i>${openG ? "▾" : "▸"}</i></button>${openG ? `<div class="tx-cards">${g.items.map((it) => card(t, it)).join("")}</div>` : ""}`; }).join("");
+    // Same optional drills in every workout, sorted into the drills site's 8 skills (Kyle 2026-12-31)
+    const opts = optionsOf(t);
+    if (!opts.length) return html || `<p class="kx-none">Nothing planned</p>`;
+    const mine = opts.filter((it) => setsDone(t, it) > 0 || (S.picks[pickKey()] || []).includes(it.id));
+    if (mine.length) html += `<h3>Your picks today</h3><div class="tx-cards">${mine.map((it) => card(t, it)).join("")}</div>`;
+    const g = SKILLS.find((x) => x.id === S.skill), inG = g ? opts.filter((it) => skillOf(it) === g.id) : [];
+    html += `<h3 id="tx-pick">Pick any</h3><button class="tx-dice" data-act="dice"><span>🎲</span><b>Surprise me${g && inG.length ? ` with ${esc(g.name.toLowerCase())}` : ""}</b></button>`;
+    html += `<div class="tx-skills">${SKILLS.map((x) => { const n = opts.filter((it) => skillOf(it) === x.id).length;
+      return n ? `<button class="tx-skill${S.skill === x.id ? " on" : ""}" data-skill="${x.id}" aria-expanded="${S.skill === x.id}"><span>${x.icon}</span><b>${esc(x.name)}</b><small>${n} drill${n > 1 ? "s" : ""}</small></button>` : ""; }).join("")}</div>`;
+    if (inG.length) {
+      const rank = (c) => (g.cats.includes(c) ? g.cats.indexOf(c) : 99), cats = [...new Set(inG.map((it) => it.category))].sort((x, y) => rank(x) - rank(y));
+      const cur = cats.includes(S.sub) ? S.sub : cats.length > 1 && inG.length > 12 ? cats[0] : "";
+      html += `<h3 id="tx-skill">${g.icon} ${esc(g.name)}</h3>`
+        + (cats.length > 1 ? `<div class="tx-subs">${cats.map((c) => `<button class="chip-btn${c === cur ? " on" : ""}" data-sub="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : "")
+        + `<div class="tx-cards">${inG.filter((it) => !cur || it.category === cur).map((it) => card(t, it)).join("")}</div>`;
     }
-    return html || `<p class="kx-none">Nothing planned</p>`;
+    return html;
+  }
+  const DG = window.DrillGroups || { GROUPS: [{ id: "more", icon: "🏀", name: "Drills", cats: [] }], groupOf: () => "more" };
+  const SKILLS = DG.GROUPS, skillOf = (it) => DG.groupOf(it.category);
+  const pickKey = () => `${today()}|${S.kid}|${S.track}`;
+  const optionsOf = (t) => { const tr = trackOf(t); return tr ? tr.options.flatMap((g) => g.items) : []; };
+
+  // ---------- 🎲 surprise drill ----------
+  // Never one that's a must-do today, already picked or started, or that needs other people. Stays inside the open skill.
+  function rollDice() {
+    const t = S.track, h = H(), must = new Set(Object.values(h.tracks).flatMap((x) => x.must.map((m) => m.id)));
+    const picked = S.picks[pickKey()] || [], fresh = (it) => !must.has(it.id) && !picked.includes(it.id) && !it.week && it.who !== "partner" && it.who !== "group" && !TRACKS.some((x) => setsDone(x, it) > 0);
+    let pool = optionsOf(t).filter((it) => fresh(it) && (S.skill ? skillOf(it) === S.skill : skillOf(it) !== "more"));
+    if (!pool.length && !S.skill) pool = optionsOf(t).filter(fresh);
+    if (pool.length > 1) pool = pool.filter((it) => it.id !== S.dice);
+    if (!pool.length) { toast("You've used them all here. Try another skill"); return; }
+    // every skill gets the same chance, so the biggest list (dribbling) doesn't win every time
+    const skills = [...new Set(pool.map(skillOf))], sk = skills[Math.floor(Math.random() * skills.length)];
+    pool = pool.filter((it) => skillOf(it) === sk);
+    const it = pool[Math.floor(Math.random() * pool.length)], g = SKILLS.find((x) => x.id === sk), vid = ytId(it.video);
+    S.dice = it.id;
+    sheet(`<div class="tx-roll"><small>🎲 YOUR SURPRISE DRILL</small>${vid ? `<img src="https://i.ytimg.com/vi/${esc(vid)}/mqdefault.jpg" alt="">` : `<span>${g.icon}</span>`}
+      <h2>${esc(it.name)}</h2><p><b>${g.icon} ${esc(g.name)} · ${it.sets} set${it.sets > 1 ? "s" : ""}${it.perSet ? ` · ${esc(it.perSet)}` : ""}</b></p>${it.cue ? `<p>${esc(it.cue)}</p>` : ""}</div>
+      <div class="sheet-row"><button class="btn" data-act="dice">🎲 Another one</button><button class="btn go" data-act="dice-ok">Let's do it</button></div>`);
+  }
+  function takeDice() {
+    const k = pickKey(); if (S.dice) (S.picks[k] = S.picks[k] || []).push(S.dice);
+    const id = S.dice; closeSheet(); render();
+    const c = [...document.querySelectorAll("#tx-list .tx-card")].find((x) => x.querySelector(`[data-id="${CSS.escape(String(id))}"]`));
+    if (c) c.scrollIntoView({ block: "center" });
   }
   const tools = () => `<div class="tx-tools"><button class="kx-say" data-act="timer"><span>⏱️</span><b>Workout timer</b></button><button class="kx-say" data-act="stats"><span>📈</span><b>My last 2 weeks</b></button></div>`;
 
@@ -201,10 +239,10 @@
   function onClick(e) {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
-    if (d.kid) { S.kid = d.kid; try { localStorage.setItem("hub.train.kid", d.kid); } catch (x) {} if (!S.hub[d.kid] || S.hub[d.kid].date !== today()) loadKid(d.kid); render(); return; }
+    if (d.kid) { S.kid = d.kid; S.skill = null; S.sub = ""; try { localStorage.setItem("hub.train.kid", d.kid); } catch (x) {} if (!S.hub[d.kid] || S.hub[d.kid].date !== today()) loadKid(d.kid); render(); return; }
     if (d.track) { S.track = d.track; render(); const l = $("tx-list"); if (l) l.scrollTop = 0; return; }
-    if (d.group) { const k = d.group, tr = trackOf(S.track), g = tr && tr.options.filter((x) => x.items.length)[+k.split("|")[1]]; const started = g && g.items.some((it) => setsDone(S.track, it) > 0);
-      S.more[k] = !(S.more[k] ?? started); keepScroll(render); return; }
+    if (d.skill) { S.skill = S.skill === d.skill ? null : d.skill; S.sub = ""; keepScroll(render); const x = $("tx-skill"); if (x) x.scrollIntoView({ block: "start" }); return; }
+    if (d.sub) { S.sub = d.sub; keepScroll(render); const x = $("tx-skill"); if (x) x.scrollIntoView({ block: "start" }); return; }
     if (d.set) { const it = findItem(S.track, d.id); if (!it) return; const s = +d.set, on = !isDone(S.track, it.id, s); setSet(S.track, it, s, on);
       if (on) { celebrate(b); if (setsDone(S.track, it) === it.sets) toast(`${it.name}: all sets done 💪`); } keepScroll(render); return; }
     if (d.res) { const it = findItem(S.track, d.id); if (it) keepScroll(() => bumpResult(S.track, it, +d.res)); return; }
@@ -214,6 +252,8 @@
     if (d.preset) { const p = PRESETS[+d.preset]; startTimer(p[0], p[1], p[2]); return; }
     switch (d.act) {
       case "close": closeSheet(); break;
+      case "dice": rollDice(); break;
+      case "dice-ok": takeDice(); break;
       case "timer": if (window.HubTimer) window.HubTimer.open(); else timerSheet(); break;   // 2026-11-29: the hub-wide ⏱ (keeps running when hidden)
       case "stats": statsSheet(); break;
       case "stop": stopTimer(); T.round = 0; T.left = 0; timerSheet(); break;

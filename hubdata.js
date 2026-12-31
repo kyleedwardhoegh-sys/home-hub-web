@@ -176,8 +176,26 @@
   function applySpring(tracks, player, date) {
     const t = tracks[SPRING.track], p = date.split("-");
     if (!t || !SPRING.players.includes(player) || !SPRING.days.includes(new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay())) return;
-    const all = t.must.concat(...t.options.map((g) => g.items));
-    SPRING.ids.forEach((id) => { if (!all.some((x) => x.id === id)) t.must.push({ ...EXTRA_DRILLS.find((x) => x.id === id) }); });
+    t.options.forEach((g) => { g.items = g.items.filter((x) => !SPRING.ids.includes(x.id)); });
+    t.options = t.options.filter((g) => g.items.length);
+    SPRING.ids.forEach((id) => { if (!t.must.some((x) => x.id === id)) t.must.push({ ...EXTRA_DRILLS.find((x) => x.id === id) }); });
+  }
+
+  // One list of optional drills for Morning, After School and Night (Kyle 2026-12-31): everything the drills site
+  // (/drills/) offers that kid. Must-dos still belong to their own workout. The Sheet's per-workout Option rows now only
+  // add to this shared list. "Own Plan Only" (injury plan): just the drills in that kid's own plan, from any workout.
+  function shareOptions(tracks, library, ownOnly) {
+    if (!library || !library.length) return;
+    const lib = {}, pool = new Map(), all = Object.values(tracks);
+    library.forEach((x) => { lib[x.id] = x; });
+    const ok = (x) => { const l = lib[x.id]; return !!l && l.active !== false && !l.calendarMatch && x.id !== COURSE_TPL && x.category !== "PT (Knee)"; };
+    all.forEach((t) => t.options.concat({ items: t.must }).forEach((g) => g.items.forEach((x) => { if (ok(x) && !pool.has(x.id)) pool.set(x.id, { ...x, who: lib[x.id].who }); })));
+    if (!ownOnly) library.forEach((x) => { if (ok(x) && !x.week && !pool.has(x.id)) pool.set(x.id, x); });
+    all.forEach((t) => {
+      const bonus = t.options.filter((g) => g.category === "Bonus lesson"), by = {};
+      pool.forEach((x) => { if (!t.must.some((m) => m.id === x.id)) (by[x.category] = by[x.category] || []).push({ ...x }); });
+      t.options = bonus.concat(Object.keys(by).map((category) => ({ category, items: by[category] })));
+    });
   }
   const withExtra = (lib) => (lib ? lib.concat(EXTRA_DRILLS.filter((x) => !lib.some((a) => String(a.id) === x.id))) : lib);
 
@@ -539,6 +557,7 @@
       if (crow) outbox.forEach((e) => { const r = e.row; if (e.table === "set_log" && r.player === player && /^TST\d+$/.test(r.activity)) { const j = crow.findIndex((x) => x.activity === r.activity && x.day === r.day); if (j >= 0) crow.splice(j, 1); if (r.done) crow.push({ activity: r.activity, day: r.day }); } });
       applyCourse(tracks, crow, date);
     }
+    shareOptions(tracks, d.library, plan.player.ownOnly);
     applySpring(tracks, player, date);
     Object.values(tracks).forEach((t) => t.must.concat(...t.options.map((g) => g.items)).forEach((it) => { ptsCache[it.id] = it.pts; }));
     const ev = d.events && d.events.days ? d.events.days[date] : null;
@@ -563,6 +582,7 @@
     else d.course = ls.get(courseKey(player)) || null;
     if (b.players) { d.players = b.players; d.plan = b["plan:" + player] || null; }
     if (b["events:" + player]) d.events = b["events:" + player];
+    d.library = withExtra(b.library) || null;
     // "not in plan": e.g. a player turned off in the Sheet (the Sheet path answers "unknown player").
     if (!d.plan || (Array.isArray(d.players) && !d.players.some((p) => p.name === player))) return { error: d.players ? "not in plan" : "unpublished" };
     return assemble(d, player, date);

@@ -78,3 +78,16 @@
   .tx-tracks { grid-auto-columns: minmax(0, 1fr); gap: 6px; }
   .tx-track { flex-wrap: wrap; justify-content: center; text-align: center; padding: 6px 4px; } .tx-track b { flex: none; }
 }
+
+/* One option list by skill + surprise drill (2026-12-31) */
+.tx-dice { width: 100%; min-height: 84px; border-radius: 24px; background: linear-gradient(120deg, var(--a), color-mix(in srgb, var(--a) 45%, #ffb300)); display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; transition: transform .15s; }
+.tx-dice span { font-size: 38px; } .tx-dice b { font-size: 24px; } .tx-dice:active, .tx-skill:active { transform: scale(.96); }
+.tx-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tx-skill { min-height: 124px; border-radius: 24px; background: #ffffff14; border: 2px solid #ffffff1f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 6px; text-align: center; transition: transform .15s; }
+.tx-skill span { font-size: 36px; line-height: 1; } .tx-skill b { font-size: 18px; } .tx-skill small { font-size: 14px; color: var(--dim); font-weight: 600; }
+.tx-skill.on { background: color-mix(in srgb, var(--a) 40%, transparent); border-color: var(--a2); }
+.tx-subs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.tx-roll { text-align: center; } .tx-roll > small { font-size: 15px; font-weight: 800; letter-spacing: .06em; color: var(--dim); }
+.tx-roll img { display: block; width: min(100%, 420px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 22px; margin: 14px auto 0; } .tx-roll > span { display: block; font-size: 84px; margin-top: 10px; }
+.tx-roll h2 { margin: 14px 0 6px; } .tx-roll p { font-size: 19px; line-height: 1.35; margin: 6px 0; }
+@media (max-width: 600px) { .tx-skills { grid-template-columns: 1fr 1fr; gap: 10px; } .tx-skill { min-height: 96px; } .tx-dice { min-height: 68px; } .tx-dice b { font-size: 20px; } }
